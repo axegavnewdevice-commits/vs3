@@ -4037,9 +4037,32 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 syncResizeHandles();
             }
 
+            /* Tallest window height seen at the current width. Android briefly shows the status bar when the app comes back
+               from recents, so the window is a status bar shorter for ~0.4 s and then restored; placing the racks from that
+               temporary height made them hop. Layout now uses the tallest height instead. A real, lasting shrink (split
+               screen) is accepted after 1.5 s; the on-screen keyboard is ignored. */
+            const stableView = { w: 0, h: 0, timer: 0 };
+            function stableHeight() {
+                const w = window.innerWidth || 1, h = window.innerHeight || 700;
+                if (!stableView.h || Math.abs(w - stableView.w) > 1) { stableView.w = w; stableView.h = h; clearTimeout(stableView.timer); stableView.timer = 0; }
+                else if (h >= stableView.h) { stableView.h = h; clearTimeout(stableView.timer); stableView.timer = 0; }
+                else if (!stableView.timer) {
+                    stableView.timer = setTimeout(() => {
+                        stableView.timer = 0;
+                        const now = window.innerHeight || 700;
+                        if (now >= stableView.h) return;
+                        const typing = /^(input|textarea)$/i.test((document.activeElement && document.activeElement.tagName) || '');
+                        if (typing) return;
+                        stableView.h = now;
+                        layoutForCurrentMode();
+                    }, 1500);
+                }
+                return stableView.h;
+            }
+
             // Scale factor for big screens (TVs, large monitors): 1 on phones/tablets, up to 2.6 on 4K.
             function uiScale() {
-                const w = window.innerWidth || 1, h = window.innerHeight || 1;
+                const w = window.innerWidth || 1, h = stableHeight();
                 return Math.min(2.6, Math.max(1, Math.min(w / 1366, h / 768)));
             }
             function applyUiScale() {
@@ -4055,7 +4078,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 // Usable height = window height minus the body padding (this includes notch / home-indicator safe areas).
                 const bodyStyle = getComputedStyle(document.body);
                 const padV = (parseFloat(bodyStyle.paddingTop) || 0) + (parseFloat(bodyStyle.paddingBottom) || 0);
-                const viewportHeight = Math.max(260, (window.innerHeight || 700) - padV);
+                const viewportHeight = Math.max(260, stableHeight() - padV);
                 const orientation = mode();
                 const titleHeight = title ? Math.max(title.offsetHeight, 0) : 0;
                 const contentTop = titleHeight + 10;
@@ -4250,7 +4273,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 const saved = safeLoad(modeName);
                 if (!saved) return;
                 const width = Math.max(1, container.clientWidth);
-                const viewportHeight = Math.max(1, window.innerHeight || 700);
+                const viewportHeight = Math.max(1, stableHeight());
                 movable.forEach(element => {
                     const position = saved[element.id];
                     if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) return;
@@ -4262,7 +4285,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             function savePositions(modeName) {
                 syncUniformButtons();
                 const width = Math.max(1, container.clientWidth);
-                const viewportHeight = Math.max(1, window.innerHeight || 700);
+                const viewportHeight = Math.max(1, stableHeight());
                 const data = safeLoad(modeName) || {};
                 movable.forEach(element => {
                     const p = getPosition(element);
@@ -4295,7 +4318,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             function stageAvailHeight() {
                 const cs = getComputedStyle(document.body);
                 const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-                return Math.max(260, (window.innerHeight || 700) - padV);
+                return Math.max(260, stableHeight() - padV);
             }
             function measureStageBottom() {
                 let bottom = (title?.offsetHeight || 0) + 12;
@@ -7829,87 +7852,5 @@ html body.circle-mode .wb {
 })();
 </script>
 <script src="fire-border.js?v=m8"></script>
-<script id="resume-cover-script">
-/* Android installed full-screen app only: when the app comes back from recents (or the screen was off), Android shows the
-   status bar for a moment, hides it again, and the page is resized and re-laid out two or three times. Everything on the
-   screen would jump. This hides that with a cover that copies the active theme's background, and fades away once the
-   screen size has stopped changing. It is only a picture on top: it never touches the game, the tiles, the scores or any
-   game mode. The three numbers below are the only things to tune. */
-(() => {
-  if (!/Android/i.test(navigator.userAgent || '')) return;      // iPhone, iPad, desktop: nothing changes
-  const WAIT_FOR_CHANGE = 1100;   // ms: wait this long for Android to resize the window before assuming it will not
-  const QUIET = 320;              // ms: the size (and the game's own re-layout, 90-160 ms after it) must be still this long
-  const MAX = 2400;               // ms: never keep the cover longer than this, whatever happens
-  const MIN_HIDDEN = 150;         // ms: shorter trips away (a dialog, a blink) are ignored
-  const FADE = 280;
-  const fullScreenApp = () => { try { return matchMedia('(display-mode: fullscreen)').matches; } catch (_) { return false; } };
-  const style = document.createElement('style');
-  style.textContent = '#resume-cover{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;display:none;opacity:1;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:none}' +
-    '#resume-cover.on{display:block}' +
-    '#resume-cover.fade{opacity:0;pointer-events:none;transition:opacity ' + FADE + 'ms ease}' +
-    '@media (prefers-reduced-motion:reduce){#resume-cover.fade{transition:none}}';
-  document.head.appendChild(style);
-  const cover = document.createElement('div');
-  cover.id = 'resume-cover';
-  cover.setAttribute('aria-hidden', 'true');
-  document.documentElement.appendChild(cover);
-
-  let hiddenAt = 0, active = false, t0 = 0, lastChange = null, w = 0, h = 0, raf = 0, endTimer = 0;
-  const mark = () => { if (active) lastChange = performance.now(); };
-  window.addEventListener('resize', mark, { passive: true });
-  window.addEventListener('orientationchange', mark, { passive: true });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', mark, { passive: true });
-
-  /* copy the real page background (colour, pattern, gradient) so every theme gets its own matching cover */
-  function paintLikeBody() {
-    const cs = getComputedStyle(document.body);
-    let colour = cs.backgroundColor;
-    if (!colour || colour === 'transparent' || /rgba\(.*,\s*0\)$/.test(colour)) colour = getComputedStyle(document.documentElement).backgroundColor;
-    if (!colour || colour === 'transparent' || /rgba\(.*,\s*0\)$/.test(colour)) colour = '#000';
-    cover.style.backgroundColor = colour;
-    cover.style.backgroundImage = cs.backgroundImage;
-    cover.style.backgroundSize = cs.backgroundSize;
-    cover.style.backgroundPosition = cs.backgroundPosition;
-    cover.style.backgroundRepeat = cs.backgroundRepeat;
-  }
-  function finish() {
-    cancelAnimationFrame(raf); clearTimeout(endTimer);
-    active = false;
-    cover.className = '';
-  }
-  function lift() {
-    if (!active) return;
-    cancelAnimationFrame(raf);
-    active = false;
-    cover.className = 'on fade';
-    endTimer = setTimeout(() => { if (!active) cover.className = ''; }, FADE + 60);
-  }
-  function tick(now) {
-    if (!active) return;
-    if (document.hidden) { finish(); return; }
-    if (window.innerWidth !== w || window.innerHeight !== h) { w = window.innerWidth; h = window.innerHeight; lastChange = now; }
-    const elapsed = now - t0;
-    if (elapsed >= MAX || (lastChange === null ? elapsed >= WAIT_FOR_CHANGE : now - lastChange >= QUIET)) { lift(); return; }
-    raf = requestAnimationFrame(tick);
-  }
-  function start() {
-    if (active) return;
-    clearTimeout(endTimer);
-    paintLikeBody();
-    active = true; t0 = performance.now(); lastChange = null; w = window.innerWidth; h = window.innerHeight;
-    cover.className = 'on';
-    raf = requestAnimationFrame(tick);
-  }
-  cover.addEventListener('pointerdown', lift);   // a tap always lets you in at once
-  const away = () => { if (!hiddenAt) hiddenAt = performance.now(); };
-  const back = () => {
-    const was = hiddenAt; hiddenAt = 0;
-    if (was && performance.now() - was >= MIN_HIDDEN && fullScreenApp()) start();
-  };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); if (active) finish(); } else back(); });
-  window.addEventListener('pagehide', away);
-  window.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
-})();
-</script>
 </body>
 </html>
