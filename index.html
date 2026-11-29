@@ -4040,7 +4040,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             /* Tallest window height seen at the current width. Android briefly shows the status bar when the app comes back
                from recents, so the window is a status bar shorter for ~0.4 s and then restored; placing the racks from that
                temporary height made them hop. Layout now uses the tallest height instead. A real, lasting shrink (split
-               screen) is accepted after 1.5 s; the on-screen keyboard is ignored. */
+               screen) is accepted after 5 s; the on-screen keyboard is ignored. */
             const stableMax = {};   // width bucket -> tallest window height seen at that width
             let stableTimer = 0;
             const stableKey = (w) => Math.round((w || 1) / 40);
@@ -4061,7 +4061,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                         if (typing) return;
                         stableMax[nowK] = nowH;
                         layoutForCurrentMode();
-                    }, 1500);
+                    }, 5000);
                 }
                 return tallest;
             }
@@ -4349,6 +4349,14 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 }
             }
 
+            /* What the layout depends on: window width, orientation and the stable height. A resize that changes none of
+               these (the brief status-bar glitch on Android) does nothing at all. */
+            let laidOutSig = '';
+            const layoutSig = () => `${Math.round(window.innerWidth || 0)}|${mode()}|${stableHeight()}`;
+            function relayoutIfNeeded() {
+                if (layoutSig() === laidOutSig) return;
+                layoutForCurrentMode();
+            }
             function layoutForCurrentMode() {
                 activeMode = mode();
                 fitGeometry();
@@ -4357,6 +4365,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 syncUniformButtons();
                 applySavedPositions(activeMode);
                 updateStageHeight();
+                laidOutSig = layoutSig();
             }
 
             function findMovable(target) {
@@ -4611,20 +4620,16 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
 
             window.addEventListener('resize', () => {
                 clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(() => {
-                    const nextMode = mode();
-                    activeMode = nextMode;
-                    layoutForCurrentMode();
-                }, 90);
+                resizeTimer = setTimeout(relayoutIfNeeded, 90);
             }, { passive: true });
             window.addEventListener('orientationchange', () => {
                 clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(layoutForCurrentMode, 160);
+                resizeTimer = setTimeout(relayoutIfNeeded, 160);
             }, { passive: true });
             if (window.visualViewport) {
                 window.visualViewport.addEventListener('resize', () => {
                     clearTimeout(resizeTimer);
-                    resizeTimer = setTimeout(layoutForCurrentMode, 120);
+                    resizeTimer = setTimeout(relayoutIfNeeded, 120);
                 }, { passive: true });
             }
             if (window.ResizeObserver) {
