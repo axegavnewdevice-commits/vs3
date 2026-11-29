@@ -4041,23 +4041,29 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                from recents, so the window is a status bar shorter for ~0.4 s and then restored; placing the racks from that
                temporary height made them hop. Layout now uses the tallest height instead. A real, lasting shrink (split
                screen) is accepted after 1.5 s; the on-screen keyboard is ignored. */
-            const stableView = { w: 0, h: 0, timer: 0 };
+            const stableMax = {};   // width bucket -> tallest window height seen at that width
+            let stableTimer = 0;
+            const stableKey = (w) => Math.round((w || 1) / 40);
             function stableHeight() {
                 const w = window.innerWidth || 1, h = window.innerHeight || 700;
-                if (!stableView.h || Math.abs(w - stableView.w) > 1) { stableView.w = w; stableView.h = h; clearTimeout(stableView.timer); stableView.timer = 0; }
-                else if (h >= stableView.h) { stableView.h = h; clearTimeout(stableView.timer); stableView.timer = 0; }
-                else if (!stableView.timer) {
-                    stableView.timer = setTimeout(() => {
-                        stableView.timer = 0;
-                        const now = window.innerHeight || 700;
-                        if (now >= stableView.h) return;
+                const key = stableKey(w), tallest = stableMax[key];
+                if (!tallest || h >= tallest) {
+                    stableMax[key] = h;
+                    clearTimeout(stableTimer); stableTimer = 0;
+                    return h;
+                }
+                if (!stableTimer) {
+                    stableTimer = setTimeout(() => {
+                        stableTimer = 0;
+                        const nowH = window.innerHeight || 700, nowK = stableKey(window.innerWidth || 1);
+                        if (nowH >= (stableMax[nowK] || 0)) return;
                         const typing = /^(input|textarea)$/i.test((document.activeElement && document.activeElement.tagName) || '');
                         if (typing) return;
-                        stableView.h = now;
+                        stableMax[nowK] = nowH;
                         layoutForCurrentMode();
                     }, 1500);
                 }
-                return stableView.h;
+                return tallest;
             }
 
             // Scale factor for big screens (TVs, large monitors): 1 on phones/tablets, up to 2.6 on 4K.
