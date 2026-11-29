@@ -34,7 +34,7 @@
                 color: '#fff', shadow: '0 .03em .06em rgba(150,30,90,.65)', glow: '255,176,212', ring: '255,176,212', weight: 700 },
     army:     { rot: 4,  ornament: '★', plate: 'background:rgba(60,72,34,.95);border:.035em dashed #dcdba0;border-radius:.1em;box-shadow:0 .08em .3em rgba(0,0,0,.5),inset 0 0 0 .05em rgba(60,72,34,.95),inset 0 0 0 .075em rgba(220,219,160,.55);',
                 color: '#e8e6b2', shadow: '.025em .025em 0 rgba(20,26,8,.7)', glow: '168,232,108', ring: '168,232,108', weight: 700 },
-    horror:   { rot: -5, ornament: '✝', plate: 'background:rgba(16,3,3,.96);border:.035em solid #c42222;border-radius:.06em;box-shadow:0 0 .5em rgba(220,30,30,.55),inset 0 0 .35em rgba(160,10,10,.55);',
+    horror:   { rot: -5, ornament: 'SKULL', plate: 'background:rgba(16,3,3,.96);border:.035em solid #c42222;border-radius:.06em;box-shadow:0 0 .5em rgba(220,30,30,.55),inset 0 0 .35em rgba(160,10,10,.55);',
                 color: '#ff4a38', shadow: '0 0 .12em #ff3a2a,0 0 .3em rgba(196,34,34,.8)', glow: '255,60,40', ring: '255,60,40', weight: 700 }
   };
 
@@ -59,7 +59,8 @@
       'left:' + Math.round(box.left + box.width / 2) + 'px;top:' + Math.round(box.top + box.height / 2) + 'px;font-size:' + fs + 'px;line-height:1;';
     var plate = document.createElement('div');
     plate.style.cssText = L.plate + 'display:flex;align-items:center;gap:.22em;padding:.12em .3em .18em;white-space:nowrap;';
-    var orn = function () { var s = document.createElement('span'); s.textContent = L.ornament; s.style.cssText = 'font-size:.5em;color:' + L.color + ';opacity:.85;font-family:serif;'; return s; };
+    var SKULL = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C7 2 3.5 5.6 3.5 10.2c0 2.7 1.2 4.7 3 6V20c0 .6.4 1 1 1h9c.6 0 1-.4 1-1v-3.8c1.8-1.3 3-3.3 3-6C20.5 5.6 17 2 12 2zM8.3 8.6a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zm7.4 0a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM12 13.6l1.5 2.9h-3L12 13.6zM9.2 18v2.2h1.2V18H9.2zm2.2 0v2.2h1.2V18h-1.2zm2.2 0v2.2h1.2V18h-1.2z"/></svg>';
+    var orn = function () { var s = document.createElement('span'); if (L.ornament === 'SKULL') { s.innerHTML = SKULL; s.style.cssText = 'display:inline-flex;font-size:.55em;color:' + L.color + ';opacity:.9;filter:drop-shadow(0 0 .12em ' + L.color + ');'; } else { s.textContent = L.ornament; s.style.cssText = 'font-size:.5em;color:' + L.color + ';opacity:.85;font-family:serif;'; } return s; };
     var word = document.createElement('span');
     word.textContent = 'ممتاز';
     word.style.cssText = 'font-family:' + FONT + ';font-weight:' + L.weight + ';color:' + L.color + ';text-shadow:' + L.shadow + ';letter-spacing:0;';
