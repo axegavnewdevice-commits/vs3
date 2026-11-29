@@ -4042,11 +4042,16 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                temporary height made them hop. Layout now uses the tallest height instead. A real, lasting shrink (split
                screen) is accepted after 5 s; the on-screen keyboard is ignored. */
             const stableMax = {};   // width bucket -> tallest window height seen at that width
-            let stableTimer = 0;
+            let stableTimer = 0, stableLastKey = null, stableChangedAt = 0;
             const stableKey = (w) => Math.round((w || 1) / 40);
             function stableHeight() {
                 const w = window.innerWidth || 1, h = window.innerHeight || 700;
-                const key = stableKey(w), tallest = stableMax[key];
+                const key = stableKey(w);
+                /* A new width (rotation, split screen) starts fresh, and for 2 s afterwards any height is accepted:
+                   Android may report the new width a moment before the new height. */
+                if (key !== stableLastKey) { stableLastKey = key; stableChangedAt = performance.now(); stableMax[key] = h; clearTimeout(stableTimer); stableTimer = 0; return h; }
+                const tallest = stableMax[key];
+                if (performance.now() - stableChangedAt < 2000) { stableMax[key] = h; return h; }
                 if (!tallest || h >= tallest) {
                     stableMax[key] = h;
                     clearTimeout(stableTimer); stableTimer = 0;
