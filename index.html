@@ -7829,5 +7829,87 @@ html body.circle-mode .wb {
 })();
 </script>
 <script src="fire-border.js?v=m8"></script>
+<script id="resume-cover-script">
+/* Android installed full-screen app only: when the app comes back from recents (or the screen was off), Android shows the
+   status bar for a moment, hides it again, and the page is resized and re-laid out two or three times. Everything on the
+   screen would jump. This hides that with a cover that copies the active theme's background, and fades away once the
+   screen size has stopped changing. It is only a picture on top: it never touches the game, the tiles, the scores or any
+   game mode. The three numbers below are the only things to tune. */
+(() => {
+  if (!/Android/i.test(navigator.userAgent || '')) return;      // iPhone, iPad, desktop: nothing changes
+  const WAIT_FOR_CHANGE = 1100;   // ms: wait this long for Android to resize the window before assuming it will not
+  const QUIET = 320;              // ms: the size (and the game's own re-layout, 90-160 ms after it) must be still this long
+  const MAX = 2400;               // ms: never keep the cover longer than this, whatever happens
+  const MIN_HIDDEN = 150;         // ms: shorter trips away (a dialog, a blink) are ignored
+  const FADE = 280;
+  const fullScreenApp = () => { try { return matchMedia('(display-mode: fullscreen)').matches; } catch (_) { return false; } };
+  const style = document.createElement('style');
+  style.textContent = '#resume-cover{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;display:none;opacity:1;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:none}' +
+    '#resume-cover.on{display:block}' +
+    '#resume-cover.fade{opacity:0;pointer-events:none;transition:opacity ' + FADE + 'ms ease}' +
+    '@media (prefers-reduced-motion:reduce){#resume-cover.fade{transition:none}}';
+  document.head.appendChild(style);
+  const cover = document.createElement('div');
+  cover.id = 'resume-cover';
+  cover.setAttribute('aria-hidden', 'true');
+  document.documentElement.appendChild(cover);
+
+  let hiddenAt = 0, active = false, t0 = 0, lastChange = null, w = 0, h = 0, raf = 0, endTimer = 0;
+  const mark = () => { if (active) lastChange = performance.now(); };
+  window.addEventListener('resize', mark, { passive: true });
+  window.addEventListener('orientationchange', mark, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', mark, { passive: true });
+
+  /* copy the real page background (colour, pattern, gradient) so every theme gets its own matching cover */
+  function paintLikeBody() {
+    const cs = getComputedStyle(document.body);
+    let colour = cs.backgroundColor;
+    if (!colour || colour === 'transparent' || /rgba\(.*,\s*0\)$/.test(colour)) colour = getComputedStyle(document.documentElement).backgroundColor;
+    if (!colour || colour === 'transparent' || /rgba\(.*,\s*0\)$/.test(colour)) colour = '#000';
+    cover.style.backgroundColor = colour;
+    cover.style.backgroundImage = cs.backgroundImage;
+    cover.style.backgroundSize = cs.backgroundSize;
+    cover.style.backgroundPosition = cs.backgroundPosition;
+    cover.style.backgroundRepeat = cs.backgroundRepeat;
+  }
+  function finish() {
+    cancelAnimationFrame(raf); clearTimeout(endTimer);
+    active = false;
+    cover.className = '';
+  }
+  function lift() {
+    if (!active) return;
+    cancelAnimationFrame(raf);
+    active = false;
+    cover.className = 'on fade';
+    endTimer = setTimeout(() => { if (!active) cover.className = ''; }, FADE + 60);
+  }
+  function tick(now) {
+    if (!active) return;
+    if (document.hidden) { finish(); return; }
+    if (window.innerWidth !== w || window.innerHeight !== h) { w = window.innerWidth; h = window.innerHeight; lastChange = now; }
+    const elapsed = now - t0;
+    if (elapsed >= MAX || (lastChange === null ? elapsed >= WAIT_FOR_CHANGE : now - lastChange >= QUIET)) { lift(); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function start() {
+    if (active) return;
+    clearTimeout(endTimer);
+    paintLikeBody();
+    active = true; t0 = performance.now(); lastChange = null; w = window.innerWidth; h = window.innerHeight;
+    cover.className = 'on';
+    raf = requestAnimationFrame(tick);
+  }
+  cover.addEventListener('pointerdown', lift);   // a tap always lets you in at once
+  const away = () => { if (!hiddenAt) hiddenAt = performance.now(); };
+  const back = () => {
+    const was = hiddenAt; hiddenAt = 0;
+    if (was && performance.now() - was >= MIN_HIDDEN && fullScreenApp()) start();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); if (active) finish(); } else back(); });
+  window.addEventListener('pagehide', away);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
+})();
+</script>
 </body>
 </html>
