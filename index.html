@@ -7606,21 +7606,21 @@ html body.academic-mode #game-controls button#sound-toggle-button { background: 
     const overlay = !zoomed && (layoutH - vv.height) > 100;              // keyboard overlays the page; if the page itself shrank this is ~0
     if (!overlay) {
       if (!lastOn) { clearPending(); return; }
-      const wait = (IOS || force) ? 0 : freezeUntil - performance.now();   // Android: a blip right after a field switch must not drop the box to full height
+      const wait = force ? 0 : freezeUntil - performance.now();            // Android and iPhone: a blip right after a field switch must not drop the box to full height
       if (wait > 0) { later('off', wait + 20, () => compute(true)); return; }
       clearPending();
-      m.classList.remove('mp-kb'); m.style.removeProperty('--vvh'); m.style.removeProperty('--vvt'); lastOn = false; lastH = lastT = -1;
+      m.classList.remove('mp-kb', 'mp-ios'); m.style.removeProperty('--vvh'); m.style.removeProperty('--vvt'); lastOn = false; lastH = lastT = -1;
       return;
     }
     const h = Math.round(vv.height), t = IOS ? Math.max(0, Math.round(vv.offsetTop)) : 0;   // Android: never follow the pan
     if (lastOn && Math.abs(h - lastH) < 2 && Math.abs(t - lastT) < 2) { clearPending(); return; }   // ignore tiny wobbles (and a blip that already went back)
-    if (lastOn && !IOS && !force) {                                       // Android: only follow a height that stays put
+    if (lastOn && !force) {                                               // Android and iPhone: only follow a height that stays put (iPhone: switching name <-> room code made the keyboard bar blip and the box re-centre)
       later('h' + h, Math.max(SETTLE, freezeUntil - performance.now()), () => compute(true));
       return;
     }
     clearPending();
     lastOn = true; lastH = h; lastT = t;
-    m.classList.add('mp-kb');
+    m.classList.add('mp-kb'); if (IOS) m.classList.add('mp-ios');          // mp-ios: the card stays pinned to the top of the visible area (see multiplayer.css)
     m.style.setProperty('--vvh', h + 'px');
     m.style.setProperty('--vvt', t + 'px');
   };
@@ -7643,9 +7643,9 @@ html body.academic-mode #game-controls button#sound-toggle-button { background: 
     if (t && t.closest && t.closest('#mp-modal') && /^(INPUT|TEXTAREA)$/.test(t.tagName)) reveal(t);
   });
   document.addEventListener('focusout', () => setTimeout(fit, 150));
-  // Android: a tap or focus change inside the box (name <-> room code) freezes the box for a moment; it catches up afterwards if the keyboard really changed.
+  // Android and iPhone: a tap or focus change inside the box (name <-> room code) freezes the box for a moment; it catches up afterwards if the keyboard really changed.
   const hold = (e) => {
-    if (IOS || !lastOn) return;
+    if (!lastOn) return;
     const t = e.target;
     if (t && t.closest && t.closest('#mp-modal')) freezeUntil = performance.now() + FREEZE;
   };

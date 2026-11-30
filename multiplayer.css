@@ -63,6 +63,8 @@ body.mp-seat-1 #player-1-area .player-id, body.mp-seat-2 #player-2-area .player-
 /* iPhone/iPad keyboard overlay only: size and position follow the visible area above the keyboard (class set by a small script in index.html) */
 #mp-modal.mp-open.mp-kb { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); box-sizing: border-box; }
 #mp-modal.mp-kb > #mp-card { max-height: min(calc(var(--vvh, 100vh) - 28px), 640px); }
+/* iPhone/iPad only: while the keyboard is up the card is pinned to the top instead of centred, so the keyboard bar changing height (name <-> room code) can no longer move it */
+#mp-modal.mp-kb.mp-ios > #mp-card { margin: 0 auto; }
 #mp-modal.mp-open { display: flex; }
 #mp-card {
   width: min(100%, 420px); max-height: min(90vh, 640px); overflow: auto; padding: 20px; border-radius: 18px;
