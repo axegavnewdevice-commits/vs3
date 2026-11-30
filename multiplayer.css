@@ -57,6 +57,7 @@ body.mp-seat-1 #player-1-area .player-id, body.mp-seat-2 #player-2-area .player-
 #mp-modal.mp-open { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); box-sizing: border-box; }
 #mp-modal > #mp-card { margin: auto; max-height: min(calc(var(--vvh, 100vh) - 28px), 640px); }   /* centred when there is room, scrolls from the top when there is not */
 #mp-modal.mp-open { display: flex; }
+#mp-modal.mp-typing > #mp-card { margin: 0 auto; }   /* while typing: pinned to the top, never re-centred (the keyboard strip kept changing the height and the card jumped) */
 #mp-card {
   width: min(100%, 420px); max-height: min(90vh, 640px); overflow: auto; padding: 20px; border-radius: 18px;
   background: linear-gradient(145deg, #3a4228, #232a17); color: #f1eed8; border: 1px solid rgba(232, 197, 108, .5);
