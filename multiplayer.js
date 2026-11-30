@@ -16,7 +16,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const T = {
-    title: 'play online', yourName: 'your name', create: 'create a room', join: 'join', code: 'room code', copy: 'copy code', copied: 'code copied',
+    title: 'play online', yourName: 'your name', nameRequired: 'please enter your name first', create: 'create a room', join: 'join', code: 'room code', copy: 'copy code', copied: 'code copied',
     share: 'share', leave: 'leave room', confirmLeave: 'tap again to leave', player: 'player', you: 'you', moves: 'move history',
     waiting: 'waiting for the opponent to join…', oppOn: 'opponent online', oppOff: 'opponent offline', oppBack: 'opponent is back', oppGone: 'opponent disconnected',
     oppRecon: 'opponent offline – waiting for them to return', oppLong: 'opponent has been offline for a while', reconnecting: 'reconnecting…', offline: 'no internet connection',
@@ -480,10 +480,21 @@
     refresh();
   }
 
+  // a name is required before a room is created or joined (empty or only spaces is not a name)
+  function needName() {
+    const inp = $('mp-name');
+    if ((inp.value || '').trim()) { inp.removeAttribute('aria-invalid'); inp.classList.remove('mp-need'); return false; }
+    setModalError(T.nameRequired);
+    inp.setAttribute('aria-invalid', 'true'); inp.classList.remove('mp-need'); void inp.offsetWidth; inp.classList.add('mp-need');
+    try { inp.focus(); } catch (_) {}
+    return true;
+  }
   async function createRoom() {
+    if (needName()) return;
     await roomCall(() => api('POST', '/api/rooms', { op: 'create', name: nameValue() }));
   }
   async function joinRoom(code) {
+    if (needName()) return;
     await roomCall(() => api('POST', '/api/rooms', { op: 'join', code, name: nameValue() }));
   }
   async function roomCall(fn) {
@@ -572,6 +583,7 @@
     const mk = (txt, accept, color) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.style.cssText = `flex:1;min-height:44px;border:0;border-radius:11px;font-weight:800;color:#fff;background:${color};cursor:pointer`; b.onclick = () => { $('mp-undo-modal').classList.remove('mp-open'); send({ type: 'undo_respond', accept }); }; return b; };
     $('mp-undo-row').append(mk(T.yes, true, '#5b7a2c'), mk(T.no, false, '#a33a2f'));
     $('mp-create').onclick = createRoom;
+    $('mp-name').addEventListener('input', () => { const i = $('mp-name'); if ((i.value || '').trim() && i.classList.contains('mp-need')) { i.classList.remove('mp-need'); i.removeAttribute('aria-invalid'); setModalError(''); } });
     // Room code field. Android keyboards (Gboard, Tecno/Transsion keyboards ...) type through a "composing" word; rewriting the field on
     // every key while a word is composing makes them drop or repeat letters, so the code could not be finished. The field is only
     // cleaned when no word is being composed (and again when composing ends / the field loses focus); the code is also cleaned before it is sent.

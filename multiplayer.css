@@ -71,6 +71,9 @@ body:not(.dark-mode) #mp-card { background: linear-gradient(145deg, #f6efd2, #e3
   background: rgba(255, 255, 255, .9); color: #1b2013; font-size: 1rem;
 }
 
+#mp-card input.mp-need { border: 2px solid #d4432f; box-shadow: 0 0 0 3px rgba(212, 67, 47, .25); animation: mp-shake .35s; }
+@keyframes mp-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { #mp-card input.mp-need { animation: none; } }
 #mp-card input.mp-code-input { direction: ltr; text-align: center; letter-spacing: .35em; font: 700 1.3rem ui-monospace, Menlo, Consolas, monospace; text-transform: lowercase; }
 #mp-card .mp-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 #mp-card button.mp-btn {
