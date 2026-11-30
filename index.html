@@ -7586,36 +7586,21 @@ html body.academic-mode #game-controls button#sound-toggle-button { background: 
 (() => {
   const vv = window.visualViewport;
   const modal = () => document.getElementById('mp-modal');
-  let lastH = 0, lastT = 0;
   const fit = () => {
     const m = modal(); if (!m || !vv) return;
-    // While a field is being typed in, the Android keyboard keeps adding / removing its small suggestion strip (a few dozen px).
-    // Following every such change made the dialog jump up and down, so small changes are ignored while typing (a real keyboard open / close is far bigger).
-    if (m.classList.contains('mp-typing') && lastH && Math.abs(vv.height - lastH) < 110 && Math.abs(vv.offsetTop - lastT) < 110) return;
-    lastH = vv.height; lastT = vv.offsetTop;
     m.style.setProperty('--vvh', vv.height + 'px');
     m.style.setProperty('--vvt', vv.offsetTop + 'px');
   };
-  let typingOff = 0;
   const reveal = (el) => {
-    const m = modal(); clearTimeout(typingOff);
-    if (m) m.classList.add('mp-typing');          // the card is pinned to the top while typing, so it cannot move when the visible height changes
     fit();
-    setTimeout(() => { fit(); try { el.scrollIntoView({ block: 'nearest' }); } catch (_) {} }, 300);
+    setTimeout(() => { fit(); try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 300);
   };
   if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
   document.addEventListener('focusin', (e) => {
     const t = e.target;
     if (t && t.closest && t.closest('#mp-modal') && /^(INPUT|TEXTAREA)$/.test(t.tagName)) reveal(t);
   });
-  document.addEventListener('focusout', () => {
-    clearTimeout(typingOff);
-    typingOff = setTimeout(() => {      // only when no field of the dialog is focused any more (moving between the two fields keeps it pinned)
-      const m = modal(), a = document.activeElement;
-      if (m && !(a && a.closest && a.closest('#mp-modal') && /^(INPUT|TEXTAREA)$/.test(a.tagName))) { m.classList.remove('mp-typing'); lastH = 0; }
-      fit();
-    }, 200);
-  });
+  document.addEventListener('focusout', () => setTimeout(fit, 150));
   fit();
 })();
 </script>
