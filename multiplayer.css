@@ -53,9 +53,16 @@ body.mp-seat-1 #player-1-area .player-id, body.mp-seat-2 #player-2-area .player-
 
 /* ---- room dialog ---- */
 #mp-modal { position: fixed; inset: 0; z-index: 9500; display: none; align-items: flex-start; justify-content: center; padding: 14px; background: rgba(8, 12, 6, .72); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-/* the size and position follow the visible area above the iPhone keyboard (set by a small script in index.html) */
-#mp-modal.mp-open { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); box-sizing: border-box; }
-#mp-modal > #mp-card { margin: auto; max-height: min(calc(var(--vvh, 100vh) - 28px), 640px); }   /* centred when there is room, scrolls from the top when there is not */
+/* normal case (Android, desktop, tablets): the box simply fills the page, which the browser already resizes for the keyboard */
+#mp-modal { overscroll-behavior: contain; }
+/* the card scrolls by itself and always fits inside the box, so the box must not scroll too (two nested scrollers fought each other on touch tablets) */
+@supports (overflow: clip) { #mp-modal { overflow: clip; } }
+#mp-card { overscroll-behavior: contain; }
+#mp-modal > #mp-card { margin: auto; max-height: min(calc(100vh - 28px), 640px); }   /* centred when there is room, scrolls from the top when there is not */
+@supports (height: 100dvh) { #mp-modal > #mp-card { max-height: min(calc(100dvh - 28px), 640px); } }
+/* iPhone/iPad keyboard overlay only: size and position follow the visible area above the keyboard (class set by a small script in index.html) */
+#mp-modal.mp-open.mp-kb { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); box-sizing: border-box; }
+#mp-modal.mp-kb > #mp-card { max-height: min(calc(var(--vvh, 100vh) - 28px), 640px); }
 #mp-modal.mp-open { display: flex; }
 #mp-card {
   width: min(100%, 420px); max-height: min(90vh, 640px); overflow: auto; padding: 20px; border-radius: 18px;

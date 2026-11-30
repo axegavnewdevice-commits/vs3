@@ -7581,21 +7581,48 @@ html body.academic-mode #game-controls button#sound-toggle-button { background: 
 </script>
 
 <script>
-/* iPhone: the keyboard slides over the page without resizing it, so the centred online dialog ended up behind it.
-   The dialog now takes the size and position of the VISIBLE area (above the keyboard) and the focused field is scrolled into view. */
+/* Online box and the on-screen keyboard.
+   iPhone/iPad (Safari): the keyboard slides OVER the page and Safari pans the page, so the box follows the visible area (top + height). Unchanged.
+   Android phones/tablets: Chrome ALSO pans the visible area by itself to reveal the focused field. The old code moved the box by that pan
+   (vv.offsetTop), which changed where the field was, which made Chrome pan again ... the box jittered on tablets. Here the box keeps top: 0 and only
+   its bottom edge follows the keyboard (height only, never the pan), so nothing feeds back. When the keyboard resizes the page itself
+   (older Android, desktop) the box is left completely alone. Applied at most once per frame; tiny changes are ignored. */
 (() => {
   const vv = window.visualViewport;
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const modal = () => document.getElementById('mp-modal');
-  const fit = () => {
+  let raf = 0, lastH = -1, lastT = -1, lastOn = false;
+  const compute = () => {
+    raf = 0;
     const m = modal(); if (!m || !vv) return;
-    m.style.setProperty('--vvh', vv.height + 'px');
-    m.style.setProperty('--vvt', vv.offsetTop + 'px');
+    const layoutH = document.documentElement.clientHeight || window.innerHeight || 0;
+    const zoomed = Math.abs((vv.scale || 1) - 1) > 0.01;                  // pinch-zoom is not a keyboard
+    const overlay = !zoomed && (layoutH - vv.height) > 100;              // keyboard overlays the page; if the page itself shrank this is ~0
+    if (!overlay) {
+      if (lastOn) { m.classList.remove('mp-kb'); m.style.removeProperty('--vvh'); m.style.removeProperty('--vvt'); lastOn = false; lastH = lastT = -1; }
+      return;
+    }
+    const h = Math.round(vv.height), t = IOS ? Math.max(0, Math.round(vv.offsetTop)) : 0;   // Android: never follow the pan
+    if (lastOn && Math.abs(h - lastH) < 2 && Math.abs(t - lastT) < 2) return;   // ignore tiny wobbles
+    lastOn = true; lastH = h; lastT = t;
+    m.classList.add('mp-kb');
+    m.style.setProperty('--vvh', h + 'px');
+    m.style.setProperty('--vvt', t + 'px');
   };
+  const fit = () => { if (!raf) raf = requestAnimationFrame(compute); };
   const reveal = (el) => {
     fit();
-    setTimeout(() => { fit(); try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 300);
+    setTimeout(() => {
+      fit();
+      const m = modal();
+      if (!IOS || !m || !m.classList.contains('mp-kb')) return;               // Android scrolls the field into view itself
+      try {
+        const r = el.getBoundingClientRect(), top = vv ? vv.offsetTop : 0, bottom = top + (vv ? vv.height : window.innerHeight);
+        if (r.top < top + 8 || r.bottom > bottom - 8) el.scrollIntoView({ block: 'nearest' });
+      } catch (_) {}
+    }, 300);
   };
-  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  if (vv) { vv.addEventListener('resize', fit); if (IOS) vv.addEventListener('scroll', fit); }
   document.addEventListener('focusin', (e) => {
     const t = e.target;
     if (t && t.closest && t.closest('#mp-modal') && /^(INPUT|TEXTAREA)$/.test(t.tagName)) reveal(t);

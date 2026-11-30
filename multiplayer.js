@@ -486,7 +486,8 @@
     if ((inp.value || '').trim()) { inp.removeAttribute('aria-invalid'); inp.classList.remove('mp-need'); return false; }
     setModalError(T.nameRequired);
     inp.setAttribute('aria-invalid', 'true'); inp.classList.remove('mp-need'); void inp.offsetWidth; inp.classList.add('mp-need');
-    try { inp.focus(); } catch (_) {}
+    // Refocus only if the field lost focus, and never let the browser scroll for it: a refocus on every press made Android tablets pan the page and the whole box jumped.
+    if (document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); } catch (_) { try { inp.focus(); } catch (__) {} } }
     return true;
   }
   async function createRoom() {
@@ -583,6 +584,11 @@
     const mk = (txt, accept, color) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.style.cssText = `flex:1;min-height:44px;border:0;border-radius:11px;font-weight:800;color:#fff;background:${color};cursor:pointer`; b.onclick = () => { $('mp-undo-modal').classList.remove('mp-open'); send({ type: 'undo_respond', accept }); }; return b; };
     $('mp-undo-row').append(mk(T.yes, true, '#5b7a2c'), mk(T.no, false, '#a33a2f'));
     $('mp-create').onclick = createRoom;
+    // Pressing create / join with no name: keep the keyboard and focus exactly where they are (stops the blur -> refocus flicker that moved the box).
+    ['mp-create', 'mp-join'].forEach((id) => $(id).addEventListener('mousedown', (e) => {
+      const a = document.activeElement;
+      if (!($('mp-name').value || '').trim() && a && a.tagName === 'INPUT' && a.closest('#mp-modal')) e.preventDefault();
+    }));
     $('mp-name').addEventListener('input', () => { const i = $('mp-name'); if ((i.value || '').trim() && i.classList.contains('mp-need')) { i.classList.remove('mp-need'); i.removeAttribute('aria-invalid'); setModalError(''); } });
     // Room code field. Android keyboards (Gboard, Tecno/Transsion keyboards ...) type through a "composing" word; rewriting the field on
     // every key while a word is composing makes them drop or repeat letters, so the code could not be finished. The field is only
