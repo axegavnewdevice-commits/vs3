@@ -7585,31 +7585,46 @@ html body.academic-mode #game-controls button#sound-toggle-button { background: 
    iPhone/iPad (Safari): the keyboard slides OVER the page and Safari pans the page, so the box follows the visible area (top + height). Unchanged.
    Android phones/tablets: Chrome ALSO pans the visible area by itself to reveal the focused field. The old code moved the box by that pan
    (vv.offsetTop), which changed where the field was, which made Chrome pan again ... the box jittered on tablets. Here the box keeps top: 0 and only
-   its bottom edge follows the keyboard (height only, never the pan), so nothing feeds back. When the keyboard resizes the page itself
+   its bottom edge follows the keyboard (height only, never the pan), so nothing feeds back.
+   Switching between the name and room-code fields makes Android's keyboard height blip for one frame, which used to move the card ~20px for an instant
+   (the jitter). On Android the box now only follows a height that holds steady, and does not move at all for a moment after a tap or focus change inside the box. When the keyboard resizes the page itself
    (older Android, desktop) the box is left completely alone. Applied at most once per frame; tiny changes are ignored. */
 (() => {
   const vv = window.visualViewport;
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const modal = () => document.getElementById('mp-modal');
   let raf = 0, lastH = -1, lastT = -1, lastOn = false;
-  const compute = () => {
+  const SETTLE = 160, FREEZE = 400;                                      // Android only: a new height must hold this long (ms) / nothing moves this long after a tap or focus change in the box
+  let freezeUntil = 0, timer = 0, pending = '';
+  const clearPending = () => { if (timer) { clearTimeout(timer); timer = 0; } pending = ''; };
+  const later = (key, ms, fn) => { if (timer && pending === key) return; clearPending(); pending = key; timer = setTimeout(() => { timer = 0; pending = ''; fn(); }, Math.max(0, ms)); };
+  const compute = (force) => {
     raf = 0;
     const m = modal(); if (!m || !vv) return;
     const layoutH = document.documentElement.clientHeight || window.innerHeight || 0;
     const zoomed = Math.abs((vv.scale || 1) - 1) > 0.01;                  // pinch-zoom is not a keyboard
     const overlay = !zoomed && (layoutH - vv.height) > 100;              // keyboard overlays the page; if the page itself shrank this is ~0
     if (!overlay) {
-      if (lastOn) { m.classList.remove('mp-kb'); m.style.removeProperty('--vvh'); m.style.removeProperty('--vvt'); lastOn = false; lastH = lastT = -1; }
+      if (!lastOn) { clearPending(); return; }
+      const wait = (IOS || force) ? 0 : freezeUntil - performance.now();   // Android: a blip right after a field switch must not drop the box to full height
+      if (wait > 0) { later('off', wait + 20, () => compute(true)); return; }
+      clearPending();
+      m.classList.remove('mp-kb'); m.style.removeProperty('--vvh'); m.style.removeProperty('--vvt'); lastOn = false; lastH = lastT = -1;
       return;
     }
     const h = Math.round(vv.height), t = IOS ? Math.max(0, Math.round(vv.offsetTop)) : 0;   // Android: never follow the pan
-    if (lastOn && Math.abs(h - lastH) < 2 && Math.abs(t - lastT) < 2) return;   // ignore tiny wobbles
+    if (lastOn && Math.abs(h - lastH) < 2 && Math.abs(t - lastT) < 2) { clearPending(); return; }   // ignore tiny wobbles (and a blip that already went back)
+    if (lastOn && !IOS && !force) {                                       // Android: only follow a height that stays put
+      later('h' + h, Math.max(SETTLE, freezeUntil - performance.now()), () => compute(true));
+      return;
+    }
+    clearPending();
     lastOn = true; lastH = h; lastT = t;
     m.classList.add('mp-kb');
     m.style.setProperty('--vvh', h + 'px');
     m.style.setProperty('--vvt', t + 'px');
   };
-  const fit = () => { if (!raf) raf = requestAnimationFrame(compute); };
+  const fit = () => { if (!raf) raf = requestAnimationFrame(() => compute(false)); };
   const reveal = (el) => {
     fit();
     setTimeout(() => {
@@ -7628,6 +7643,13 @@ html body.academic-mode #game-controls button#sound-toggle-button { background: 
     if (t && t.closest && t.closest('#mp-modal') && /^(INPUT|TEXTAREA)$/.test(t.tagName)) reveal(t);
   });
   document.addEventListener('focusout', () => setTimeout(fit, 150));
+  // Android: a tap or focus change inside the box (name <-> room code) freezes the box for a moment; it catches up afterwards if the keyboard really changed.
+  const hold = (e) => {
+    if (IOS || !lastOn) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('#mp-modal')) freezeUntil = performance.now() + FREEZE;
+  };
+  ['pointerdown', 'focusin', 'focusout'].forEach((n) => document.addEventListener(n, hold, true));
   fit();
 })();
 </script>
