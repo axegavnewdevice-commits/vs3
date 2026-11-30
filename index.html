@@ -7854,6 +7854,11 @@ html body.circle-mode #cancel-blank-btn { padding: clamp(6px, 1.8vmin, max(10px,
     html body.circle-mode #blank-select-modal > div > p { display: none !important; }       /* no room for the second line in landscape: the title says it */
     html body.circle-mode #blank-select-modal > div > h2 { font-size: clamp(14px, 4.4vh, max(22px, 2.6vh)) !important; }
 }
+/* portrait only: the last row has 5 letters in a 7-column grid, so start it in column 2 and it sits dead centre; the explanation line is hidden */
+@media (orientation: portrait) {
+    html body.circle-mode #blank-options > button:nth-child(29) { grid-column-start: 2; }
+    html body.circle-mode #blank-select-modal > div > p { display: none !important; }
+}
 html body.circle-mode #blank-options > button {
     position: relative; --bc: min(calc(100cqw / var(--bcols)), calc(100cqh / var(--brows))); width: calc(var(--bc) * .9) !important; height: calc(var(--bc) * .9) !important; min-width: 0 !important; flex: none; justify-self: center; align-self: center; container-type: inline-size; padding: 0 !important;
     background-color: transparent !important;
