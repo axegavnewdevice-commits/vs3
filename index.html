@@ -5752,7 +5752,7 @@ html body.girly-mode .sq-star {
     (() => {
       const $ = (id) => document.getElementById(id);
       const SRC = [['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
-                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
+                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -5764,6 +5764,7 @@ html body.girly-mode .sq-star {
         vol: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>',
         volx: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
         moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+        palette: '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
         circle: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',
         skull: '<path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>',
         cap: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
@@ -7919,6 +7920,53 @@ html body.circle-mode .wb {
       document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', measure);
     }
   } catch (_) {}
+})();
+</script>
+<style id="coin-colors">
+/* ===== COIN COLOURS (circle theme only) =====
+   Four looks for the round tiles. The first one (teal-bronze) is today's look and uses NO rules from this block: body gets a data-coin
+   attribute only for the other three. Every rule needs body.circle-mode, so in the other four themes nothing here can match.
+   Face-down tiles are left out on purpose (they keep the circle theme's slate reverse). */
+html body.circle-mode[data-coin="grey"]  { --coin-bg: #545454; --coin-ink: #efe6cf; }
+html body.circle-mode[data-coin="black"] { --coin-bg: #000000; --coin-ink: #efe6cf; }
+html body.circle-mode[data-coin="pink"]  { --coin-bg: #d81b60; --coin-ink: #efe6cf; }
+html body.circle-mode[data-coin] .tile:not(.tile-hidden) > .tile-content,
+html body.circle-mode[data-coin]:not(.tiles-down) #game-board > .square.has-tile > .tile > .tile-content,
+html body.circle-mode[data-coin] .rack-slot > .tile:not(.tile-hidden) > .tile-content {
+    background-color: var(--coin-bg) !important; background-image: none !important; color: var(--coin-ink) !important;
+}
+html body.circle-mode[data-coin] .tile:not(.tile-hidden):not(.tile-selected-border):not(.tile-selected-swap) > .tile-content { box-shadow: 0 0 0 .3cqw #000 !important; }
+html body.circle-mode[data-coin] .tile:not(.tile-hidden) .tile-letter { color: var(--coin-ink) !important; }
+/* the "choose a letter for the blank tile" coins */
+html body.circle-mode[data-coin] #blank-options > button { background-image: radial-gradient(circle closest-side at 50% 50%, var(--coin-bg) 94%, #000 96.5%, rgba(0,0,0,0) 100%) !important; color: var(--coin-ink) !important; }
+html body.circle-mode[data-coin] #blank-options > button:hover, html body.circle-mode[data-coin] #blank-options > button:focus-visible { background-image: radial-gradient(circle closest-side at 50% 50%, var(--coin-bg) 94%, #1cc0d3 96.5%, rgba(28,192,211,0) 100%) !important; }
+html body.circle-mode[data-coin] #blank-options .tile-letter { color: var(--coin-ink) !important; }
+/* the real button behind the menu circle: hidden like the other menu buttons, and not there at all outside the circle theme (so the ring never lists it) */
+#coin-color-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
+body:not(.circle-mode) #coin-color-button { display: none !important; }
+</style>
+<script id="coin-colors-js">
+/* Coin colour choice: a hidden button that the round menu shows (as a palette circle) only while the circle theme is on. Each press goes to the next colour:
+   teal-bronze > grey > pure black > dark pink > teal-bronze. Remembered on this device. */
+(function () {
+  var KEY = 'arabic-scrabble-coin-color-v1';
+  var SET = [['teal', 'teal-bronze'], ['grey', 'grey'], ['black', 'pure black'], ['pink', 'dark pink']];
+  var idx = 0;
+  try { var v = localStorage.getItem(KEY); for (var i = 0; i < SET.length; i++) if (SET[i][0] === v) idx = i; } catch (_) {}
+  var btn = document.createElement('button');
+  btn.id = 'coin-color-button'; btn.type = 'button'; btn.tabIndex = -1;
+  function paint() {
+    var key = SET[idx][0], txt = 'coin colour: ' + SET[idx][1];
+    if (key === 'teal') document.body.removeAttribute('data-coin'); else document.body.setAttribute('data-coin', key);
+    btn.setAttribute('aria-label', txt); btn.title = txt;
+  }
+  btn.addEventListener('click', function () {
+    idx = (idx + 1) % SET.length;
+    try { localStorage.setItem(KEY, SET[idx][0]); } catch (_) {}
+    paint();
+  });
+  function start() { document.body.appendChild(btn); paint(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 </script>
 <script src="fire-border.js?v=m10"></script>
