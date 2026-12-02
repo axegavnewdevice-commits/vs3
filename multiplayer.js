@@ -243,6 +243,7 @@
         if (ev.type === 'move' && window.gameSound) window.gameSound('word', Array.isArray(v.lastWord) ? v.lastWord.length : (ev.cells && ev.cells[0] ? ev.cells[0].length : 4));   // the tiles settle into one word
         if (ev.type === 'move' && window.showScorePopup) window.showScorePopup(ev.seat, ev.score, true, (Array.isArray(v.lastWord) && v.lastWord.length ? [v.lastWord.map(([r, c]) => ({ r, c }))] : (Array.isArray(ev.cells) ? ev.cells.map((w) => w.map(([r, c]) => ({ r, c }))) : null)), 2);   // "+N" flies to the scorer (both players see it)
         if (ev.type === 'undo' && window.gameSound) window.gameSound('undo');
+        if ((ev.type === 'pass' || ev.type === 'swap') && ev.seat !== MP.seat && window.gameSound) window.gameSound('notice');   // the opponent passed / swapped tiles
         if (ev.type === 'move' && Array.isArray(ev.cells) && window.animateFormedWords) window.animateFormedWords(ev.cells.map((w) => w.map(([r, c]) => ({ r, c }))));
         if (ev.type === 'undo_declined' && ev.seat !== MP.seat) toast(T.undoDeclined);
         if (ev.type === 'new_game') closeResult();
@@ -250,7 +251,7 @@
       if (ev.type === 'quran' && ev.seat !== MP.seat) toast(ev.on ? 'the opponent turned quran mode on: quran words only' : 'the opponent turned quran mode off');
       }
     }
-    if (prev && prev.status !== 'playing' && resp.status === 'playing' && MP.seat === 1) toast(T.joined);
+    if (prev && prev.status !== 'playing' && resp.status === 'playing' && MP.seat === 1) { toast(T.joined); if (window.gameSound) window.gameSound('notice'); }
     if (resp.status === 'closed' && prev && !v.result?.left) toast(T.closed);
     if (resp.status === 'closed' && v.result && v.result.left && v.result.loser !== MP.seat) toast(T.oppLeft);
     if (v.ended) {
@@ -426,7 +427,11 @@
     MP.oppOnline = set.has(opp);
     if (MP.oppOnline) MP.oppSeen = true;
     if (!MP.oppOnline && was) MP.oppGoneAt = Date.now();
-    if (MP.presenceSynced && was !== MP.oppOnline && MP.status === 'playing') toast(MP.oppOnline ? T.oppBack : T.oppGone);
+    if (MP.presenceSynced && was !== MP.oppOnline && MP.status === 'playing') {
+      toast(MP.oppOnline ? T.oppBack : T.oppGone);
+      if (MP.oppOnline) { if (window.gameSound) window.gameSound('notice'); }                       // opponent is back
+      else setTimeout(() => { if (!MP.oppOnline && MP.active && window.gameSound) window.gameSound('notice'); }, 2500);   // opponent left (not for a one-second network blink)
+    }
     MP.presenceSynced = true;
     refresh();
     if (!MP.oppOnline) setTimeout(refresh, GRACE_MS + 500);
@@ -500,7 +505,7 @@
   }
   async function roomCall(fn) {
     setModalBusy(true); setModalError('');
-    try { await loadTransport(); enter(await fn(), { keepOpen: false }); }
+    try { await loadTransport(); const resp = await fn(); enter(resp, { keepOpen: false }); if (resp && resp.status === 'playing' && resp.seat === 2 && window.gameSound) window.gameSound('notice'); }   // the player who just joined hears it too
     catch (e) { console.error('[multiplayer]', e); setModalError(errText(e)); setDiag(diagOf(e)); }
     finally { setModalBusy(false); }
   }
@@ -520,6 +525,7 @@
         await loadTransport();
         const resp = await api('GET', `/api/rooms?code=${encodeURIComponent(s.code)}`);
         enter(resp, { keepOpen: true });
+        if (resp && resp.status === 'playing' && window.gameSound) window.gameSound('notice');   // I came back to the room
         return;
       } catch (e) {
         if (e.status === 404 || e.status === 403 || e.status === 410) { sessionLost(e); return; }
