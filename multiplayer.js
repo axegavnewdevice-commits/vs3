@@ -194,6 +194,7 @@
 
   function apply(resp) {
     if (!resp) return;
+    if (resp.status === 'waiting') MP.wasWaiting = true;   // the host saw the room empty; the first 'playing' after this is the guest joining
     if (resp.unchanged) { MP.seated = resp.seated; if (resp.status !== MP.status) { MP.status = resp.status; } refresh(); return; }
     if (!resp.view || resp.version < MP.version) return;
     const v = resp.view, prev = MP.view;
@@ -251,7 +252,8 @@
       if (ev.type === 'quran' && ev.seat !== MP.seat) toast(ev.on ? 'the opponent turned quran mode on: quran words only' : 'the opponent turned quran mode off');
       }
     }
-    if (prev && prev.status !== 'playing' && resp.status === 'playing' && MP.seat === 1) { toast(T.joined); if (window.gameSound) window.gameSound('notice'); }
+    // the guest joined: tell the host once (only on the real waiting -> playing change, never after an ordinary move)
+    if (MP.wasWaiting && resp.status === 'playing') { MP.wasWaiting = false; if (MP.seat === 1) { toast(T.joined); if (window.gameSound) window.gameSound('notice'); } }
     if (resp.status === 'closed' && prev && !v.result?.left) toast(T.closed);
     if (resp.status === 'closed' && v.result && v.result.left && v.result.loser !== MP.seat) toast(T.oppLeft);
     if (v.ended) {
@@ -482,7 +484,7 @@
   }
 
   function enter(resp, opts = {}) {
-    MP.active = true; MP.seat = resp.seat; MP.code = resp.code; MP.version = -1; MP.view = null; MP.lastEventNo = 0;
+    MP.active = true; MP.seat = resp.seat; MP.code = resp.code; MP.version = -1; MP.view = null; MP.lastEventNo = 0; MP.wasWaiting = false;
     document.body.classList.add('mp-online', 'mp-seat-' + resp.seat);
     saveSession();
     const rm = $('resume-modal'); if (rm) rm.classList.add('hidden');
