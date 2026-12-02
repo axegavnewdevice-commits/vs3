@@ -8015,18 +8015,15 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
 }
 #hint-chip.on { display: flex; }
 #hint-chip svg { width: 56%; height: 56%; pointer-events: none; }
-#hint-chip .hint-chip-n {
-  position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 3px; box-sizing: border-box;
-  background: var(--hint-ink); color: rgb(var(--hint-rgb)); font: 700 11px/16px system-ui, sans-serif; text-align: center; pointer-events: none;
-}
+
 #hint-chip.wait { animation: hint-ghost .9s ease-in-out infinite; }
-#hint-chip.wait .hint-chip-n { display: none; }
+
 </style>
 <script id="hint-feature">
 /* =====================================================================================================
-   Hint button (offline play only; unlimited). Three taps per word: 1) the first tile lights up in the rack,
-   2) all the tiles the word needs light up (and the board letters it builds on), 3) see-through tiles show the
-   exact squares. A fourth tap shows a different word. It never places a tile and never touches the score.
+   Hint (academic theme, offline play only; unlimited). Tapping the bulb in the round menu only brings up a small chip beside
+   the menu button. Each press of the chip (or the H key) shows one possible word as see-through tiles with its letters on the
+   exact squares; the next press shows the next word. It never places a tile and never touches the score.
    Words come from the same search the computer uses (so they are real words that follow the board rules),
    and each word is also checked with the player's own word check before it is shown.
    Only in the academic theme. Not available online, against the computer, while paused, or after the game ended.
@@ -8119,20 +8116,7 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
       clearPaint();
       const m = H.queue[H.qi]; if (!m || !H.stage) return;
       const cells = ordered(m);
-      const rackTile = (idx) => document.querySelector('#rack-' + currentPlayer + ' .rack-slot[data-slot-index="' + idx + '"] .tile');
-      const glow = (el) => { if (el && !el.classList.contains('tile-hidden')) el.classList.add('hint-glow'); };
-      if (H.stage === 1) glow(rackTile(cells[0].idx));
-      if (H.stage >= 2) {
-        cells.forEach((c) => glow(rackTile(c.idx)));
-        const mine = new Set(cells.map((c) => c.r + ',' + c.c));        // the board letters the word builds on
-        for (let k = m.start; k < m.start + m.word.length; k++) {
-          const r = m.dir === 0 ? m.line : k, c = m.dir === 0 ? k : m.line;
-          if (mine.has(r + ',' + c)) continue;
-          const t = document.querySelector('#game-board .square[data-r="' + r + '"][data-c="' + c + '"] .tile');
-          if (t) t.classList.add('hint-anchor');
-        }
-      }
-      if (H.stage >= 3) {
+      {                                                                    // one step only: see-through tiles with the letters on the exact squares
         cells.forEach((c) => {
           const sq = document.querySelector('#game-board .square[data-r="' + c.r + '"][data-c="' + c.c + '"]');
           if (!sq || sq.classList.contains('has-tile')) return;
@@ -8170,9 +8154,9 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
   function makeChip() {
     if (chip) return chip;
     chip = document.createElement('button'); chip.id = 'hint-chip'; chip.type = 'button';
-    chip.setAttribute('aria-label', 'next hint step'); chip.title = 'next hint step';
-    chip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span class="hint-chip-n"></span>';
-    chip.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); press(); });
+    chip.setAttribute('aria-label', 'show a word'); chip.title = 'show a word';
+    chip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>';
+    chip.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); press(true); });
     document.body.appendChild(chip);
     return chip;
   }
@@ -8199,14 +8183,13 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
   }
   function chipLoop() {
     chipRaf = 0;
-    if (!H.pending && (!H.queue.length || !H.stage)) return;
+    if (!H.pending && !H.queue.length) return;
     placeChip();
     chipRaf = requestAnimationFrame(chipLoop);                          // follows the menu button while it is dragged or resized
   }
   function chipShow() {
     makeChip();
-    chip.classList.toggle('wait', H.pending && !H.stage);
-    chip.querySelector('.hint-chip-n').textContent = String(Math.min(H.stage, 3));
+    chip.classList.toggle('wait', H.pending);
     chipKey = ''; placeChip();
     if (!chipRaf) chipRaf = requestAnimationFrame(chipLoop);
   }
@@ -8237,7 +8220,9 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
     }, delay == null ? 350 : delay);
   }
 
-  async function press() {
+  // fromChip false: the bulb in the round menu was tapped. It only brings up the chip (nothing is shown yet).
+  // fromChip true (the chip or the H key): shows one possible word as see-through tiles on the board; each next press shows the next word.
+  async function press(fromChip) {
     if (H.busy || !offline() || gamePaused) return;
     if (isSwappingMode) { say('finish or cancel the swap first'); return; }
     if (placedTilesInTurn.length) { say('take your tiles back first'); return; }
@@ -8246,6 +8231,12 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
     const face = document.querySelector('#rack-' + currentPlayer + ' .tile');
     if (face && face.classList.contains('tile-hidden')) return;           // a face-down rack is never lit up
     const s = sigNow();
+    if (H.queue.length && H.sig === s) {                                    // already armed for this position
+      if (!fromChip) { chipShow(); return; }
+      if (H.stage === 0) H.stage = 1; else H.qi = (H.qi + 1) % H.queue.length;
+      paint(); watch(); chipShow();
+      return;
+    }
     if (!H.queue.length && pre.running && pre.p && pre.sig === s) {                 // the head-start search is already running: wait for it, chip shows at once
       H.busy = true; H.pending = true; chipShow();
       try { await pre.p; } catch (_) {} finally { H.busy = false; H.pending = false; }
@@ -8264,8 +8255,8 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
       if (!q.length) { chipHide(); say('no word found. try swapping your tiles'); return; }
       H.queue = q; H.sig = s; H.qi = 0; H.stage = 0;
     }
-    if (H.stage < 3) H.stage++; else { H.qi = (H.qi + 1) % H.queue.length; H.stage = 1; }
-    paint(); watch(); chipShow();
+    watch(); chipShow();                                                    // armed: the chip is up, nothing is shown yet
+    if (fromChip) { H.stage = 1; paint(); }                                 // the H key on a fresh turn shows the first word at once
   }
 
   // the circle in the round menu only exists while a hint is possible (the ring skips hidden real buttons)
@@ -8275,7 +8266,7 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
   };
   const start = () => {
     const b = $('hint-button'); if (!b) return;
-    b.addEventListener('click', press);
+    b.addEventListener('click', () => press(false));
     document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#menu-fab-button')) { sync(); if (offline() && !H.queue.length) prefetch(0); } }, true);
     // keep a head start ready: watch the board and racks (a new turn, a played word, a new game) and prepare the words quietly
     const pm = new MutationObserver(() => { if (!H.painting && offline()) prefetch(); });
@@ -8287,7 +8278,7 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
       if (document.querySelector('dialog[open], #fab-layer.fab-open')) return;
       if (!offline() || gamePaused) return;
-      e.preventDefault(); press();
+      e.preventDefault(); press(true);
     });
     sync();
   };
