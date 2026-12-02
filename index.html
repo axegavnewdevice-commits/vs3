@@ -6169,6 +6169,8 @@ html body.girly-mode .sq-star {
         if (!AC) {
           const C = window.AudioContext || window.webkitAudioContext;
           if (!C) return false;
+          // iPhone: let the sound play even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
+          try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
           AC = new C();
           M = AC.createGain(); M.gain.value = 0.5;
           const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500;
@@ -6177,7 +6179,8 @@ html body.girly-mode .sq-star {
           DRY = AC.createGain(); DRY.gain.value = 0.85; DRY.connect(M);
           REV = AC.createConvolver(); REV.buffer = ir(2.6, 3.2); REV.connect(M);
         }
-        if (AC.state === 'suspended') AC.resume();
+        // iPhone Safari also uses the state 'interrupted' (app switch, screen lock, call), so anything but 'running' is woken up
+        if (AC.state !== 'running') { try { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
         return true;
       };
       const route = (g, w) => { g.connect(DRY); if (w > 0) { const s = AC.createGain(); s.gain.value = w; g.connect(s); s.connect(REV); } };
@@ -6220,14 +6223,25 @@ html body.girly-mode .sq-star {
           if (last[name] && now - last[name] < GAP[name]) return;      // several tiles at once make one knock, not a burst
           last[name] = now;
           if (!init()) return;
-          SOUNDS[name](AC.currentTime + 0.02, name === 'word' ? Math.max(2, Math.min(8, n || 4)) : Math.max(1, Math.min(4, n || 2)));
+          const arg = name === 'word' ? Math.max(2, Math.min(8, n || 4)) : Math.max(1, Math.min(4, n || 2));
+          if (AC.state === 'running') { SOUNDS[name](AC.currentTime + 0.02, arg); return; }
+          // engine asleep (iPhone): play only if a touch wakes it right now; an old sound is dropped, never queued to burst out later
+          const asked = Date.now();
+          AC.resume().then(() => { if (AC.state === 'running' && Date.now() - asked < 300) SOUNDS[name](AC.currentTime + 0.02, arg); }).catch(() => {});
         } catch (_) {}
       };
       window.gameSoundEnabled = () => enabled;
 
       // the audio engine can only start after a tap, so get it ready on the first touch or key
-      const unlock = () => { try { init(); } catch (_) {} };
-      ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { once: true, passive: true, capture: true }));
+      // iPhone: it must be woken again after every interruption, so these listeners stay for good (a no-op while the engine runs)
+      const unlock = () => {
+        try {
+          if (AC && AC.state === 'running') return;
+          if (!init()) return;
+          const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, AC.sampleRate); s.connect(AC.destination); s.start(0);   // silent blip inside the touch
+        } catch (_) {}
+      };
+      ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true, capture: true }));
 
       // toolbar speaker button
       const paint = () => {

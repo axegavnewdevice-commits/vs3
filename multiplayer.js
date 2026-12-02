@@ -457,7 +457,15 @@
     setTimeout(poll, 4000);
     window.addEventListener('online', () => { setNet(true); resync(); if (MP.connected === false) connect(); });
     window.addEventListener('offline', () => setNet(false));
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { resync(); if (MP.connected === false) connect(); } });
+    // iPhone silently kills the live connection while the app is away, so after a longer absence it is rebuilt at once and the game is re-read twice (now and 2.5 s later)
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      resync();
+      const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+      if (MP.connected === false || (away > 15000 && MP.active && MP.code && MP.seat)) connect();
+      setTimeout(() => { if (MP.active) resync(); }, 2500);
+    });
   }
 
   /* ------------------------------------------------------------------ */
