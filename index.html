@@ -8006,28 +8006,29 @@ html body.circle-mode { --hint-rgb: 255, 214, 110; }
 .hint-ghost > .hint-ghost-l { display: block; flex: none; line-height: 1; white-space: nowrap; text-align: center; text-shadow: none; will-change: transform; }
 html body.circle-mode .hint-ghost { border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { .tile.hint-glow, .hint-ghost { animation: none; } }
-/* the hint chip: a small bulb that sits beside the floating menu button while a hint is showing; tap it for the next step */
-#hint-chip {
+/* the hint chips: a small bulb beside the floating menu button (shows the possible words) and, while a word is shown, a check chip beside it (puts that word on the board) */
+.hint-chip {
   position: fixed; left: 0; top: 0; z-index: 9000; display: none; margin: 0; padding: 0; border-radius: 50%;
   align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   background: linear-gradient(145deg, rgba(63, 69, 39, .94), rgba(38, 43, 24, .94)); color: rgb(var(--hint-rgb));
   border: 1.5px solid rgba(var(--hint-rgb), .9); box-shadow: 0 3px 9px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
 }
-html body.academic-mode #hint-chip { background: linear-gradient(145deg, rgba(44, 72, 112, .94), rgba(26, 46, 78, .94)); }
-html body.girly-mode #hint-chip { background: linear-gradient(145deg, rgba(222, 100, 148, .94), rgba(178, 62, 110, .94)); border-color: rgba(255, 255, 255, .8); }
-html body.horror-mode #hint-chip { background: linear-gradient(145deg, rgba(74, 20, 24, .94), rgba(38, 8, 10, .94)); }
-html body.circle-mode #hint-chip { background: linear-gradient(145deg, rgba(10, 166, 186, .94), rgba(4, 98, 113, .94)); border-color: rgba(251, 243, 219, .8); }
-#hint-chip.on { display: flex; }
-#hint-chip svg { width: 56%; height: 56%; pointer-events: none; }
+html body.academic-mode .hint-chip { background: linear-gradient(145deg, rgba(44, 72, 112, .94), rgba(26, 46, 78, .94)); }
+html body.girly-mode .hint-chip { background: linear-gradient(145deg, rgba(222, 100, 148, .94), rgba(178, 62, 110, .94)); border-color: rgba(255, 255, 255, .8); }
+html body.horror-mode .hint-chip { background: linear-gradient(145deg, rgba(74, 20, 24, .94), rgba(38, 8, 10, .94)); }
+html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 166, 186, .94), rgba(4, 98, 113, .94)); border-color: rgba(251, 243, 219, .8); }
+.hint-chip.on { display: flex; }
+.hint-chip svg { width: 56%; height: 56%; pointer-events: none; }
 
-#hint-chip.wait { animation: hint-ghost .9s ease-in-out infinite; }
+.hint-chip.wait { animation: hint-ghost .9s ease-in-out infinite; }
 
 </style>
 <script id="hint-feature">
 /* =====================================================================================================
    Hint (every theme, offline play only; unlimited). Tapping the bulb in the round menu only brings up a small chip beside
    the menu button. Each press of the chip (or the H key) shows one possible word as see-through tiles with its letters on the
-   exact squares; the next press shows the next word. It never places a tile and never touches the score.
+   exact squares; the next press shows the next word. While a word is shown, the normal submit button is live: pressing it puts
+   that word's tiles on the board and submits it (all the usual checks and the scoring still apply). The hint never touches the score itself.
    Words come from the same search the computer uses (so they are real words that follow the board rules),
    and each word is also checked with the player's own word check before it is shown.
    Only in the academic theme. Not available online, against the computer, while paused, or after the game ended.
@@ -8118,6 +8119,7 @@ html body.circle-mode #hint-chip { background: linear-gradient(145deg, rgba(10, 
     H.painting = true;
     try {
       clearPaint();
+      if (!H.stage) restoreSubmit();
       const m = H.queue[H.qi]; if (!m || !H.stage) return;
       const cells = ordered(m);
       {                                                                    // one step only: see-through tiles with the letters on the exact squares
@@ -8129,6 +8131,7 @@ html body.circle-mode #hint-chip { background: linear-gradient(145deg, rgba(10, 
           sq.appendChild(g); centreInk(l);
         });
       }
+      liveSubmit();
     } finally {
       if (H.obs) H.obs.takeRecords();                                     // our own changes must not wake the watcher
       H.painting = false;
@@ -8137,6 +8140,7 @@ html body.circle-mode #hint-chip { background: linear-gradient(145deg, rgba(10, 
   function reset() {
     H.queue = []; H.qi = 0; H.stage = 0; H.sig = '';
     clearInterval(H.watch); H.watch = 0; chipHide();
+    if (!placedTilesInTurn.length) setTimeout(restoreSubmit, 0);
     H.painting = true; try { clearPaint(); } finally { if (H.obs) H.obs.takeRecords(); H.painting = false; }
   }
   function watch() {
@@ -8157,32 +8161,39 @@ html body.circle-mode #hint-chip { background: linear-gradient(145deg, rgba(10, 
   const overlap = (a, b) => { const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); return w > 0 && h > 0 ? w * h : 0; };
   function makeChip() {
     if (chip) return chip;
-    chip = document.createElement('button'); chip.id = 'hint-chip'; chip.type = 'button';
+    chip = document.createElement('button'); chip.id = 'hint-chip'; chip.className = 'hint-chip'; chip.type = 'button';
     chip.setAttribute('aria-label', 'show a word'); chip.title = 'show a word';
     chip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>';
     chip.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); press(true); });
     document.body.appendChild(chip);
     return chip;
   }
-  // picks the side of the menu button (below, above, left, right) that covers the board and racks the least, and stays on screen
+  // picks the side of an anchor (below, above, left, right) that covers the board, racks and other chips the least, and stays on screen
+  function spot(anchor, S, avoid, order) {
+    const g = 6, W = window.innerWidth, Hh = window.innerHeight;
+    const aw = anchor.right - anchor.left, ah = anchor.bottom - anchor.top;
+    const cx = anchor.left + aw / 2 - S / 2, cy = anchor.top + ah / 2 - S / 2;
+    const all = { below: [cx, anchor.bottom + g], above: [cx, anchor.top - S - g], left: [anchor.left - S - g, cy], right: [anchor.right + g, cy] };
+    let best = null, bs = Infinity;
+    order.forEach((name, i) => {
+      const p = all[name];
+      const x = Math.max(4, Math.min(W - S - 4, p[0])), y = Math.max(4, Math.min(Hh - S - 4, p[1]));
+      const r = { left: x, top: y, right: x + S, bottom: y + S };
+      let sc = (Math.abs(x - p[0]) + Math.abs(y - p[1])) * 40 + i * 0.1;
+      avoid.forEach((a) => { sc += overlap(r, a.rect) * a.w; });
+      if (sc < bs) { bs = sc; best = [x, y]; }
+    });
+    return best;
+  }
   function placeChip() {
     const fab = $('menu-fab-button'), c = chip; if (!fab || !c) return;
     const f = fab.getBoundingClientRect();
     if (!f.width || fab.getAttribute('aria-expanded') === 'true') { c.classList.remove('on'); chipKey = ''; return; }
-    const S = Math.round(Math.max(30, Math.min(40, f.width * 0.85))), g = 6, W = window.innerWidth, Hh = window.innerHeight;
-    const avoid = ['game-board', 'rack-1', 'rack-2'].map((id) => rectOf($(id))).filter(Boolean);
-    const cx = f.left + f.width / 2 - S / 2, cy = f.top + f.height / 2 - S / 2;
-    const cands = [[cx, f.bottom + g], [cx, f.top - S - g], [f.left - S - g, cy], [f.right + g, cy]];
-    let best = null, bs = Infinity;
-    cands.forEach((p, i) => {
-      const x = Math.max(4, Math.min(W - S - 4, p[0])), y = Math.max(4, Math.min(Hh - S - 4, p[1]));
-      const r = { left: x, top: y, right: x + S, bottom: y + S };
-      let sc = overlap(r, f) * 20 + (Math.abs(x - p[0]) + Math.abs(y - p[1])) * 40 + i * 0.1;
-      avoid.forEach((a) => { sc += overlap(r, a); });
-      if (sc < bs) { bs = sc; best = [x, y]; }
-    });
-    const key = Math.round(best[0]) + ',' + Math.round(best[1]) + ',' + S;
-    if (key !== chipKey) { chipKey = key; c.style.width = c.style.height = S + 'px'; c.style.transform = 'translate(' + Math.round(best[0]) + 'px,' + Math.round(best[1]) + 'px)'; }
+    const S = Math.round(Math.max(30, Math.min(40, f.width * 0.85)));
+    const zones = ['game-board', 'rack-1', 'rack-2'].map((id) => rectOf($(id))).filter(Boolean).map((r) => ({ rect: r, w: 1 }));
+    const bulb = spot(f, S, zones.concat([{ rect: f, w: 20 }]), ['below', 'above', 'left', 'right']);
+    const key = Math.round(bulb[0]) + ',' + Math.round(bulb[1]) + ',' + S;
+    if (key !== chipKey) { chipKey = key; c.style.width = c.style.height = S + 'px'; c.style.transform = 'translate(' + Math.round(bulb[0]) + 'px,' + Math.round(bulb[1]) + 'px)'; }
     c.classList.add('on');
   }
   function chipLoop() {
@@ -8201,6 +8212,31 @@ html body.circle-mode #hint-chip { background: linear-gradient(145deg, rgba(10, 
     if (chipRaf) { cancelAnimationFrame(chipRaf); chipRaf = 0; }
     if (chip) chip.classList.remove('on');
     chipKey = '';
+  }
+
+  // is a hint word on the board right now (as see-through tiles) and still valid for this position?
+  const shown = () => !!(H.queue.length && H.stage && !H.pending && !H.busy && offline() && !gamePaused && !isSwappingMode && !placedTilesInTurn.length && sigNow() === H.sig);
+  // while a word is shown the normal submit button is live, so the player can submit it straight away
+  const liveSubmit = () => { const b = $('submit-move'); if (b && b.disabled && shown()) b.disabled = false; };
+  const restoreSubmit = () => { const b = $('submit-move'); if (b && !isSwappingMode && !gamePaused && !gameEnded && !placedTilesInTurn.length && !(window.CPU && CPU.active) && !(window.MP && MP.active)) b.disabled = true; };
+
+  // the submit button was pressed while a word is shown: its tiles go from the rack to the squares, then the normal submit runs
+  function placeHint() {
+    if (!shown()) return false;
+    const m = H.queue[H.qi], rack = rackOf(); if (!m) return false;
+    const cells = ordered(m);
+    for (const c of cells) { const t = rack[c.idx]; if (!t || boardState[c.r][c.c]) { reset(); restoreSubmit(); return false; } }
+    cells.forEach((c) => {
+      const t = rack[c.idx];
+      if (t.isBlank) t.letter = c.letter;                                   // a blank takes the letter the word needs
+      rack[c.idx] = null;
+      boardState[c.r][c.c] = t;
+      placedTilesInTurn.push({ r: c.r, c: c.c, originalTile: t, tileId: t.id, originalRackIndex: c.idx });
+    });
+    reset();                                                                // the hint is used up: chip and see-through tiles go
+    updateUI(true);                                                         // draws the tiles on the board
+    try { window.syncRackVisibility && window.syncRackVisibility(); } catch (_) {}
+    return true;
   }
 
   // head start: a moment after your turn begins (or the board/rack changes) the words are searched in the background,
@@ -8272,6 +8308,12 @@ html body.circle-mode #hint-chip { background: linear-gradient(145deg, rgba(10, 
     const b = $('hint-button'); if (!b) return;
     b.addEventListener('click', () => press(false));
     document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#menu-fab-button')) { sync(); if (offline() && !H.queue.length) prefetch(0); } }, true);
+    const sb = $('submit-move');
+    if (sb) {
+      // capture phase: runs before the button's own handler, so by then the word is on the board and the normal submit plays it
+      sb.addEventListener('click', () => { if (shown()) placeHint(); }, true);
+      new MutationObserver(liveSubmit).observe(sb, { attributes: true, attributeFilter: ['disabled'] });
+    }
     // keep a head start ready: watch the board and racks (a new turn, a played word, a new game) and prepare the words quietly
     const pm = new MutationObserver(() => { if (!H.painting && offline()) prefetch(); });
     ['game-board', 'rack-1', 'rack-2'].forEach((id) => { const e = $(id); if (e) pm.observe(e, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });   // class too: a rack turning face-up
