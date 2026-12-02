@@ -7999,9 +7999,11 @@ html body.circle-mode { --hint-rgb: 255, 214, 110; }
   position: absolute; inset: 7%; z-index: 4; display: flex; align-items: center; justify-content: center;
   box-sizing: border-box; border: max(1px, 3cqw) dashed rgb(var(--hint-rgb)); border-radius: 14%;
   background: rgba(var(--hint-rgb), .62); color: var(--hint-ink); pointer-events: none; font-weight: 700; line-height: 1;
-  font-size: var(--board-tile-letter-size, clamp(5px, 56cqw, 400px)); text-shadow: 0 0 .18em rgba(255, 255, 255, .45);
+  font-size: var(--board-tile-letter-size, clamp(5px, 56cqw, 400px));
   animation: hint-ghost 1.3s ease-in-out infinite;
 }
+/* the letter is measured (its real ink box) and nudged so it sits in the exact middle of the see-through tile, for every letter and font */
+.hint-ghost > .hint-ghost-l { display: block; flex: none; line-height: 1; white-space: nowrap; text-align: center; text-shadow: none; will-change: transform; }
 html body.circle-mode .hint-ghost { border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { .tile.hint-glow, .hint-ghost { animation: none; } }
 /* the hint chip: a small bulb that sits beside the floating menu button while a hint is showing; tap it for the next step */
@@ -8017,7 +8019,8 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
   position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 3px; box-sizing: border-box;
   background: var(--hint-ink); color: rgb(var(--hint-rgb)); font: 700 11px/16px system-ui, sans-serif; text-align: center; pointer-events: none;
 }
-#hint-chip:active { transform: scale(.94); }
+#hint-chip.wait { animation: hint-ghost .9s ease-in-out infinite; }
+#hint-chip.wait .hint-chip-n { display: none; }
 </style>
 <script id="hint-feature">
 /* =====================================================================================================
@@ -8040,7 +8043,7 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
   // the hint exists only in the academic theme (body.academic-mode), offline two-player. Any other theme: no hint circle, no chip, no H key.
   const offline = () => document.body.classList.contains('academic-mode') && !(window.MP && MP.active) && !(window.CPU && CPU.active) && !gameEnded;
   const rackOf = () => (currentPlayer === 1 ? player1Rack : player2Rack);
-  const H = { sig: '', queue: [], qi: 0, stage: 0, busy: false, watch: 0, obs: null, painting: false };
+  const H = { sig: '', queue: [], qi: 0, stage: 0, busy: false, pending: false, watch: 0, obs: null, painting: false };
 
   // what the hint was made for: turn, board and rack. Any change (a tile moved, a turn passed, a new game) ends the hint.
   const sigNow = () => {
@@ -8055,7 +8058,7 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
   async function build() {
     const find = window.__hintFindMoves; if (!find) return [];
     let res;
-    try { res = await find(rackOf(), { budget: 1000, blank: false }, { alive: () => offline() && !gamePaused }); } catch (_) { return []; }
+    try { res = await find(rackOf(), { budget: 450, blank: false }, { alive: () => offline() && !gamePaused }); } catch (_) { return []; }
     if (!res || res.aborted || !res.moves || !res.moves.length) return [];
     let ms = res.moves.filter((m) => !m.usesBlank);
     if (!ms.length) ms = res.moves;
@@ -8078,6 +8081,33 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
     }
     return queue;
   }
+
+  // exact centring: measure the letter's real ink box with a canvas and shift it (in em, so it survives any resize) to the tile's middle
+  const inkMemo = new Map();
+  let inkCtx = null;
+  function inkShift(el) {
+    try {
+      const cs = getComputedStyle(el), px = parseFloat(cs.fontSize);
+      if (!px) return null;
+      const key = el.textContent + '|' + cs.fontFamily + '|' + cs.fontWeight + '|' + cs.fontStyle;
+      let v = inkMemo.get(key);
+      if (v) return v;
+      if (!inkCtx) inkCtx = document.createElement('canvas').getContext('2d');
+      inkCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' 200px ' + cs.fontFamily;   // measured big, stored in em: exact at any size
+      inkCtx.textAlign = 'left'; inkCtx.textBaseline = 'alphabetic';
+      const m = inkCtx.measureText(el.textContent), F = 200;
+      if (m.fontBoundingBoxAscent == null || m.actualBoundingBoxAscent == null) return null;
+      const fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent;
+      const baseline = (F - (fa + fd)) / 2 + fa;                           // baseline height inside a line box of 1em
+      const inkMidY = baseline - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+      const inkMidX = (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+      v = { x: (m.width / 2 - inkMidX) / F, y: (F / 2 - inkMidY) / F };
+      if (!isFinite(v.x) || !isFinite(v.y)) return null;
+      inkMemo.set(key, v);
+      return v;
+    } catch (_) { return null; }
+  }
+  const centreInk = (el) => { const v = inkShift(el); el.style.transform = v ? 'translate(' + v.x.toFixed(4) + 'em,' + v.y.toFixed(4) + 'em)' : ''; };
 
   const clearPaint = () => {
     document.querySelectorAll('.hint-glow, .hint-anchor').forEach((e) => e.classList.remove('hint-glow', 'hint-anchor'));
@@ -8106,7 +8136,9 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
         cells.forEach((c) => {
           const sq = document.querySelector('#game-board .square[data-r="' + c.r + '"][data-c="' + c.c + '"]');
           if (!sq || sq.classList.contains('has-tile')) return;
-          const g = document.createElement('span'); g.className = 'hint-ghost'; g.setAttribute('aria-hidden', 'true'); g.textContent = c.letter; sq.appendChild(g);
+          const g = document.createElement('span'); g.className = 'hint-ghost'; g.setAttribute('aria-hidden', 'true');
+          const l = document.createElement('span'); l.className = 'hint-ghost-l'; l.textContent = c.letter; g.appendChild(l);
+          sq.appendChild(g); centreInk(l);
         });
       }
     } finally {
@@ -8167,12 +8199,13 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
   }
   function chipLoop() {
     chipRaf = 0;
-    if (!H.queue.length || !H.stage) return;
+    if (!H.pending && (!H.queue.length || !H.stage)) return;
     placeChip();
     chipRaf = requestAnimationFrame(chipLoop);                          // follows the menu button while it is dragged or resized
   }
   function chipShow() {
     makeChip();
+    chip.classList.toggle('wait', H.pending && !H.stage);
     chip.querySelector('.hint-chip-n').textContent = String(Math.min(H.stage, 3));
     chipKey = ''; placeChip();
     if (!chipRaf) chipRaf = requestAnimationFrame(chipLoop);
@@ -8181,6 +8214,27 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
     if (chipRaf) { cancelAnimationFrame(chipRaf); chipRaf = 0; }
     if (chip) chip.classList.remove('on');
     chipKey = '';
+  }
+
+  // head start: a moment after your turn begins (or the board/rack changes) the words are searched in the background,
+  // so the first tap shows the hint at once instead of waiting for the search
+  const pre = { sig: '', queue: null, timer: 0, running: false, p: null };
+  function prefetch(delay) {
+    clearTimeout(pre.timer);
+    pre.timer = setTimeout(() => {
+      if (pre.running || H.busy || H.queue.length || !offline() || gamePaused || isSwappingMode || placedTilesInTurn.length) return;
+      const rk = rackOf(); if (rk.every((t) => !t)) return;
+      const face = document.querySelector('#rack-' + currentPlayer + ' .tile');
+      if (face && face.classList.contains('tile-hidden')) return;
+      const s = sigNow();
+      if (pre.sig === s && pre.queue) return;
+      pre.running = true; pre.sig = s; pre.queue = null;
+      pre.p = (async () => {
+        let q = []; try { q = await build(); } catch (_) {}
+        pre.running = false;
+        if (sigNow() === s && offline() && !gamePaused) pre.queue = q; else pre.sig = '';
+      })();
+    }, delay == null ? 350 : delay);
   }
 
   async function press() {
@@ -8192,14 +8246,22 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
     const face = document.querySelector('#rack-' + currentPlayer + ' .tile');
     if (face && face.classList.contains('tile-hidden')) return;           // a face-down rack is never lit up
     const s = sigNow();
+    if (!H.queue.length && pre.running && pre.p && pre.sig === s) {                 // the head-start search is already running: wait for it, chip shows at once
+      H.busy = true; H.pending = true; chipShow();
+      try { await pre.p; } catch (_) {} finally { H.busy = false; H.pending = false; }
+      if (sigNow() !== s || !offline() || gamePaused) { chipHide(); return; }
+    }
+    if (!H.queue.length && pre.sig === s && pre.queue && pre.queue.length) {       // ready before the tap: show it at once
+      H.queue = pre.queue; H.sig = s; H.qi = 0; H.stage = 0; pre.queue = null;
+    }
     if (!H.queue.length || H.sig !== s) {
       reset();
-      H.busy = true;
+      H.busy = true; H.pending = true; chipShow();                          // the chip appears the moment the bulb is tapped, and pulses while the words are found
       const slow = setTimeout(() => say('looking for a word...'), 500);
       let q = [];
-      try { q = await build(); } finally { clearTimeout(slow); H.busy = false; }
-      if (sigNow() !== s || !offline() || gamePaused) return;             // the game moved on while searching
-      if (!q.length) { say('no word found. try swapping your tiles'); return; }
+      try { q = await build(); } finally { clearTimeout(slow); H.busy = false; H.pending = false; }
+      if (sigNow() !== s || !offline() || gamePaused) { chipHide(); return; }   // the game moved on while searching
+      if (!q.length) { chipHide(); say('no word found. try swapping your tiles'); return; }
       H.queue = q; H.sig = s; H.qi = 0; H.stage = 0;
     }
     if (H.stage < 3) H.stage++; else { H.qi = (H.qi + 1) % H.queue.length; H.stage = 1; }
@@ -8214,7 +8276,11 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
   const start = () => {
     const b = $('hint-button'); if (!b) return;
     b.addEventListener('click', press);
-    document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#menu-fab-button')) sync(); }, true);
+    document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#menu-fab-button')) { sync(); if (offline() && !H.queue.length) prefetch(0); } }, true);
+    // keep a head start ready: watch the board and racks (a new turn, a played word, a new game) and prepare the words quietly
+    const pm = new MutationObserver(() => { if (!H.painting && offline()) prefetch(); });
+    ['game-board', 'rack-1', 'rack-2'].forEach((id) => { const e = $(id); if (e) pm.observe(e, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });   // class too: a rack turning face-up
+    prefetch();
     document.addEventListener('keydown', (e) => {                       // desktop: H = hint (works on any keyboard layout)
       if (e.code !== 'KeyH' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target, tag = t && t.tagName;
