@@ -8010,9 +8010,13 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
 #hint-chip {
   position: fixed; left: 0; top: 0; z-index: 9000; display: none; margin: 0; padding: 0; border-radius: 50%;
   align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  background: rgba(var(--hint-rgb), .94); color: var(--hint-ink); border: 1.5px solid rgba(255, 255, 255, .75);
-  box-shadow: 0 3px 9px rgba(0, 0, 0, .35);
+  background: linear-gradient(145deg, rgba(63, 69, 39, .94), rgba(38, 43, 24, .94)); color: rgb(var(--hint-rgb));
+  border: 1.5px solid rgba(var(--hint-rgb), .9); box-shadow: 0 3px 9px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
 }
+html body.academic-mode #hint-chip { background: linear-gradient(145deg, rgba(44, 72, 112, .94), rgba(26, 46, 78, .94)); }
+html body.girly-mode #hint-chip { background: linear-gradient(145deg, rgba(222, 100, 148, .94), rgba(178, 62, 110, .94)); border-color: rgba(255, 255, 255, .8); }
+html body.horror-mode #hint-chip { background: linear-gradient(145deg, rgba(74, 20, 24, .94), rgba(38, 8, 10, .94)); }
+html body.circle-mode #hint-chip { background: linear-gradient(145deg, rgba(10, 166, 186, .94), rgba(4, 98, 113, .94)); border-color: rgba(251, 243, 219, .8); }
 #hint-chip.on { display: flex; }
 #hint-chip svg { width: 56%; height: 56%; pointer-events: none; }
 
@@ -8021,7 +8025,7 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
 </style>
 <script id="hint-feature">
 /* =====================================================================================================
-   Hint (academic theme, offline play only; unlimited). Tapping the bulb in the round menu only brings up a small chip beside
+   Hint (every theme, offline play only; unlimited). Tapping the bulb in the round menu only brings up a small chip beside
    the menu button. Each press of the chip (or the H key) shows one possible word as see-through tiles with its letters on the
    exact squares; the next press shows the next word. It never places a tile and never touches the score.
    Words come from the same search the computer uses (so they are real words that follow the board rules),
@@ -8037,8 +8041,8 @@ html body.circle-mode .hint-ghost { border-radius: 50%; }
     const el = $('status-message'); if (!el) return;
     el.textContent = m; clearTimeout(say.t); say.t = setTimeout(() => { if (el.textContent === m) el.textContent = ''; }, 3200);
   };
-  // the hint exists only in the academic theme (body.academic-mode), offline two-player. Any other theme: no hint circle, no chip, no H key.
-  const offline = () => document.body.classList.contains('academic-mode') && !(window.MP && MP.active) && !(window.CPU && CPU.active) && !gameEnded;
+  // the hint works in every theme, offline two-player only (not online, not against the computer, not after the game ended)
+  const offline = () => !(window.MP && MP.active) && !(window.CPU && CPU.active) && !gameEnded;
   const rackOf = () => (currentPlayer === 1 ? player1Rack : player2Rack);
   const H = { sig: '', queue: [], qi: 0, stage: 0, busy: false, pending: false, watch: 0, obs: null, painting: false };
 
