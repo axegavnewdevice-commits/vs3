@@ -212,3 +212,37 @@ body.circle-mode #mp-watch #game-board .mw-ring { border-radius: 50%; }
 #mp-watch .mw-note { margin: 6px 0 0; padding: 6px; border-radius: 8px; background: var(--mw-card); font-size: .8rem; text-align: center; color: var(--mw-soft); }
 #mp-watch .mw-foot { display: flex; gap: 8px; margin-top: 12px; }
 #mp-watch .mw-foot button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--mw-line); background: var(--mw-card); color: inherit; font: 700 .9rem system-ui, sans-serif; cursor: pointer; }
+
+/* ---- landscape / laptop: board on the left at full screen height, everything else beside it, nothing to scroll ---- */
+@media (min-aspect-ratio: 5/4) {
+  #mp-watch {
+    --mw-padt: calc(env(safe-area-inset-top, 0px) + 8px); --mw-padb: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    --mw-padl: calc(env(safe-area-inset-left, 0px) + 12px); --mw-padr: calc(env(safe-area-inset-right, 0px) + 12px);
+    padding: var(--mw-padt) var(--mw-padr) var(--mw-padb) var(--mw-padl);
+  }
+  #mp-watch .mw-wrap {
+    --mw-h: calc(100vh - var(--mw-padt) - var(--mw-padb));
+    --mw-b: min(var(--mw-h), calc(100vw - var(--mw-padl) - var(--mw-padr) - 16px - 250px));   /* the board is as tall as the screen, as long as a side column still fits */
+    max-width: none; width: 100%; margin: 0 auto; height: var(--mw-h);
+    display: grid; grid-template-columns: var(--mw-b) minmax(240px, 500px); grid-template-rows: repeat(6, auto) 1fr;
+    column-gap: 16px; justify-content: center; align-content: start;
+  }
+  @supports (height: 100dvh) { #mp-watch .mw-wrap { --mw-h: calc(100dvh - var(--mw-padt) - var(--mw-padb)); } }
+  #mp-watch #mw-game { display: contents; }
+  #mp-watch #mw-boardhost { grid-column: 1; grid-row: 1 / 8; width: var(--mw-b); }
+  html body #mp-watch #game-board { max-width: none !important; }
+  #mp-watch .mw-top { grid-column: 2; grid-row: 1; }
+  #mp-watch .mw-players { grid-column: 2; grid-row: 2; }
+  #mp-watch .mw-last { grid-column: 2; grid-row: 3; }
+  #mp-watch .mw-info { grid-column: 2; grid-row: 4; }
+  #mp-watch .mw-note { grid-column: 2; grid-row: 5; align-self: start; }
+  #mp-watch .mw-foot { grid-column: 2; grid-row: 6; margin-top: 12px; align-self: start; }
+  #mp-watch.mw-nogame .mw-top, #mp-watch.mw-nogame #mw-msg { grid-column: 1 / -1; }
+  #mp-watch.mw-nogame #mw-msg { grid-row: 2; }
+  #mp-watch .mw-score { font-size: clamp(1.5rem, 4.6vh, 3rem); }
+  #mp-watch .mw-name { font-size: clamp(.8rem, 2.2vh, 1.2rem); }
+  #mp-watch .mw-clock { font-size: clamp(.75rem, 2vh, 1.05rem); }
+  #mp-watch .mw-last { font-size: clamp(.95rem, 2.6vh, 1.5rem); }
+  #mp-watch .mw-info, #mp-watch .mw-note { font-size: clamp(.8rem, 2vh, 1.05rem); }
+  #mp-watch .mw-foot button { min-height: clamp(44px, 6vh, 64px); font-size: clamp(.9rem, 2.2vh, 1.15rem); }
+}

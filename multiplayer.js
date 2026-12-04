@@ -843,7 +843,7 @@
     try { new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
     const W = { version: -1, view: null, names: { 1: 'player 1', 2: 'player 2' }, skew: 0, lastEvent: 0, seen: false, timer: 0, stopped: false };
 
-    const setMsg = (txt, badge) => { const m = q('mw-msg'); m.textContent = txt || ''; m.classList.toggle('mw-hidden', !txt); q('mw-game').classList.toggle('mw-hidden', !!txt); if (badge) q('mw-badge').textContent = badge; };
+    const setMsg = (txt, badge) => { root.classList.toggle('mw-nogame', !!txt); const m = q('mw-msg'); m.textContent = txt || ''; m.classList.toggle('mw-hidden', !txt); q('mw-game').classList.toggle('mw-hidden', !!txt); if (badge) q('mw-badge').textContent = badge; };
     const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
     function tick() {
