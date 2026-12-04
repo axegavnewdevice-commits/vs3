@@ -248,7 +248,7 @@ export function createGame(game = 1) {
   return {
     game, board: emptyBoard(), bag, racks,
     scores: { 1: 0, 2: 0 }, current: 1, turnNo: 0,
-    started: false, paused: false, ended: false, quran: false, validation: true,   // quran: only words of the Quran are accepted (set_quran, before the first move) / validation: false = word-list/spelling check switched off for this room
+    started: false, paused: false, ended: false, quran: false, validation: true, watch: false,   // quran: only words of the Quran are accepted (set_quran, before the first move) / validation: false = word-list/spelling check switched off for this room
     clockMs: INITIAL_TIME_MS, noClock: false,   // starting time of each player / no clock at all (set_clock)
     clocks: { 1: INITIAL_TIME_MS, 2: INITIAL_TIME_MS }, turnStartedAt: null,
     scoreless: 0, lastMove: null, lastWord: null, undoRequest: null, result: null,
@@ -544,6 +544,17 @@ function actSetQuran(G, seat, a) {
   return { G, rackChanged: [] };
 }
 
+/** The host switches the read-only watch link on or off (any time). Watchers only ever get publicView(): no racks, no bag. */
+function actSetWatch(G, seat, a) {
+  if (seat !== 1) return err('not_host');
+  if (typeof a.on !== 'boolean') return err('bad_action');
+  if (!!G.watch === a.on) return { G, rackChanged: [] };
+  G.watch = a.on;
+  G.eventNo += 1;
+  G.event = { no: G.eventNo, type: 'watch', seat, on: a.on };
+  return { G, rackChanged: [] };
+}
+
 /** Switches the word-list check on or off for the whole room (both players see the change). Does not touch the turn, clocks or history. */
 function actSetValidation(G, seat, a) {
   if (typeof a.on !== 'boolean') return err('bad_action');
@@ -604,6 +615,7 @@ function actNewGame(G, seat, a, now) {
   next.seen = G.seen;
   next.validation = G.validation !== false;   // the room keeps its setting for the next game
   next.quran = !!G.quran;   // ... and Quran mode
+  next.watch = !!G.watch;   // ... and the watch link
   next.clockMs = G.clockMs || INITIAL_TIME_MS;   // ... and its clock choice
   next.noClock = !!G.noClock;
   next.clocks = { 1: next.clockMs, 2: next.clockMs };
@@ -663,6 +675,9 @@ export function act(G, seat, a, now = Date.now(), opts = {}) {
       if (G.ended) return err('game_over');
       out = actSetQuran(G, seat, a);
       break;
+    case 'set_watch':
+      out = actSetWatch(G, seat, a);
+      break;
     case 'surrender':
       if (G.ended) return err('game_over');
       out = actSurrender(G, seat, a, now);
@@ -696,7 +711,7 @@ export function publicView(G) {
     game: G.game, turnNo: G.turnNo, current: G.current, scores: G.scores,
     clocks: G.clocks, turnStartedAt: G.turnStartedAt, clockMs: G.clockMs || INITIAL_TIME_MS, noClock: !!G.noClock,
     started: G.started, paused: G.paused, ended: G.ended, result: G.result, validation: G.validation !== false, quran: !!G.quran,
-    board, bagCount: G.bag.length,
+    watch: !!G.watch, board, bagCount: G.bag.length,
     rackCounts: { 1: G.racks[1].filter(Boolean).length, 2: G.racks[2].filter(Boolean).length },
     scoreless: G.scoreless,
     lastMove: G.lastMove ? { seat: G.lastMove.seat, score: G.lastMove.score } : null,

@@ -10,7 +10,7 @@ export function buildRoutes({ backend, service }) {
     try {
       if (!methods.includes(req.method)) throw new HttpError(405, 'method_not_allowed');
       let user = null;
-      if (auth) {
+      if (typeof auth === 'function' ? auth(req) : auth) {
         const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
         user = m ? await backend.verifyToken(m[1]) : null;
         if (!user) throw new HttpError(401, 'unauthorized');
@@ -28,7 +28,9 @@ export function buildRoutes({ backend, service }) {
     config: handler({ methods: ['GET'], auth: false }, async () => backend.publicConfig()),
 
     // POST {op:'create'|'join'|'leave', ...}   GET ?code=ABC234[&since=N]
-    rooms: handler({ methods: ['GET', 'POST'] }, async ({ req, user, body, query }) => {
+    // GET ?code=ABC234&watch=1[&since=N] is the read-only watch view: no login needed (the host must have switched it on)
+    rooms: handler({ methods: ['GET', 'POST'], auth: (req) => !(req.method === 'GET' && req.query && req.query.watch) }, async ({ req, user, body, query }) => {
+      if (req.method === 'GET' && query.watch) return service.watchState({ code: query.code, since: query.since });
       if (req.method === 'GET') return service.getState({ userId: user.id, code: query.code, since: query.since });
       switch (body.op) {
         case 'create': return service.createRoom({ userId: user.id, name: body.name });

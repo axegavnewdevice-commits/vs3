@@ -17,6 +17,14 @@
 
   const T = {
     title: 'play online', yourName: 'your name', nameRequired: 'please enter your name first', create: 'create a room', join: 'join', code: 'room code', copy: 'copy code', copied: 'code copied',
+    watchTitle: 'watch link', watching: 'watching', watchNote: "let other people watch this game. they see the board and scores, never the tiles, and they can't play.",
+    watchFootOn: 'anyone with this link can watch. switch it off any time and the link stops working.', watchFootOff: 'watching is off. nobody can watch until you switch it on.',
+    watchCopy: 'copy link', watchCopied: 'link copied', watchFail: "couldn't change it. try again.",
+    watchingRoom: 'watching', connecting: 'connecting…', live: 'live', noClock: 'no clock', noWords: 'no words yet', played: 'played', passed: 'passed', swapped: 'swapped tiles', undone: 'undid the move',
+    gameOver: 'game over', bag: 'tiles left in bag', paused: 'game paused', quranMode: 'quran mode', checkOff: 'word check off', won: 'won', tie: "it's a tie", roomClosed: 'room closed', reconnecting: 'reconnecting…',
+    watchOnly: "you are watching. you can't move tiles.", watchLeave: 'leave', soundOn: 'sound: on', soundOff: 'sound: off',
+    watchOffMsg: "the host hasn't switched watching on, or has switched it off. this page updates by itself when they do.", waiting2: 'waiting', notFound: 'not found',
+    watchNotFound: 'room not found. check the link.', watchExpired: 'this room has closed.', watchBadLink: "this watch link isn't valid.",
     share: 'share', leave: 'leave room', confirmLeave: 'tap again to leave', player: 'player', you: 'you', moves: 'move history',
     waiting: 'waiting for the opponent to join…', oppOn: 'opponent online', oppOff: 'opponent offline', oppBack: 'opponent is back', oppGone: 'opponent disconnected',
     oppRecon: 'opponent offline – waiting for them to return', oppLong: 'opponent has been offline for a while', reconnecting: 'reconnecting…', offline: 'no internet connection',
@@ -594,6 +602,7 @@
     $('mp-close').onclick = closeModal;
     $('mp-modal').addEventListener('click', (e) => { if (e.target.id === 'mp-modal') closeModal(); });
     $('mp-chip').onclick = openModal;
+    buildWatchDialog();
     const card = $('mp-undo-card');
     card.style.cssText = 'width:min(100%,360px);padding:18px;border-radius:16px;background:#2b3220;color:#f1eed8;border:1px solid rgba(232,197,108,.5);direction:ltr;text-align:center;font-family:system-ui,sans-serif;text-transform:lowercase';
     card.innerHTML = `<p style="margin:0 0 12px;font-weight:700">${T.undoAsk}</p><div class="mp-row" id="mp-undo-row" style="display:flex;gap:8px"></div>`;
@@ -646,6 +655,7 @@
   /** Re-renders everything derived from MP state: chip, dialog, names. */
   function refresh() {
     try { window.paintValidation && window.paintValidation(); } catch (_) {}
+    try { syncWatchButton(); } catch (_) {}
     const chip = $('mp-chip'); if (!chip) return;
     // ---- what to say about connection ----
     let state = 'wait', text = T.connecting;
@@ -695,6 +705,223 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Watch link: the host switches it on, anyone with the link can watch */
+  /* (read-only: board, scores, clocks; never a rack, never the bag)     */
+  /* ------------------------------------------------------------------ */
+  const isHost = () => MP.active && MP.seat === 1 && MP.status === 'playing' && !!MP.view;
+  const watchUrl = () => location.origin + location.pathname + '?watch=' + MP.code;
+  const watchOn = () => !!(MP.view && MP.view.watch);
+
+  function paintWatchDialog() {
+    const m = $('mp-watch-modal'); if (!m) return;
+    if (!isHost()) { m.classList.remove('mp-open'); return; }
+    const on = watchOn();
+    const sw = $('mp-watch-switch'); sw.setAttribute('aria-checked', on ? 'true' : 'false'); sw.classList.toggle('mp-on', on);
+    $('mp-watch-linkbox').classList.toggle('mp-hidden', !on);
+    $('mp-watch-url').textContent = on ? watchUrl() : '';
+    if (!MP.watchMsg) $('mp-watch-foot').textContent = on ? T.watchFootOn : T.watchFootOff;
+  }
+  /** The hidden real button is what the round-menu circle presses: it exists only for the host of a live online game. */
+  function syncWatchButton() {
+    const b = $('watch-link-button'); if (!b) return;
+    if (isHost()) b.style.removeProperty('display'); else b.style.setProperty('display', 'none', 'important');
+    paintWatchDialog();
+  }
+  function buildWatchDialog() {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div id="mp-watch-modal" role="dialog" aria-modal="true" aria-labelledby="mp-watch-title"><div id="mp-watch-card">
+        <h2><span id="mp-watch-title">${T.watchTitle}</span><button id="mp-watch-close" class="mp-x" type="button" aria-label="close">✕</button></h2>
+        <p class="mp-wnote">${T.watchNote}</p>
+        <button id="mp-watch-switch" class="mp-wswitch" type="button" role="switch" aria-checked="false"><span>${T.watching}</span><span class="mp-wtrack"><span class="mp-wknob"></span></span></button>
+        <div id="mp-watch-linkbox" class="mp-hidden">
+          <div id="mp-watch-url" class="mp-wurl" dir="ltr"></div>
+          <div class="mp-row"><button id="mp-watch-copy" class="mp-btn" type="button">${T.watchCopy}</button><button id="mp-watch-share" class="mp-btn mp-alt" type="button">${T.share}</button></div>
+        </div>
+        <p id="mp-watch-foot" class="mp-wfoot"></p>
+      </div></div>`;
+    while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
+    const close = () => $('mp-watch-modal').classList.remove('mp-open');
+    $('mp-watch-close').onclick = close;
+    $('mp-watch-modal').addEventListener('click', (e) => { if (e.target.id === 'mp-watch-modal') close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    const say = (txt) => { MP.watchMsg = true; $('mp-watch-foot').textContent = txt; setTimeout(() => { MP.watchMsg = false; paintWatchDialog(); }, 2200); };
+    $('mp-watch-switch').onclick = async () => {
+      if (!isHost() || MP.busy) return;
+      const ok = await send({ type: 'set_watch', on: !watchOn() }, true);
+      if (!ok) say(T.watchFail);
+      paintWatchDialog();
+    };
+    $('mp-watch-copy').onclick = async () => {
+      if (!isHost() || !watchOn()) return;
+      const url = watchUrl();
+      try { await navigator.clipboard.writeText(url); }
+      catch (_) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (__) {} t.remove(); }
+      say(T.watchCopied);
+    };
+    $('mp-watch-share').onclick = () => {
+      if (!isHost() || !watchOn()) return;
+      const url = watchUrl(), text = 'watch my arabic scrabble game live';
+      if (navigator.share) navigator.share({ title: 'arabic scrabble', text, url }).catch(() => {});
+      else { try { navigator.clipboard.writeText(text + '\n' + url); say(T.watchCopied); } catch (_) {} }
+    };
+    const real = $('watch-link-button');
+    if (real) real.addEventListener('click', () => { if (isHost()) { paintWatchDialog(); $('mp-watch-modal').classList.add('mp-open'); } });
+  }
+
+  /* ---------------- the watcher's screen (opened with ?watch=CODE) ---------------- */
+  const BOARD_LAYOUT = [   // same table as engine.js: 0 plain, 1 double letter, 2 triple letter, 3 double word, 4 triple word, 5 centre
+    [4,0,0,1,0,0,0,4,0,0,0,1,0,0,4],[0,3,0,0,0,2,0,0,0,2,0,0,0,3,0],[0,0,3,0,0,0,1,0,1,0,0,0,3,0,0],[1,0,0,3,0,0,0,1,0,0,0,3,0,0,1],
+    [0,0,0,0,3,0,0,0,0,0,3,0,0,0,0],[0,2,0,0,0,2,0,0,0,2,0,0,0,2,0],[0,0,1,0,0,0,1,0,1,0,0,0,1,0,0],[4,0,0,1,0,0,0,5,0,0,0,1,0,0,4],
+    [0,0,1,0,0,0,1,0,1,0,0,0,1,0,0],[0,2,0,0,0,2,0,0,0,2,0,0,0,2,0],[0,0,0,0,3,0,0,0,0,0,3,0,0,0,0],[1,0,0,3,0,0,0,1,0,0,0,3,0,0,1],
+    [0,0,3,0,0,0,1,0,1,0,0,0,3,0,0],[0,3,0,0,0,2,0,0,0,2,0,0,0,3,0],[4,0,0,1,0,0,0,4,0,0,0,1,0,0,4]];
+  const REASONS = { rack_empty: 'a player used all their tiles', passes: 'six turns in a row without points', time_expired: 'a player ran out of time', surrender: 'a player surrendered' };
+
+  function startWatcher(code) {
+    document.documentElement.classList.add('mp-watching');
+    const root = document.createElement('div'); root.id = 'mp-watch'; root.setAttribute('role', 'main');
+    root.innerHTML = `
+      <div class="mw-wrap">
+        <div class="mw-top"><span class="mw-title">${T.watchingRoom} <b id="mw-code" dir="ltr"></b></span><span class="mw-badge" id="mw-badge">${T.connecting}</span></div>
+        <div id="mw-msg" class="mw-msg mw-hidden" role="status"></div>
+        <div id="mw-game">
+          <div class="mw-players">
+            <div class="mw-p" id="mw-p1"><div class="mw-name"></div><div class="mw-score">0</div><div class="mw-clock"></div></div>
+            <div class="mw-p" id="mw-p2"><div class="mw-name"></div><div class="mw-score">0</div><div class="mw-clock"></div></div>
+          </div>
+          <div class="mw-board" id="mw-board" aria-label="game board"></div>
+          <p class="mw-last" id="mw-last" dir="auto"></p>
+          <p class="mw-info" id="mw-info"></p>
+          <div class="mw-note">${T.watchOnly}</div>
+        </div>
+        <div class="mw-foot"><button id="mw-sound" type="button"></button><button id="mw-leave" type="button">${T.watchLeave}</button></div>
+      </div>`;
+    document.body.appendChild(root);
+    const q = (id) => document.getElementById(id);
+    q('mw-code').textContent = code;
+
+    const board = q('mw-board'), cells = [];
+    for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+      const d = document.createElement('div'); d.className = 'mw-c mw-b' + BOARD_LAYOUT[r][c]; d.dataset.sig = '';
+      if (BOARD_LAYOUT[r][c] === 5) d.textContent = '★';
+      board.appendChild(d); cells.push(d);
+    }
+    const W = { version: -1, view: null, names: { 1: 'player 1', 2: 'player 2' }, skew: 0, lastEvent: 0, seen: false, timer: 0, stopped: false };
+
+    const setMsg = (txt, badge) => { const m = q('mw-msg'); m.textContent = txt || ''; m.classList.toggle('mw-hidden', !txt); q('mw-game').classList.toggle('mw-hidden', !!txt); if (badge) q('mw-badge').textContent = badge; };
+    const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+    function tick() {
+      const v = W.view; if (!v) return;
+      const t = Date.now() + W.skew;
+      const running = v.started && !v.paused && !v.ended && !v.noClock && v.turnStartedAt != null;
+      const el = running ? Math.max(0, t - v.turnStartedAt) : 0;
+      [1, 2].forEach((s) => {
+        const rem = Math.max(0, Math.ceil((v.clocks[s] - (running && v.current === s ? el : 0)) / 1000));
+        q('mw-p' + s).querySelector('.mw-clock').textContent = v.noClock ? T.noClock : mmss(rem);
+      });
+    }
+    setInterval(tick, 500);
+
+    function render() {
+      const v = W.view; if (!v) return;
+      [1, 2].forEach((s) => {
+        const p = q('mw-p' + s);
+        p.querySelector('.mw-name').textContent = W.names[s] || ('player ' + s);
+        p.querySelector('.mw-score').textContent = String(v.scores[s]);
+        p.classList.toggle('mw-turn', !v.ended && v.current === s);
+      });
+      const sig = new Array(225).fill('');
+      v.board.forEach((t) => { sig[t.r * 15 + t.c] = t.letter + '|' + t.value + '|' + (t.isBlank ? 1 : 0); });
+      const lw = new Set(Array.isArray(v.lastWord) ? v.lastWord.map(([r, c]) => r * 15 + c) : []);
+      for (let i = 0; i < 225; i++) {
+        const d = cells[i];
+        if (d.dataset.sig !== sig[i]) {
+          d.dataset.sig = sig[i];
+          if (sig[i]) {
+            const [l, val, bl] = sig[i].split('|');
+            d.className = 'mw-c mw-t' + (bl === '1' ? ' mw-blank' : '');
+            d.innerHTML = '<span class="mw-l"></span><span class="mw-v"></span>';
+            d.firstChild.textContent = l; d.lastChild.textContent = bl === '1' ? '' : val;
+          } else { d.className = 'mw-c mw-b' + BOARD_LAYOUT[Math.floor(i / 15)][i % 15]; d.textContent = BOARD_LAYOUT[Math.floor(i / 15)][i % 15] === 5 ? '★' : ''; }
+        }
+        d.classList.toggle('mw-lw', lw.has(i) && !!sig[i]);
+      }
+      // what happened last
+      const h = Array.isArray(v.history) && v.history.length ? v.history[v.history.length - 1] : null;
+      const who = (s) => W.names[s] || ('player ' + s);
+      let last = T.noWords;
+      if (h) {
+        if (h.type === 'move') last = who(h.seat) + ' ' + T.played + ' \u2068' + (h.words || []).join(' · ') + '\u2069 (+' + h.score + ')';   // the isolate keeps the Arabic word from flipping the text around it
+        else if (h.type === 'pass') last = who(h.seat) + ' ' + T.passed;
+        else if (h.type === 'swap') last = who(h.seat) + ' ' + T.swapped;
+        else if (h.type === 'undo') last = who(h.seat) + ' ' + T.undone;
+        else if (h.type === 'end') last = T.gameOver;
+      }
+      q('mw-last').textContent = last;
+      const bits = [T.bag + ': ' + v.bagCount];
+      if (v.paused && !v.ended) bits.push(T.paused);
+      if (v.quran) bits.push(T.quranMode);
+      if (v.validation === false) bits.push(T.checkOff);
+      if (v.ended) {
+        const r = v.result || {};
+        bits.push(T.gameOver + (r.reason ? ' – ' + (REASONS[r.reason] || r.reason) : ''));
+        bits.push(r.winner ? (W.names[r.winner] || 'player ' + r.winner) + ' ' + T.won : T.tie);
+      }
+      q('mw-info').textContent = bits.join(' · ');
+      q('mw-badge').textContent = v.ended ? T.gameOver : v.paused ? T.paused : (W.status === 'closed' ? T.roomClosed : T.live);
+      tick();
+    }
+
+    function sounds(v) {
+      const ev = v.event; if (!ev) return;
+      if (!W.seen) { W.lastEvent = ev.no; return; }
+      if (ev.no <= W.lastEvent) return;
+      W.lastEvent = ev.no;
+      if (!window.gameSound) return;
+      if (ev.type === 'move') window.gameSound('word', Array.isArray(v.lastWord) ? v.lastWord.length : 4);
+      else if (ev.type === 'undo') window.gameSound('undo');
+      else if (ev.type === 'pass' || ev.type === 'swap') window.gameSound('notice');
+    }
+
+    const next = (ms) => { if (!W.stopped) { clearTimeout(W.timer); W.timer = setTimeout(poll, document.hidden ? Math.max(ms, 10000) : ms); } };
+    async function poll() {
+      let delay = 3000;
+      try {
+        const res = await fetch('/api/rooms?code=' + encodeURIComponent(code) + '&watch=1&since=' + W.version, { cache: 'no-store' });
+        let data = null; try { data = await res.json(); } catch (_) {}
+        if (res.ok && data) {
+          if (data.serverNow) W.skew = data.serverNow - Date.now();
+          W.status = data.status || W.status;
+          if (!data.unchanged && data.view) {
+            W.version = data.version; W.names = data.names || W.names; W.view = data.view;
+            setMsg('');
+            sounds(data.view); W.seen = true;
+            render();
+          } else if (W.view) { setMsg(''); render(); }
+        } else {
+          const e = data && data.error;
+          if (e === 'watch_off') { W.version = -1; W.view = null; W.seen = false; setMsg(T.watchOffMsg, T.waiting2); delay = 5000; }
+          else if (e === 'room_not_found') { setMsg(T.watchNotFound, T.notFound); W.stopped = true; }
+          else if (e === 'room_expired') { setMsg(T.watchExpired, T.roomClosed); W.stopped = true; }
+          else { q('mw-badge').textContent = T.reconnecting; delay = 4000; }
+        }
+      } catch (_) { q('mw-badge').textContent = T.reconnecting; delay = 4000; }
+      next(delay);
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !W.stopped) { clearTimeout(W.timer); poll(); } });
+    window.addEventListener('online', () => { if (!W.stopped) { clearTimeout(W.timer); poll(); } });
+
+    const paintSound = () => { q('mw-sound').textContent = (window.gameSoundEnabled && window.gameSoundEnabled()) ? T.soundOn : T.soundOff; };
+    q('mw-sound').onclick = () => { const b = $('sound-toggle-button'); if (b) b.click(); paintSound(); };
+    q('mw-leave').onclick = () => { location.href = location.pathname; };
+    paintSound();
+
+    if (code.length !== 6) { setMsg(T.watchBadLink, T.notFound); W.stopped = true; return; }
+    poll();
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Boot                                                                */
   /* ------------------------------------------------------------------ */
   function boot() {
@@ -709,6 +936,10 @@
     window.playerName = (n) => (MP.active ? MP.names[n === 2 ? 2 : 1] : origName(n));
     const cont = $('player-racks-container');
     if (cont) ['pointerup', 'dblclick', 'keydown', 'contextmenu', 'touchend'].forEach((t) => cont.addEventListener(t, (e) => { if (MP.active && e.target.closest && e.target.closest('.player-name-input')) e.stopPropagation(); }, true));
+
+    // opened with ?watch=CODE: this device only watches (never joins, never resumes a saved room)
+    const wq = new URLSearchParams(location.search).get('watch');
+    if (wq !== null) { startWatcher(String(wq).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)); window.MP_READY = true; return; }
 
     const link = new URLSearchParams(location.search).get('room');
     if (link) {

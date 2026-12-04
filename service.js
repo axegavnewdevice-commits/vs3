@@ -115,6 +115,25 @@ export function createService(backend, { now = () => Date.now(), isValidWord = d
     return respond(loaded, loaded.state, seat);
   }
 
+  /**
+   * Read-only view for people watching through the host's link. No login, no seat. Only works while the host
+   * has the watch link switched on, and only ever returns publicView(): no racks, no tile bag, no user ids.
+   */
+  async function watchState({ code, since }) {
+    code = normalizeCode(code);
+    const loaded = code.length === 6 ? await backend.loadRoom(code) : null;
+    if (!loaded) throw new HttpError(404, 'room_not_found');
+    if (expired(loaded)) throw new HttpError(410, 'room_expired');
+    const G = loaded.state;
+    if (!G || !G.watch) throw new HttpError(403, 'watch_off');
+    if (since !== undefined && Number(since) === loaded.room.version) {
+      return { unchanged: true, version: loaded.room.version, status: loaded.room.status, serverNow: now() };
+    }
+    const names = { 1: 'Player 1', 2: 'Player 2' };
+    loaded.players.forEach((p) => { if (p.name) names[p.seat] = p.name; });
+    return { status: loaded.room.status, version: loaded.room.version, serverNow: now(), names, view: publicView(G) };
+  }
+
   /* ---------------- actions ---------------- */
 
   /**
@@ -173,5 +192,5 @@ export function createService(backend, { now = () => Date.now(), isValidWord = d
   const act = ({ userId, code, action }) => mutate({ userId, code, action });
   const leave = ({ userId, code }) => mutate({ userId, code, action: { type: 'leave', actionId: randomUUID() }, closeRoom: true });
 
-  return { createRoom, joinRoom, getState, act, leave, cleanup: () => backend.cleanupExpired() };
+  return { createRoom, joinRoom, getState, watchState, act, leave, cleanup: () => backend.cleanupExpired() };
 }
