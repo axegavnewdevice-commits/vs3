@@ -812,6 +812,21 @@
       d._base = d.innerHTML; board.appendChild(d); cells.push(d);
     }
     q('mw-boardhost').appendChild(board);
+    // the same letter / score / label sizes the game sets on its own board (so the letters are exactly the size they have in the game)
+    const syncMetrics = () => {
+      try {
+        const r = board.getBoundingClientRect(), cs = getComputedStyle(board);
+        const cell = Math.max(0, (r.width - ((parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0))) / 15);
+        if (!Number.isFinite(cell) || cell <= 0) return;
+        const cl = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), px = (v) => Math.round(v) + 'px';   // whole pixels, exactly like the game
+        board.style.setProperty('--board-tile-letter-size', px(cl(cell * 0.56, 5, 400)));
+        board.style.setProperty('--board-tile-score-size', px(cl(cell * 0.2, 4, 200)));
+        board.style.setProperty('--board-square-label-size', px(cl(cell * 0.16, 3, 100)));
+        board.classList.toggle('compact-board-tiles', cell < 23);
+      } catch (_) {}
+    };
+    syncMetrics(); window.addEventListener('resize', syncMetrics); window.addEventListener('load', syncMetrics); setTimeout(syncMetrics, 300);
+    try { new ResizeObserver(syncMetrics).observe(board); } catch (_) {}
     // colours follow the theme the game is using on this device
     const syncTheme = () => {
       try {

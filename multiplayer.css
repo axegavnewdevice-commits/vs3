@@ -175,7 +175,7 @@ html.mp-watching, html.mp-watching body { overflow: hidden !important; }
 #mp-watch {
   position: fixed; inset: 0; z-index: 2147483000; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
-  direction: ltr; text-align: left; text-transform: lowercase; font-family: system-ui, "Segoe UI", Tahoma, sans-serif;
+  direction: ltr; text-align: left;   /* no font-family / text-transform here: the board and its letters must inherit the game's own font exactly */
   background: var(--primary-color, #3f4527); color: #f1eed8;
   --mw-card: rgba(128, 128, 128, .2); --mw-back: rgba(128, 128, 128, .2); --mw-line: rgba(128, 128, 128, .45); --mw-soft: rgba(128, 128, 128, .95);
 }
@@ -183,6 +183,10 @@ html.mp-watching, html.mp-watching body { overflow: hidden !important; }
   #mp-watch { --mw-card: color-mix(in srgb, currentColor 12%, transparent); --mw-back: color-mix(in srgb, currentColor 12%, transparent); --mw-line: color-mix(in srgb, currentColor 30%, transparent); --mw-soft: color-mix(in srgb, currentColor 68%, transparent); }
 }
 #mp-watch .mw-wrap { max-width: 640px; margin: 0 auto; }
+/* the screen's own text (not the board) */
+#mp-watch .mw-top, #mp-watch .mw-players, #mp-watch .mw-msg, #mp-watch .mw-info, #mp-watch .mw-note, #mp-watch .mw-foot button { font-family: system-ui, "Segoe UI", Tahoma, sans-serif; text-transform: lowercase; }
+#mp-watch .mw-last { text-transform: lowercase; }   /* keeps the game's font, so the Arabic word looks like the tiles */
+#mp-watch #game-board, #mp-watch #game-board * { text-transform: none; }
 #mp-watch .mw-hidden { display: none !important; }
 #mp-watch .mw-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
 #mp-watch .mw-title { font-size: .9rem; font-weight: 700; }
