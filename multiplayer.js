@@ -789,7 +789,7 @@
             <div class="mw-p" id="mw-p1"><div class="mw-name"></div><div class="mw-score">0</div><div class="mw-clock"></div></div>
             <div class="mw-p" id="mw-p2"><div class="mw-name"></div><div class="mw-score">0</div><div class="mw-clock"></div></div>
           </div>
-          <div class="mw-board" id="mw-board" aria-label="game board"></div>
+          <div id="mw-boardhost"></div>
           <p class="mw-last" id="mw-last" dir="auto"></p>
           <p class="mw-info" id="mw-info"></p>
           <div class="mw-note">${T.watchOnly}</div>
@@ -800,12 +800,32 @@
     const q = (id) => document.getElementById(id);
     q('mw-code').textContent = code;
 
-    const board = q('mw-board'), cells = [];
+    // The board is built from the game's own markup (same squares, Arabic labels and tile look), so every theme styles it exactly like the real board.
+    // It deliberately has the same id as the game's board: the game's theme styles are written for #game-board. (The real board stays hidden under this screen.)
+    const MULT = { 0: ['sq-normal', ''], 1: ['sq-dl', 'حرف ×٢'], 2: ['sq-tl', 'حرف ×٣'], 3: ['sq-dw', 'كلمة ×٢'], 4: ['sq-tw', 'كلمة ×٣'], 5: ['sq-star', ''] };
+    const board = document.createElement('div'); board.id = 'game-board'; board.className = 'board my-2'; board.setAttribute('aria-label', 'game board');
+    const cells = [];
     for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
-      const d = document.createElement('div'); d.className = 'mw-c mw-b' + BOARD_LAYOUT[r][c]; d.dataset.sig = '';
-      if (BOARD_LAYOUT[r][c] === 5) d.textContent = '★';
-      board.appendChild(d); cells.push(d);
+      const [cls, label] = MULT[BOARD_LAYOUT[r][c]];
+      const d = document.createElement('div'); d.className = 'square ' + cls + ' relative'; d.dataset.r = r; d.dataset.c = c; d.dataset.sig = '';
+      if (label) d.innerHTML = '<span class="square-text">' + label + '</span>';
+      d._base = d.innerHTML; board.appendChild(d); cells.push(d);
     }
+    q('mw-boardhost').appendChild(board);
+    // colours follow the theme the game is using on this device
+    const syncTheme = () => {
+      try {
+        let cs = getComputedStyle(document.body);
+        const clear = (v) => !v || v === 'rgba(0, 0, 0, 0)' || v === 'transparent';
+        if (clear(cs.backgroundColor) && cs.backgroundImage === 'none') cs = getComputedStyle(document.documentElement);
+        const st = root.style;
+        st.backgroundColor = clear(cs.backgroundColor) ? '' : cs.backgroundColor; st.backgroundImage = cs.backgroundImage === 'none' ? '' : cs.backgroundImage;
+        st.backgroundSize = cs.backgroundSize; st.backgroundPosition = cs.backgroundPosition; st.backgroundRepeat = cs.backgroundRepeat;
+        st.color = getComputedStyle(document.body).color;
+      } catch (_) {}
+    };
+    syncTheme(); window.addEventListener('load', syncTheme); setTimeout(syncTheme, 600);
+    try { new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
     const W = { version: -1, view: null, names: { 1: 'player 1', 2: 'player 2' }, skew: 0, lastEvent: 0, seen: false, timer: 0, stopped: false };
 
     const setMsg = (txt, badge) => { const m = q('mw-msg'); m.textContent = txt || ''; m.classList.toggle('mw-hidden', !txt); q('mw-game').classList.toggle('mw-hidden', !!txt); if (badge) q('mw-badge').textContent = badge; };
@@ -832,20 +852,22 @@
         p.classList.toggle('mw-turn', !v.ended && v.current === s);
       });
       const sig = new Array(225).fill('');
-      v.board.forEach((t) => { sig[t.r * 15 + t.c] = t.letter + '|' + t.value + '|' + (t.isBlank ? 1 : 0); });
+      v.board.forEach((t) => { sig[t.r * 15 + t.c] = t.letter + '|' + (t.isBlank ? 0 : t.value); });
       const lw = new Set(Array.isArray(v.lastWord) ? v.lastWord.map(([r, c]) => r * 15 + c) : []);
       for (let i = 0; i < 225; i++) {
         const d = cells[i];
         if (d.dataset.sig !== sig[i]) {
           d.dataset.sig = sig[i];
           if (sig[i]) {
-            const [l, val, bl] = sig[i].split('|');
-            d.className = 'mw-c mw-t' + (bl === '1' ? ' mw-blank' : '');
-            d.innerHTML = '<span class="mw-l"></span><span class="mw-v"></span>';
-            d.firstChild.textContent = l; d.lastChild.textContent = bl === '1' ? '' : val;
-          } else { d.className = 'mw-c mw-b' + BOARD_LAYOUT[Math.floor(i / 15)][i % 15]; d.textContent = BOARD_LAYOUT[Math.floor(i / 15)][i % 15] === 5 ? '★' : ''; }
+            const k = sig[i].lastIndexOf('|'), l = sig[i].slice(0, k), val = sig[i].slice(k + 1);
+            d.classList.add('has-tile');
+            d.innerHTML = '<div class="tile"><div class="tile-content"><span class="tile-letter"></span><span class="tile-score"></span></div></div>';
+            d.querySelector('.tile-letter').textContent = l === ' ' ? '' : l; d.querySelector('.tile-score').textContent = val;
+          } else { d.classList.remove('has-tile'); d.innerHTML = d._base; }
         }
-        d.classList.toggle('mw-lw', lw.has(i) && !!sig[i]);
+        const ring = d.querySelector('.mw-ring'), want = lw.has(i) && !!sig[i];
+        if (want && !ring) { const e = document.createElement('i'); e.className = 'mw-ring'; d.appendChild(e); }
+        else if (!want && ring) ring.remove();
       }
       // what happened last
       const h = Array.isArray(v.history) && v.history.length ? v.history[v.history.length - 1] : null;

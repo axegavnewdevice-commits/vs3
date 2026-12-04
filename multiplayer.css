@@ -170,49 +170,41 @@ body:not(.dark-mode) #mp-watch-card .mp-wurl { background: rgba(0, 0, 0, .08); }
 #mp-watch-card .mp-wfoot { margin: 12px 0 0; font-size: .82rem; line-height: 1.45; opacity: .85; }
 #mp-watch-modal, #mp-watch-modal * { text-transform: lowercase !important; }
 
-/* the watcher's screen (page opened with ?watch=CODE): read-only, covers the game */
+/* the watcher's screen (page opened with ?watch=CODE): read-only, covers the game. Colours come from the game's current theme. */
 html.mp-watching, html.mp-watching body { overflow: hidden !important; }
 #mp-watch {
   position: fixed; inset: 0; z-index: 2147483000; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
   direction: ltr; text-align: left; text-transform: lowercase; font-family: system-ui, "Segoe UI", Tahoma, sans-serif;
-  background: #f3ead6; color: #2b2a26;
-  --mw-card: #fffaf0; --mw-line: #c9b98f; --mw-ink: #1f3556; --mw-soft: #6b6555; --mw-tile: #e8d49a; --mw-empty: #fffaf0;
-  --mw-dl: #bcd7ea; --mw-tl: #6fa6cf; --mw-dw: #f0b8c4; --mw-tw: #d9776f; --mw-green: #3b8f4a;
+  background: var(--primary-color, #3f4527); color: #f1eed8;
+  --mw-card: rgba(128, 128, 128, .2); --mw-back: rgba(128, 128, 128, .2); --mw-line: rgba(128, 128, 128, .45); --mw-soft: rgba(128, 128, 128, .95);
 }
-body.dark-mode #mp-watch {
-  background: #1b2013; color: #f1eed8;
-  --mw-card: #2a3120; --mw-line: #4b5433; --mw-ink: #e8c56c; --mw-soft: #a8a585; --mw-tile: #d9c27a; --mw-empty: #2a3120;
-  --mw-dl: #3b5566; --mw-tl: #2f6a8f; --mw-dw: #7a4352; --mw-tw: #a33a2f; --mw-green: #6cc24a;
+@supports (color: color-mix(in srgb, red, blue)) {
+  #mp-watch { --mw-card: color-mix(in srgb, currentColor 12%, transparent); --mw-back: color-mix(in srgb, currentColor 12%, transparent); --mw-line: color-mix(in srgb, currentColor 30%, transparent); --mw-soft: color-mix(in srgb, currentColor 68%, transparent); }
 }
-#mp-watch .mw-wrap { max-width: 560px; margin: 0 auto; }
+#mp-watch .mw-wrap { max-width: 640px; margin: 0 auto; }
 #mp-watch .mw-hidden { display: none !important; }
 #mp-watch .mw-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
-#mp-watch .mw-title { font-size: .9rem; font-weight: 700; color: var(--mw-ink); }
-#mp-watch .mw-badge { font-size: .75rem; background: var(--mw-ink); color: var(--mw-empty); border-radius: 8px; padding: 3px 9px; white-space: nowrap; }
+#mp-watch .mw-title { font-size: .9rem; font-weight: 700; }
+#mp-watch .mw-badge { font-size: .75rem; background: rgba(0, 0, 0, .45); color: #fff; border: 1px solid var(--mw-line); border-radius: 8px; padding: 3px 9px; white-space: nowrap; }
 #mp-watch .mw-msg { margin: 24px 0; padding: 18px; border-radius: 12px; background: var(--mw-card); border: 1px solid var(--mw-line); font-size: 1rem; line-height: 1.5; text-align: center; }
 #mp-watch .mw-players { display: flex; gap: 8px; margin: 0 0 8px; }
-#mp-watch .mw-p { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 10px; background: var(--mw-card); border: 1px solid var(--mw-line); }
-#mp-watch .mw-p.mw-turn { border: 2px solid var(--mw-ink); padding: 5px 9px; }
-#mp-watch .mw-name { font-size: .8rem; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#mp-watch .mw-score { font-size: 1.5rem; font-weight: 700; color: var(--mw-ink); line-height: 1.2; }
+#mp-watch .mw-p { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 10px; background: var(--mw-card); border: 1px solid var(--mw-line); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+#mp-watch .mw-p.mw-turn { border: 2px solid currentColor; padding: 5px 9px; }
+#mp-watch .mw-name { font-size: .8rem; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mp-watch .mw-score { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
 #mp-watch .mw-clock { font-size: .75rem; color: var(--mw-soft); }
-#mp-watch .mw-board {
-  display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 1px; direction: rtl; width: 100%; aspect-ratio: 1;
-  background: var(--mw-line); border: 1px solid var(--mw-line); border-radius: 6px; overflow: hidden; container-type: inline-size;
+/* the game's own layout rules pin its board (absolute, fixed size); the watcher's copy just fills the screen width */
+html body #mp-watch #game-board {
+  position: relative !important; inset: auto !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important;
+  transform: none !important; translate: none !important; float: none !important;
+  width: 100% !important; max-width: min(100%, 640px) !important; min-width: 0 !important; height: auto !important; max-height: none !important;
+  aspect-ratio: 1 / 1 !important; margin: 0 auto !important; direction: rtl;   /* the game page is right-to-left: column 1 is on the right */
 }
-#mp-watch .mw-c { position: relative; display: flex; align-items: center; justify-content: center; background: var(--mw-empty); min-width: 0; font-size: 5cqw; color: var(--mw-soft); line-height: 1; }
-#mp-watch .mw-c.mw-b1 { background: var(--mw-dl); }
-#mp-watch .mw-c.mw-b2 { background: var(--mw-tl); }
-#mp-watch .mw-c.mw-b3, #mp-watch .mw-c.mw-b5 { background: var(--mw-dw); }
-#mp-watch .mw-c.mw-b4 { background: var(--mw-tw); }
-#mp-watch .mw-c.mw-t { background: var(--mw-tile); color: #1f3556; }
-#mp-watch .mw-c .mw-l { font-size: 4.6cqw; font-weight: 700; }
-#mp-watch .mw-c .mw-v { position: absolute; right: 8%; bottom: 3%; font-size: 2.1cqw; font-weight: 700; }
-#mp-watch .mw-c.mw-blank .mw-l { opacity: .55; }
-#mp-watch .mw-c.mw-lw { box-shadow: inset 0 0 0 2px var(--mw-green); }
-#mp-watch .mw-last { margin: 10px 0 2px; font-size: .95rem; font-weight: 600; text-align: center; color: var(--mw-ink); }
-#mp-watch .mw-info { margin: 0 0 8px; font-size: .8rem; text-align: center; color: var(--mw-soft); }
+#mp-watch #game-board .mw-ring { position: absolute; inset: 0; border: 2px solid #4ade80; border-radius: 3px; pointer-events: none; z-index: 6; box-shadow: 0 0 6px rgba(74, 222, 128, .8); }
+#mp-watch .mw-last { margin: 10px 0 0; padding: 8px 10px 2px; border-radius: 10px 10px 0 0; background: var(--mw-back); font-size: .95rem; font-weight: 600; text-align: center; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+#mp-watch .mw-info { margin: 0 0 8px; padding: 0 10px 8px; border-radius: 0 0 10px 10px; background: var(--mw-back); font-size: .8rem; text-align: center; color: var(--mw-soft); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+body.circle-mode #mp-watch #game-board .mw-ring { border-radius: 50%; }
 #mp-watch .mw-note { margin: 6px 0 0; padding: 6px; border-radius: 8px; background: var(--mw-card); font-size: .8rem; text-align: center; color: var(--mw-soft); }
 #mp-watch .mw-foot { display: flex; gap: 8px; margin-top: 12px; }
-#mp-watch .mw-foot button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--mw-ink); background: transparent; color: var(--mw-ink); font: 700 .9rem system-ui, sans-serif; cursor: pointer; }
+#mp-watch .mw-foot button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--mw-line); background: var(--mw-card); color: inherit; font: 700 .9rem system-ui, sans-serif; cursor: pointer; }
