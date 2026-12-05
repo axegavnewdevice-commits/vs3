@@ -50,10 +50,11 @@ export function createService(backend, { now = () => Date.now(), isValidWord = d
   };
   const expired = (loaded) => Date.parse(loaded.room.expires_at) <= now();
 
-  async function ping(code, loaded, G) {
+  // watch: also nudge the public watch channel (only while the host has the watch link on, and once more when it is switched off)
+  async function ping(code, loaded, G, { watch = false } = {}) {
     try {
       await Promise.race([
-        backend.broadcast(code, 'ping', { v: loaded.room.version, game: G.game, turnNo: G.turnNo, status: loaded.room.status }),
+        backend.broadcast(code, 'ping', { v: loaded.room.version, game: G.game, turnNo: G.turnNo, status: loaded.room.status }, { watch }),
         sleep(1500),
       ]);
     } catch (e) {
@@ -182,7 +183,7 @@ export function createService(backend, { now = () => Date.now(), isValidWord = d
       loaded.room.version = c.version;
       loaded.room.status = status;
       loaded.state = next;
-      await ping(code, loaded, next);
+      await ping(code, loaded, next, { watch: !!next.watch || action.type === 'set_watch' });
       if (out.settled) throw new HttpError(409, 'game_over', { ...respond(loaded, next, seat) });
       return respond(loaded, next, seat);
     }

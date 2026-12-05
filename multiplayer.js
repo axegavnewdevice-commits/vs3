@@ -101,9 +101,16 @@
             if (status === 'SUBSCRIBED') { try { await ch.track({ seat, at: Date.now() }); } catch (_) {} h.onStatus(true); }
             else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') h.onStatus(false);
           });
+        let wch = null;   // public read-only channel for the watch link; created only when the host has watching on and a tile moves
         return {
           sendDraft: (payload) => { try { ch.send({ type: 'broadcast', event: 'draft', payload }); } catch (_) {} },
-          close: () => { closed = true; try { sb.removeChannel(ch); } catch (_) {} },
+          sendWatchDraft: (payload) => {   // tile POSITIONS only (never letters)
+            try {
+              if (!wch) { wch = sb.channel('watch:' + code, { config: { private: false, broadcast: { self: false } } }); wch.subscribe(); }
+              const r = wch.send({ type: 'broadcast', event: 'draft', payload }); if (r && r.catch) r.catch(() => {});   // never let a refused watch channel disturb the game
+            } catch (_) {}
+          },
+          close: () => { closed = true; try { sb.removeChannel(ch); } catch (_) {} try { if (wch) sb.removeChannel(wch); } catch (_) {} },
         };
       },
     };
@@ -129,6 +136,7 @@
         es.onerror = () => h.onStatus(false);
         return {
           sendDraft: (payload) => { fetch('/dev/draft', { method: 'POST', body: JSON.stringify({ token: a.token, code, payload }) }).catch(() => {}); },
+          sendWatchDraft: () => {},
           close: () => es.close(),
         };
       },
@@ -379,6 +387,13 @@
     const sig = JSON.stringify(placedTilesInTurn.map((p) => [p.r, p.c, p.tileId, p.originalTile.letter]));
     if (sig === MP.lastDraftSig) return;
     MP.lastDraftSig = sig;
+    if (MP.view && MP.view.watch && sub && sub.sendWatchDraft) {          // watchers get the positions of the tiles being placed (no letters), a bit faster than the opponent
+      clearTimeout(MP.watchDraftTimer);
+      MP.watchDraftTimer = setTimeout(() => {
+        if (!sub || !MP.view || !MP.view.watch) return;
+        sub.sendWatchDraft({ game: MP.view.game, turnNo: MP.view.turnNo, seat: MP.seat, tiles: placedTilesInTurn.map((p) => ({ r: p.r, c: p.c })) });
+      }, 50);
+    }
     clearTimeout(MP.draftTimer);
     MP.draftTimer = setTimeout(() => {
       if (!sub || !MP.view) return;
@@ -841,7 +856,7 @@
     };
     syncTheme(); window.addEventListener('load', syncTheme); setTimeout(syncTheme, 600);
     try { new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
-    const W = { version: -1, view: null, names: { 1: 'player 1', 2: 'player 2' }, skew: 0, lastEvent: 0, seen: false, timer: 0, stopped: false };
+    const W = { version: -1, view: null, names: { 1: 'player 1', 2: 'player 2' }, skew: 0, lastEvent: 0, seen: false, timer: 0, stopped: false, rt: false, polling: false, again: false, ghost: null };
 
     const setMsg = (txt, badge) => { root.classList.toggle('mw-nogame', !!txt); const m = q('mw-msg'); m.textContent = txt || ''; m.classList.toggle('mw-hidden', !txt); q('mw-game').classList.toggle('mw-hidden', !!txt); if (badge) q('mw-badge').textContent = badge; };
     const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -921,9 +936,28 @@
       else if (ev.type === 'pass' || ev.type === 'swap') window.gameSound('notice');
     }
 
+    // ghost tiles: where the player on turn is placing tiles right now (positions only, no letters), drawn like the opponent's ghost tiles in the game
+    const GHOST = '<div class="tile"><div class="tile-content"><span class="tile-letter"></span><span class="tile-score"></span></div></div>';
+    const clearGhosts = () => { cells.forEach((d) => { if (d._ghost) { d._ghost = false; d.classList.remove('has-tile', 'mp-draft'); d.innerHTML = d._base; } }); W.ghost = null; };
+    const paintGhosts = (tiles) => {
+      clearGhosts();
+      tiles.forEach(({ r, c }) => { const d = cells[r * 15 + c]; if (!d || d.dataset.sig) return; d._ghost = true; d.classList.add('has-tile', 'mp-draft'); d.innerHTML = GHOST; });
+      W.ghost = tiles;
+    };
+    function onDraft(p) {
+      const v = W.view;
+      if (!v || v.ended || v.paused || !p || p.game !== v.game || p.turnNo !== v.turnNo || p.seat !== v.current || !Array.isArray(p.tiles)) return;   // only the player on turn can be arranging
+      const tiles = [];
+      for (const t of p.tiles.slice(0, 7)) if (t && Number.isInteger(t.r) && Number.isInteger(t.c) && t.r >= 0 && t.r < 15 && t.c >= 0 && t.c < 15) tiles.push({ r: t.r, c: t.c });
+      paintGhosts(tiles);
+    }
+    function onPing(p) { if (p && Number(p.v) > W.version) { clearTimeout(W.timer); poll(); } }   // a move (or the host switching watching off) happened: fetch it right now
+
     const next = (ms) => { if (!W.stopped) { clearTimeout(W.timer); W.timer = setTimeout(poll, document.hidden ? Math.max(ms, 10000) : ms); } };
     async function poll() {
-      let delay = 3000;
+      if (W.polling) { W.again = true; return; }
+      W.polling = true;
+      let delay = W.rt ? 5000 : 1000;   // live channel connected: it tells us instantly, the timer is only a safety net; otherwise ask every second
       try {
         const res = await fetch('/api/rooms?code=' + encodeURIComponent(code) + '&watch=1&since=' + W.version, { cache: 'no-store' });
         let data = null; try { data = await res.json(); } catch (_) {}
@@ -934,18 +968,34 @@
             W.version = data.version; W.names = data.names || W.names; W.view = data.view;
             setMsg('');
             sounds(data.view); W.seen = true;
+            clearGhosts();   // a new position arrived: the ghosts are over
             render();
           } else if (W.view) { setMsg(''); render(); }
         } else {
           const e = data && data.error;
-          if (e === 'watch_off') { W.version = -1; W.view = null; W.seen = false; setMsg(T.watchOffMsg, T.waiting2); delay = 5000; }
+          if (e === 'watch_off') { clearGhosts(); W.version = -1; W.view = null; W.seen = false; setMsg(T.watchOffMsg, T.waiting2); delay = 5000; }
           else if (e === 'room_not_found') { setMsg(T.watchNotFound, T.notFound); W.stopped = true; }
           else if (e === 'room_expired') { setMsg(T.watchExpired, T.roomClosed); W.stopped = true; }
           else { q('mw-badge').textContent = T.reconnecting; delay = 4000; }
         }
       } catch (_) { q('mw-badge').textContent = T.reconnecting; delay = 4000; }
+      W.polling = false;
+      if (W.again) { W.again = false; poll(); return; }
       next(delay);
     }
+    // live channel (Supabase Realtime, public read-only): pings and ghost tiles arrive instantly. If it cannot connect, the page simply keeps asking every second.
+    (async () => {
+      try {
+        const res = await fetch('/api/config', { cache: 'no-store' }); const cfg = await res.json();
+        if (!cfg || cfg.mode !== 'supabase' || !cfg.url || !cfg.anonKey) return;
+        if (!window.supabase) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
+        const sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'arabicScrabble.watch.auth' }, realtime: { params: { eventsPerSecond: 20 } } });
+        const ch = sb.channel('watch:' + code, { config: { private: false, broadcast: { self: false } } });
+        ch.on('broadcast', { event: 'ping' }, (m) => onPing((m && m.payload) || {}))
+          .on('broadcast', { event: 'draft' }, (m) => onDraft((m && m.payload) || {}))
+          .subscribe((status) => { const ok = status === 'SUBSCRIBED'; if (ok !== W.rt) { W.rt = ok; if (ok && !W.stopped) { clearTimeout(W.timer); poll(); } } });
+      } catch (_) { W.rt = false; }
+    })();
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !W.stopped) { clearTimeout(W.timer); poll(); } });
     window.addEventListener('online', () => { if (!W.stopped) { clearTimeout(W.timer); poll(); } });
 

@@ -39,7 +39,7 @@ export const supabaseBackend = {
   commitRoom: ({ roomId, expectedVersion, status, publicState, state, ttl }) =>
     rpc('commit_room', { p_room_id: roomId, p_expected_version: expectedVersion, p_status: status, p_public: publicState, p_state: state, p_ttl: ttl }),
   cleanupExpired: () => rpc('cleanup_expired_rooms', {}),
-  async broadcast(code, event, payload) {
+  async broadcast(code, event, payload, { watch = false } = {}) {
     const { url, serviceKey } = env();
     const res = await fetch(`${url}/realtime/v1/api/broadcast`, {
       method: 'POST',
@@ -48,7 +48,13 @@ export const supabaseBackend = {
         // legacy service_role keys are JWTs and go in Authorization; the newer sb_secret_ keys are not JWTs and must only be sent as apikey
         ...(serviceKey.startsWith('eyJ') ? { Authorization: `Bearer ${serviceKey}` } : {}),
       },
-      body: JSON.stringify({ messages: [{ topic: `room:${code}`, event, payload, private: true }] }),
+      body: JSON.stringify({
+        messages: [
+          { topic: `room:${code}`, event, payload, private: true },
+          // the public read-only channel the watch link listens on (only a "version N exists" nudge, nothing private)
+          ...(watch ? [{ topic: `watch:${code}`, event, payload, private: false }] : []),
+        ],
+      }),
     });
     if (!res.ok) throw new Error(`broadcast HTTP ${res.status}`);
   },
