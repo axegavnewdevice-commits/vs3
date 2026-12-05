@@ -1,5 +1,5 @@
 /* "ممتاز" stamp: when a human move scores 25 or more, a stamp slams down on the middle of the board, once, in the style of the current theme
-   (academic = red teacher's ink stamp on parchment, girly = pink sticker with hearts, olive army = stencil plate with stars, horror = dripping blood).
+   (water = tile-shaped plate that drops in and sends out ripples, academic = red teacher's ink stamp on parchment, girly = pink sticker with hearts, olive army = stencil plate with stars, horror = dripping blood).
    One level only: the same stamp for 25, 40, 60 and more. The circle theme has no stamp.
    Self-contained overlay (fixed, no pointer events, sits under the "+N" score popup). It only wraps window.showScorePopup, which the game already
    calls for every scored move (offline, vs computer and online). Any failure is swallowed: the game is never affected. */
@@ -23,7 +23,7 @@
   }
   function themeKey() {
     var c = document.body.classList;
-    return c.contains('girly-mode') ? 'girly' : c.contains('horror-mode') ? 'horror' : c.contains('academic-mode') ? 'academic' : 'army';
+    return c.contains('girly-mode') ? 'girly' : c.contains('horror-mode') ? 'horror' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'water' : 'army';
   }
 
   // look of each theme: plate (the shape), word colour, ornament (small symbol each side), rotation, extra glow / drips
@@ -34,6 +34,9 @@
                 color: '#fff', shadow: '0 .03em .06em rgba(150,30,90,.65)', glow: '255,176,212', ring: '255,176,212', weight: 700 },
     army:     { rot: 4,  ornament: '★', plate: 'background:rgba(60,72,34,.95);border:.035em dashed #dcdba0;border-radius:.1em;box-shadow:0 .08em .3em rgba(0,0,0,.5),inset 0 0 0 .05em rgba(60,72,34,.95),inset 0 0 0 .075em rgba(220,219,160,.55);',
                 color: '#e8e6b2', shadow: '.025em .025em 0 rgba(20,26,8,.7)', glow: '168,232,108', ring: '168,232,108', weight: 700 },
+    /* water: a tile-shaped plate (tile teal, flat maroon outline + a second ripple ring, tile corners) with a water drop each side; it falls in like a drop and sends ripples out */
+    water:    { rot: 0, ornament: 'DROP', plate: 'background:#22d3c5;border:.035em solid #6b2a38;border-radius:.16em;box-shadow:0 0 0 .05em #22d3c5,0 0 0 .085em #6b2a38,0 .12em .3em rgba(0,40,40,.4);',
+                color: '#6b2a38', shadow: 'none', glow: '34,211,197', ring: '107,42,56', weight: 800 },
     horror:   { rot: -5, ornament: 'SKULL', plate: 'background:rgba(16,3,3,.96);border:.035em solid #c42222;border-radius:.06em;box-shadow:0 0 .5em rgba(220,30,30,.55),inset 0 0 .35em rgba(160,10,10,.55);',
                 color: '#ff4a38', shadow: '0 0 .12em #ff3a2a,0 0 .3em rgba(196,34,34,.8)', glow: '255,60,40', ring: '255,60,40', weight: 700 }
   };
@@ -60,7 +63,8 @@
     var plate = document.createElement('div');
     plate.style.cssText = L.plate + 'display:flex;align-items:center;gap:.22em;padding:.12em .3em .18em;white-space:nowrap;';
     var SKULL = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C7 2 3.5 5.6 3.5 10.2c0 2.7 1.2 4.7 3 6V20c0 .6.4 1 1 1h9c.6 0 1-.4 1-1v-3.8c1.8-1.3 3-3.3 3-6C20.5 5.6 17 2 12 2zM8.3 8.6a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zm7.4 0a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM12 13.6l1.5 2.9h-3L12 13.6zM9.2 18v2.2h1.2V18H9.2zm2.2 0v2.2h1.2V18h-1.2zm2.2 0v2.2h1.2V18h-1.2z"/></svg>';
-    var orn = function () { var s = document.createElement('span'); if (L.ornament === 'SKULL') { s.innerHTML = SKULL; s.style.cssText = 'display:inline-flex;font-size:.55em;color:' + L.color + ';opacity:.9;filter:drop-shadow(0 0 .12em ' + L.color + ');'; } else { s.textContent = L.ornament; s.style.cssText = 'font-size:.5em;color:' + L.color + ';opacity:.85;font-family:serif;'; } return s; };
+    var DROP = '<svg viewBox="0 0 100 100" width="1em" height="1em" aria-hidden="true"><path d="M50 8C50 8 22 42 22 62a28 28 0 0 0 56 0C78 42 50 8 50 8z" fill="currentColor"/><path d="M37 62a13 13 0 0 0 13 13" fill="none" stroke="#22d3c5" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>';
+    var orn = function () { var s = document.createElement('span'); if (L.ornament === 'DROP') { s.innerHTML = DROP; s.style.cssText = 'display:inline-flex;font-size:.5em;color:' + L.color + ';'; return s; } if (L.ornament === 'SKULL') { s.innerHTML = SKULL; s.style.cssText = 'display:inline-flex;font-size:.55em;color:' + L.color + ';opacity:.9;filter:drop-shadow(0 0 .12em ' + L.color + ');'; } else { s.textContent = L.ornament; s.style.cssText = 'font-size:.5em;color:' + L.color + ';opacity:.85;font-family:serif;'; } return s; };
     var word = document.createElement('span');
     word.textContent = 'ممتاز';
     word.style.cssText = 'font-family:' + FONT + ';font-weight:' + L.weight + ';color:' + L.color + ';text-shadow:' + L.shadow + ';letter-spacing:0;';
@@ -82,6 +86,24 @@
     var r0 = L.rot, anim;
     if (reduce) {
       anim = wrap.animate([{ opacity: 0, transform: at(1, r0) }, { opacity: 1, transform: at(1, r0), offset: .15 }, { opacity: 1, transform: at(1, r0), offset: .8 }, { opacity: 0, transform: at(1, r0) }], { duration: SHOW, fill: 'forwards' });
+    } else if (key === 'water') {   // falls in like a drop, settles with a small wobble, then ripples spread across the board
+      anim = wrap.animate([
+        { opacity: 0, transform: 'translate(-50%,-50%) translateY(-55%) scale(1.9)', offset: 0 },
+        { opacity: 1, transform: 'translate(-50%,-50%) translateY(-30%) scale(1.5)', offset: .07 },
+        { opacity: 1, transform: 'translate(-50%,-50%) translateY(4%) scale(.9)', offset: .17 },      // lands
+        { opacity: 1, transform: 'translate(-50%,-50%) translateY(-2%) scale(1.05)', offset: .25 },
+        { opacity: 1, transform: 'translate(-50%,-50%) translateY(0) scale(1)', offset: .33 },
+        { opacity: 1, transform: 'translate(-50%,-50%) translateY(0) scale(1)', offset: .8 },
+        { opacity: 0, transform: 'translate(-50%,-50%) translateY(3%) scale(1.04)', offset: 1 }
+      ], { duration: SHOW, easing: 'ease-out', fill: 'forwards' });
+      if (!lite) {   // three ripples leave the plate one after another
+        [0, 170, 340].forEach(function (d, i) {
+          var rp = document.createElement('div');
+          rp.style.cssText = 'position:absolute;left:50%;top:50%;width:100%;height:100%;border-radius:50%;pointer-events:none;border:.03em solid rgba(' + L.ring + ',.85);box-sizing:border-box;opacity:0;';
+          wrap.appendChild(rp);
+          rp.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.5)', offset: 0 }, { opacity: .9, transform: 'translate(-50%,-50%) scale(.8)', offset: .18 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(' + (2.2 + i * .35) + ')', offset: 1 }], { duration: 900, delay: 330 + d, easing: 'ease-out', fill: 'both' });
+        });
+      }
     } else {
       anim = wrap.animate([
         { opacity: 0, transform: at(2.8, r0 - 14), offset: 0 },
