@@ -3797,7 +3797,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 btn.type = 'button';
                 btn.className = 'px-2 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded shadow-sm';
                 // Show only the letter for blank selection (no points)
-                if (document.body.classList.contains('circle-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
+                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
                 btn.dataset.letter = t.letter;
                 btn.onclick = () => {
                     // Assign chosen letter to the blank tile instance (value remains 0)
@@ -3828,7 +3828,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             };
 
             modal.classList.remove('hidden');
-            if (window.recenterTileLettersNow && document.body.classList.contains('circle-mode')) { const inner = modal.querySelector('.shadow-2xl'); const tr = inner.style.transition; inner.style.transition = 'none'; inner.style.transform = 'none'; inner.style.scale = 'none'; window.recenterTileLettersNow(modal); inner.style.transform = ''; inner.style.scale = ''; inner.style.transition = tr; }   // circle theme: centre the coin letters BEFORE the box is first drawn (measured un-scaled), so nothing moves afterwards
+            if (window.recenterTileLettersNow && (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode'))) { const inner = modal.querySelector('.shadow-2xl'); const tr = inner.style.transition; inner.style.transition = 'none'; inner.style.transform = 'none'; inner.style.scale = 'none'; window.recenterTileLettersNow(modal); inner.style.transform = ''; inner.style.scale = ''; inner.style.transition = tr; }   // circle theme: centre the coin letters BEFORE the box is first drawn (measured un-scaled), so nothing moves afterwards
             setTimeout(() => {
                 modal.classList.remove('opacity-0');
                 modal.querySelector('.shadow-2xl').classList.remove('scale-95');
@@ -4670,12 +4670,14 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         'mp-online-button': 'Online multiplayer',
         'support-button': 'Support the developer'
       };
-      const THEMES = ['academic', 'girly', 'light', 'horror', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
-      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', academic: '#12203a', circle: '#000000' };
+      const THEMES = ['academic', 'girly', 'light', 'horror', 'pop', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
+      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000' };
       const setTheme = (name) => {
         if (!THEMES.includes(name)) name = 'academic';
         document.body.classList.toggle('girly-mode', name === 'girly');
         document.body.classList.toggle('horror-mode', name === 'horror');
+        document.body.classList.toggle('pop-mode', name === 'pop');
+        document.documentElement.classList.toggle('pop-root', name === 'pop');
         document.body.classList.toggle('academic-mode', name === 'academic');
         document.body.classList.toggle('circle-mode', name === 'circle');
         const toggle = document.getElementById('theme-toggle');
@@ -4709,7 +4711,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       document.addEventListener('click', (event) => {
         const toggle = event.target instanceof Element ? event.target.closest('#theme-toggle') : null;
         if (!toggle) return;
-        const cur = document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
+        const cur = document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
         const next = cur === 'circle' ? backTheme() : CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];   // the circle theme is hidden: the button only ever leaves it, never offers it
         setTheme(next);
         try { localStorage.setItem(themeKey, next); } catch (_) {}
@@ -4720,7 +4722,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       const prevKey = 'arabic-scrabble-theme-prev';
       const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
       const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
-      const curTheme = () => { const c = document.body.classList; return c.contains('circle-mode') ? 'circle' : c.contains('academic-mode') ? 'academic' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
+      const curTheme = () => { const c = document.body.classList; return c.contains('circle-mode') ? 'circle' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
       const backTheme = () => { const p = lsGet(prevKey); return CYCLE.includes(p) ? p : 'academic'; };
       const sha256 = (() => {
         const K = [], H0 = [];
@@ -5394,6 +5396,7 @@ html body.girly-mode .sq-star {
       const palette = () => {
         const b = document.body.classList;
         if (b.contains('girly-mode'))    return { c: '#fff4f6', o: '#a82255', g: 'rgba(240,120,170,.55)' };
+        if (b.contains('pop-mode'))      return { c: '#8fe9ff', o: '#05223f', g: 'rgba(76,195,238,.6)' };
         if (b.contains('horror-mode'))   return { c: '#ff6a4a', o: '#120807', g: 'rgba(200,30,30,.55)' };
         if (b.contains('academic-mode')) return { c: '#f7efd9', o: '#12264a', g: 'rgba(90,150,220,.5)' };
         if (b.contains('circle-mode'))   return { c: '#1cc0d3', o: '#021f24', g: 'rgba(28,192,211,.6)' };
@@ -5778,6 +5781,7 @@ html body.girly-mode .sq-star {
         lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
         unlock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
         dollar: '<line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+        drop: '<path d="M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z"/><path d="M9 15A3 3 0 0 0 11.5 17.7"/>',
         heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
         book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
         copy: '<circle cx="12" cy="12" r="10"/><path d="M15 9.5a4 4 0 1 0 0 5"/>',
@@ -5837,7 +5841,7 @@ html body.girly-mode .sq-star {
         if (o.k === 'pause') return /استئناف|متابعة/.test(t) ? 'play' : 'pause';
         if (o.k === 'vol') return o.real.classList.contains('sound-off') ? 'volx' : 'vol';
         if (o.k === 'shield') return (window.validationOn && !window.validationOn()) ? 'shieldx' : 'shield';
-        if (o.k === 'moon') { const c = document.body.classList; return c.contains('circle-mode') ? 'cap' : c.contains('academic-mode') ? 'heart' : c.contains('girly-mode') ? 'sun' : c.contains('horror-mode') ? 'circle' : 'skull'; }   // the theme circle shows the NEXT theme: academic > girly (heart), girly > olive (sun), olive > horror (skull), horror > academic (cap)
+        if (o.k === 'moon') { const c = document.body.classList; return c.contains('circle-mode') || c.contains('pop-mode') ? 'cap' : c.contains('academic-mode') ? 'heart' : c.contains('girly-mode') ? 'sun' : c.contains('horror-mode') ? 'drop' : 'skull'; }   // the theme circle shows the NEXT theme: academic > girly (heart), girly > olive (sun), olive > horror (skull), horror > academic (cap)
         if (o.k === 'lock') return document.body.classList.contains('layout-locked') ? 'lock' : 'unlock';
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
@@ -6285,9 +6289,11 @@ html body.girly-mode .sq-star {
         const board = document.getElementById('game-board');
         if (!board) return;
         board.querySelectorAll(':scope > .last-word-outline').forEach((n) => n.remove());
+        board.querySelectorAll('.square.lw-tile').forEach((n) => n.classList.remove('lw-tile'));
         if (!cells || !cells.length) return;
         const squares = cells.map(({ r, c }) => board.querySelector('.square[data-r="' + r + '"][data-c="' + c + '"]'));
         if (squares.some((q) => !q)) return;
+        squares.forEach((q) => q.classList.add('lw-tile'));              // marks the tiles themselves (a theme may recolour them)
         const b = board.getBoundingClientRect(), W = board.clientWidth, H = board.clientHeight;
         if (!W || !H) return;
         let l = 1e9, t = 1e9, rr = -1e9, bb = -1e9;
@@ -8353,5 +8359,255 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
 })();
 </script>
 <script src="fire-border.js?v=m10"></script>
+<style id="pop-theme">
+/* ===== WATER THEME: pale pool-tile aqua for the page, board and rack, teal tiles with sand letters (the submit and pass-turn button colours), foam white grout, ocean-blue edges and coral accents. Class: body.pop-mode (and html.pop-root) =====
+   No animation, no blur, no filters: flat colours, one sea gradient and thin SVG shapes only, so it stays light on weak phones.
+   Page background is grey; bonus squares are pale aqua with a centred TW / DW / TL / DL label (blue, blue, coral, teal), ripple and pearl = centre. */
+html.pop-root { background: #22d3c5; }
+html body.pop-mode, html body.pop-mode *:not(#a):not(#b):not(#c), html body.pop-mode *:not(#a):not(#b):not(#c)::before, html body.pop-mode *:not(#a):not(#b):not(#c)::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+html body.pop-mode {
+    --primary-color: #072a52; --board-color: #072a52; --tile-bg: #0b6fb3; --text-color: #ffffff; --accent-color: #4cc3ee;
+    background: transparent !important; background-image: none !important; color: #ffffff !important; color-scheme: dark;
+}
+html body.pop-mode::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: #22d3c5; }
+
+html body.pop-mode .board { background-color: #eaf9ff !important; border: 0 !important; border-radius: 8px !important;
+    box-shadow: 0 14px 34px rgba(3,22,50,.6) !important; }
+html body.pop-mode .sq-normal { background-color: #1b9b91 !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+html body.pop-mode #game-board > .square.sq-normal:nth-child(even) { background-color: #198f86 !important; }
+html body.pop-mode .sq-tw, html body.pop-mode .sq-dw, html body.pop-mode .sq-tl, html body.pop-mode .sq-dl {
+    background-color: #1b9b91 !important; background-image: none !important; position: relative; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+html body.pop-mode #game-board > .square:is(.sq-tw,.sq-dw,.sq-tl,.sq-dl):nth-child(even) { background-color: #198f86 !important; }
+html body.pop-mode .sq-star {
+    background-color: #1b9b91 !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 54% 54% !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 8C50 8 22 42 22 62a28 28 0 0 0 56 0C78 42 50 8 50 8z' fill='%236b2a38'/%3E%3Cpath d='M37 62a13 13 0 0 0 13 13' fill='none' stroke='%231b9b91' stroke-width='5' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E") !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+html body.pop-mode #game-board > .square.sq-tw:not(.has-tile)::after, html body.pop-mode #game-board > .square.sq-dw:not(.has-tile)::after,
+html body.pop-mode #game-board > .square.sq-tl:not(.has-tile)::after, html body.pop-mode #game-board > .square.sq-dl:not(.has-tile)::after {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
+    font: 800 24cqw/1 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; letter-spacing: 0; text-align: center; padding: 0; margin: 0; }
+html body.pop-mode #game-board > .square.sq-tw:not(.has-tile)::after { content: "TW"; color: #6b2a38; }
+html body.pop-mode #game-board > .square.sq-dw:not(.has-tile)::after { content: "DW"; color: #6b2a38; }
+html body.pop-mode #game-board > .square.sq-tl:not(.has-tile)::after { content: "TL"; color: #6b2a38; }
+html body.pop-mode #game-board > .square.sq-dl:not(.has-tile)::after { content: "DL"; color: #6b2a38; }
+html body.pop-mode #game-board .square .square-text { display: none !important; }
+html body.pop-mode .last-word-outline { display: none !important; }
+/* last submitted word: its tiles turn sand-gold (the line is gone) */
+html body.pop-mode:not(.tiles-down) #game-board > .square.lw-tile > .tile > .tile-content { background-color: #ffd36b !important; }
+
+html body.pop-mode .tile, html body.pop-mode #game-board > .square.has-tile > .tile, html body.pop-mode .rack-slot > .tile { box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
+html body.pop-mode #game-board > .square.has-tile { padding: 0 !important; border: 0 !important; box-shadow: none !important; background-image: none !important; background-color: #22d3c5 !important; }
+html body.pop-mode:not(.tiles-down) #game-board > .square.has-tile.lw-tile { background-color: #ffd36b !important; }
+html body.pop-mode.tiles-down #game-board > .square.has-tile { background-color: #d6f1f9 !important; }
+html body.pop-mode #game-board > .square.has-tile > .tile > .tile-content { border-radius: 0 !important; }
+html body.pop-mode .rack-slot:has(> .tile) { box-shadow: none !important; }
+html body.pop-mode #game-board > .square.has-tile > .tile { width: 100% !important; height: 100% !important; margin: 0 !important; flex: 0 0 100% !important; }
+/* ---------- buoy tiles: deep blue with a foam-white rim ---------- */
+html body.pop-mode .tile > .tile-content, html body.pop-mode #game-board > .square.has-tile > .tile > .tile-content, html body.pop-mode .rack-slot > .tile > .tile-content {
+    background-color: #22d3c5 !important;
+    background-image: none !important; background-size: 100% 100% !important; background-position: 0 0 !important; background-repeat: no-repeat !important;
+    border: 0 !important; border-radius: 12cqw !important; color: #6b2a38 !important;
+    box-shadow: none !important;
+}
+html body.pop-mode .tile .tile-letter { color: #6b2a38 !important; font-weight: 800 !important; -webkit-text-stroke: 0; text-shadow: none !important; }
+html body.pop-mode .tile .tile-score { color: #6b2a38 !important; text-shadow: none !important; font-weight: 800 !important; }
+html body.pop-mode #game-board .square .tile-score, html body.pop-mode .rack-slot .tile-score { right: 11cqw !important; bottom: 8cqw !important; }
+html body.pop-mode .tile.tile-selected-border > .tile-content, html body.pop-mode .tile.tile-selected-swap > .tile-content {
+    background-color: #d9503f !important; background-image: linear-gradient(160deg, #f0654f 0%, #c23a2c 100%) !important; border: 0 !important;
+    box-shadow: none !important;
+}
+html body.pop-mode .tile.tile-selected-border .tile-letter, html body.pop-mode .tile.tile-selected-swap .tile-letter { color: #fff !important; -webkit-text-stroke: 0; text-shadow: none !important; }
+html body.pop-mode .tile.tile-selected-border .tile-score, html body.pop-mode .tile.tile-selected-swap .tile-score { color: #fff !important; }
+html body.pop-mode .rack:has(.tile-selected-border, .tile-selected-swap) .tile:not(.tile-selected-border):not(.tile-selected-swap) > .tile-content { filter: none; opacity: 1; }
+html body.pop-mode .rack .tile.tile-hidden .tile-content, html body.pop-mode.tiles-down #game-board > .square.has-tile > .tile > .tile-content {
+    background-color: #d6f1f9 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%230b6fb3' stroke-width='7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M8 32Q22 16 36 32T64 32T92 32'/%3E%3Cpath d='M8 52Q22 36 36 52T64 52T92 52'/%3E%3Cpath d='M8 72Q22 56 36 72T64 72T92 72'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 72% 72% !important;
+    border: 0 !important; border-radius: 12cqw !important;
+    box-shadow: none !important;
+}
+
+/* ---------- player cards and racks ---------- */
+html body.pop-mode .player-area { color: #6b2a38; background: #22d3c5 !important; border: 1px solid #14a095 !important; border-top: 3px solid #8ff5ea !important; border-radius: .9rem !important; box-shadow: 0 0 0 1px #05223f, 0 10px 24px rgba(3,22,50,.55) !important; }
+html body.pop-mode .player-area .player-name-input, html body.pop-mode .player-area .player-id, html body.pop-mode .player-area .text-gray-300 { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; font-weight: 800 !important; }
+html body.pop-mode .player-area .player-timer, html body.pop-mode .player-area .text-yellow-400 { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; font-weight: 800 !important; }
+html body.pop-mode .player-area .player-score, html body.pop-mode .player-area .player-score span { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; font-weight: 800 !important; }
+html body.pop-mode .player-area .shuffle-btn { color: #6b2a38 !important; background: rgba(107,42,56,.1) !important; border: 1px solid #6b2a38 !important; box-shadow: none !important; }
+html body.pop-mode .player-area .shuffle-btn:hover:not(:disabled) { background: rgba(107,42,56,.22) !important; }
+html body.pop-mode .rack { background-color: #1b9b91 !important; border: 3px solid #eaf9ff !important; border-radius: .7rem !important; box-shadow: 0 0 0 1px #05223f, 0 0 0 3px #0b6fb3 !important; }
+html body.pop-mode .rack-slot { background-color: #1b9b91 !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+html body.pop-mode .turn-dot { background: rgba(107,42,56,.35) !important; }
+html body.pop-mode .player-turn .turn-dot { background: #ffffff !important; box-shadow: 0 0 0 2px #6b2a38 !important; }
+html body.pop-mode .float-resize-handle::before { border-color: #eaf9ff !important; background-color: #0b6fb3 !important; }
+
+/* ---------- toolbar ---------- */
+html body.pop-mode #game-controls button#reset-move { background: #8fe9ff !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#swap-tiles { background: #b7f0e4 !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#pass-turn { background: #ffe3a8 !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#undo-last-move { background: #bfe0ff !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#pause-game { background: #c9d8ff !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#theme-toggle { background: #ffffff !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#fullscreen-app-button { background: #8fe9ff !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#mp-online-button { background: #b7f0e4 !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#support-button { background: #ffb3a6 !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#bag-count-button { background: #ffffff !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#vs-computer-button { background: #c9d8ff !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#sound-toggle-button { background: #ffe3a8 !important; color: #0a4f8f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#surrender-game { background: #d9503f !important; color: #fff !important; border: 2px solid #ffd0c8 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#new-game { background: #0f7fd0 !important; color: #fff !important; border: 2px solid #0a4f8f !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#submit-move { background: #22d3c5 !important; color: #05223f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode #game-controls button#install-app-button { background: #ffd36b !important; color: #05223f !important; border: 2px solid #0b6fb3 !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+html body.pop-mode.mp-online #game-controls button#mp-online-button { background: #22d3c5 !important; }
+html body.pop-mode.cpu-mode #game-controls button#vs-computer-button { background: #22d3c5 !important; }
+html body.pop-mode #game-controls button:disabled { opacity: .45 !important; }
+html body.pop-mode #game-controls button:active:not(:disabled) { transform: none !important; filter: brightness(1.08); }
+html body.pop-mode #game-controls button#menu-fab-button { background: #22d3c5 !important; color: #6b2a38 !important; border: 2px solid #0a4f8f !important; box-shadow: 0 0 0 1px #05223f, 0 3px 0 #05223f !important; }
+/* visible buttons: tile-letter maroon fill, tile teal icons, no border, no shadow */
+html body.pop-mode #game-controls#game-controls button#menu-fab-button,
+html body.pop-mode #game-controls#game-controls button#reset-move,
+html body.pop-mode #game-controls#game-controls button#swap-tiles,
+html body.pop-mode #game-controls#game-controls button#submit-move,
+html body.pop-mode #game-controls#game-controls button#pass-turn,
+html body.pop-mode #game-controls#game-controls button#bag-count-button { background: #6b2a38 !important; background-image: none !important; color: #22d3c5 !important; -webkit-text-fill-color: #22d3c5 !important; border: 0 !important; box-shadow: none !important; text-shadow: none !important; }
+html body.pop-mode #fab-layer { --fab-bg: rgba(34,211,197,.96); --fab-bg2: #22d3c5; --fab-bd: #0a4f8f; --fab-ic: #6b2a38; }
+/* the theme button shows the NEXT theme: horror now leads to this one, so it shows a water drop; this theme leads back to academic (the cap) */
+html body.horror-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z'/%3E%3Cpath d='M9 15A3 3 0 0 0 11.5 17.7'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z'/%3E%3Cpath d='M9 15A3 3 0 0 0 11.5 17.7'/%3E%3C/svg%3E") !important; }
+html body.pop-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") !important; }
+
+/* ---------- dialogs: the rack-header teal (#22d3c5) with tile-letter maroon text ---------- */
+html body.pop-mode #cr-overlay { --cr-bg: rgba(34,211,197,.96); --cr-bg2: #22d3c5; --cr-bd: #14a095; --cr-ic: #6b2a38; }
+html body.pop-mode .modal-overlay { background-color: rgba(3,22,50,.62) !important; }
+html body.pop-mode .modal-overlay > div { background: #22d3c5 !important; color: #6b2a38 !important; border: 1px solid #14a095 !important; border-top: 3px solid #8ff5ea !important; box-shadow: 0 20px 50px rgba(3,22,50,.5) !important; }
+html body.pop-mode .modal-overlay > div *:not(button):not(button *):not(input):not(select):not(textarea), html body.pop-mode #mp-card *:not(button):not(button *):not(input), html body.pop-mode #install-help-card *:not(button):not(button *) { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
+html body.pop-mode .modal-overlay .text-red-400 { color: #6b2a38 !important; }
+html body.pop-mode .modal-overlay .text-yellow-300, html body.pop-mode .modal-overlay .text-yellow-400 { color: #6b2a38 !important; }
+html body.pop-mode .modal-overlay .text-gray-200, html body.pop-mode .modal-overlay .text-gray-400, html body.pop-mode .modal-overlay .text-white { color: #6b2a38 !important; }
+html body.pop-mode .modal-overlay .bg-green-600 { background-color: #6b2a38 !important; color: #22d3c5 !important; } html body.pop-mode .modal-overlay .bg-green-600:hover { background-color: #7d3345 !important; }
+html body.pop-mode .modal-overlay .bg-gray-500, html body.pop-mode .modal-overlay .bg-gray-600, html body.pop-mode .modal-overlay .bg-gray-700 { background-color: transparent !important; color: #6b2a38 !important; box-shadow: inset 0 0 0 2px #6b2a38 !important; }
+html body.pop-mode .modal-overlay .bg-red-600 { background-color: #ff9d8f !important; color: #6b2a38 !important; } html body.pop-mode .modal-overlay .bg-red-600:hover { background-color: #ffb0a4 !important; }
+html body.pop-mode .modal-overlay .bg-yellow-600 { background-color: #ffd36b !important; color: #6b2a38 !important; }
+html body.pop-mode .modal-overlay input, html body.pop-mode .modal-overlay select, html body.pop-mode .modal-overlay textarea { background: #eaf9ff !important; color: #6b2a38 !important; border-color: #6b2a38 !important; }
+html body.pop-mode #result-new-btn { background: #6b2a38 !important; color: #22d3c5 !important; }
+html body.pop-mode #result-close-btn { background: transparent !important; color: #6b2a38 !important; box-shadow: inset 0 0 0 2px #6b2a38 !important; }
+html body.pop-mode #install-help-card { background: #22d3c5 !important; color: #6b2a38 !important; border-color: #14a095 !important; }
+html body.pop-mode #install-help-close { background: #6b2a38 !important; color: #22d3c5 !important; }
+html body.pop-mode #mp-chip { background: #22d3c5 !important; color: #6b2a38 !important; border-color: #14a095 !important; }
+html body.pop-mode #mp-modal, html body.pop-mode #mp-undo-modal { background: rgba(3,22,50,.62) !important; }
+html body.pop-mode #mp-card { background: #22d3c5 !important; color: #6b2a38 !important; border-color: #14a095 !important; }
+html body.pop-mode #mp-card input[type="text"] { background: #eaf9ff !important; color: #6b2a38 !important; border-color: #6b2a38 !important; }
+html body.pop-mode #mp-card button.mp-btn { background: #6b2a38 !important; color: #22d3c5 !important; }
+html body.pop-mode #mp-card button.mp-btn.mp-alt { background: transparent !important; color: #6b2a38 !important; box-shadow: inset 0 0 0 2px #6b2a38 !important; }
+html body.pop-mode #mp-card button.mp-btn.mp-danger { background: #ff9d8f !important; color: #6b2a38 !important; }
+html body.pop-mode #mp-card .mp-error { color: #6b2a38 !important; }
+html body.pop-mode #mp-card .mp-code-display { background: rgba(107,42,56,.12) !important; }
+html body.pop-mode #mp-toast { background: #22d3c5 !important; color: #6b2a38 !important; border-color: #14a095 !important; }
+
+html body.pop-mode { --hint-rgb: 76, 195, 238; --hint-ink: #ffffff; }
+html body.pop-mode .hint-chip { background: #22d3c5; border-color: #14a095; color: #6b2a38; }
+/* flat tiles that cover their whole box: the square under a tile has the tile's own colour (no grout / white line can show) */
+html body.pop-mode #game-board > .square.has-tile:nth-child(n) { background-color: #22d3c5 !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
+html body.pop-mode:not(.tiles-down) #game-board > .square.has-tile.lw-tile:nth-child(n) { background-color: #ffd36b !important; }
+html body.pop-mode.tiles-down #game-board > .square.has-tile:nth-child(n) { background-color: #d6f1f9 !important; }
+html body.pop-mode #game-board > .square.has-tile > .tile > .tile-content { border-radius: 0 !important; box-shadow: none !important; }
+html body.pop-mode .rack .tile > .tile-content, html body.pop-mode .rack-slot > .tile > .tile-content { box-shadow: none !important; }
+
+/* ===== WATER THEME only: outlined round tiles (rack + board), centre-logo back, dialog buttons in tile colours ===== */
+/* board cell under a tile: the empty-cell colour, so the rounded corners look like a tile sitting on its cell */
+html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board > .square.has-tile:nth-child(n) { background-color: #1b9b91 !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board > .square.has-tile:nth-child(even) { background-color: #198f86 !important; }
+/* opened tiles: same round corners on rack and board, flat outline in the letter colour */
+html body.pop-mode .rack .tile:not(.tile-hidden) > .tile-content,
+html body.pop-mode:not(.tiles-down) #game-board > .square.has-tile > .tile > .tile-content {
+    border: 0 !important; border-radius: 12cqw !important; box-shadow: inset 0 0 0 3.4cqw #6b2a38 !important;
+}
+html body.pop-mode .rack .tile.tile-selected-border:not(.tile-hidden) > .tile-content, html body.pop-mode .rack .tile.tile-selected-swap:not(.tile-hidden) > .tile-content,
+html body.pop-mode:not(.tiles-down) #game-board > .square.has-tile > .tile.tile-selected-border > .tile-content, html body.pop-mode:not(.tiles-down) #game-board > .square.has-tile > .tile.tile-selected-swap > .tile-content {
+    box-shadow: inset 0 0 0 3.4cqw #6b2a38 !important;
+}
+/* face-down tile: the centre-square logo (water drop) on the centre colour, same outline and corners */
+html body.pop-mode.pop-mode .rack .tile.tile-hidden .tile-content,
+html body.pop-mode.pop-mode.tiles-down #game-board > .square.has-tile > .tile > .tile-content {
+    background-color: #1b9b91 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 8C50 8 22 42 22 62a28 28 0 0 0 56 0C78 42 50 8 50 8z' fill='%236b2a38'/%3E%3Cpath d='M37 62a13 13 0 0 0 13 13' fill='none' stroke='%231b9b91' stroke-width='5' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 54% 54% !important;
+    border: 0 !important; border-radius: 12cqw !important; box-shadow: inset 0 0 0 3.4cqw #6b2a38 !important;
+}
+/* dialog answer buttons: tile colours */
+html body.pop-mode .modal-overlay.modal-overlay button,
+html body.pop-mode #result-new-btn, html body.pop-mode #result-close-btn,
+html body.pop-mode #install-help-card #install-help-close,
+html body.pop-mode #mp-card button.mp-btn.mp-btn {
+    background: #22d3c5 !important; background-image: none !important; color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important;
+    border: 0 !important; box-shadow: inset 0 0 0 2px #6b2a38 !important;
+}
+html body.pop-mode .modal-overlay.modal-overlay button:hover:not(:disabled),
+html body.pop-mode #result-new-btn:hover, html body.pop-mode #result-close-btn:hover,
+html body.pop-mode #install-help-card #install-help-close:hover,
+html body.pop-mode #mp-card button.mp-btn.mp-btn:hover:not(:disabled) { background: #3fe0d3 !important; }
+/* last submitted word: normal tile colour (no gold), marked only by a second ring inside the outline (a ripple) */
+html body.pop-mode.pop-mode:not(.tiles-down) #game-board > .square.lw-tile > .tile > .tile-content {
+    background-color: #22d3c5 !important;
+    box-shadow: inset 0 0 0 3.4cqw #6b2a38, inset 0 0 0 6.6cqw #22d3c5, inset 0 0 0 8.4cqw #6b2a38 !important;
+}
+/* rack: no white/blue lines around it; player card: no outline (borders kept transparent so the layout does not move) */
+html body.pop-mode.pop-mode .rack { border: 3px solid transparent !important; box-shadow: none !important; }
+html body.pop-mode.pop-mode .player-area { border: 1px solid transparent !important; border-top: 3px solid transparent !important; box-shadow: 0 10px 24px rgba(3,22,50,.55) !important; }
+/* selected tile (to place or to swap): colours swapped - letter colour as tile, tile colour as letter; no white line */
+html body.pop-mode.pop-mode .tile.tile-selected-border > .tile-content, html body.pop-mode.pop-mode .tile.tile-selected-swap > .tile-content,
+html body.pop-mode.pop-mode #game-board > .square.has-tile > .tile.tile-selected-border > .tile-content, html body.pop-mode.pop-mode #game-board > .square.has-tile > .tile.tile-selected-swap > .tile-content {
+    background-color: #6b2a38 !important; background-image: none !important; border: 0 !important; box-shadow: inset 0 0 0 3.4cqw #6b2a38 !important;
+}
+html body.pop-mode.pop-mode .tile.tile-selected-border .tile-letter, html body.pop-mode.pop-mode .tile.tile-selected-swap .tile-letter,
+html body.pop-mode.pop-mode .tile.tile-selected-border .tile-score, html body.pop-mode.pop-mode .tile.tile-selected-swap .tile-score { color: #22d3c5 !important; -webkit-text-fill-color: #22d3c5 !important; }
+/* player turn indicator: letter colour, no outer line */
+html body.pop-mode.pop-mode .player-turn .turn-dot { background: #6b2a38 !important; box-shadow: none !important; }
+/* bonus labels TW DW TL DL: bold */
+html body.pop-mode.pop-mode #game-board > .square:is(.sq-tw,.sq-dw,.sq-tl,.sq-dl):not(.has-tile)::after { font-weight: 900 !important; -webkit-text-stroke: .04em currentColor; }
+/* ---------- WATER THEME: "choose a letter for the blank tile" box = the circle theme's fixed box (all letters at once, no scrolling, no explanation line), letters as water-theme tiles ---------- */
+html body.pop-mode #blank-select-modal { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); box-sizing: border-box; overflow: hidden !important; }
+html body.pop-mode #blank-select-modal > div {
+    --bcols: 7; --brows: 5;
+    box-sizing: border-box !important; display: flex !important; flex-direction: column !important; overflow: hidden !important;
+    width: min(65%, max(286px, 46.8vmin)) !important; max-width: none !important; height: min(65%, max(390px, 63.7vmin)) !important; max-height: none !important;
+    padding: clamp(7px, 1.95vmin, max(13px, 1.43vmin)) !important; gap: clamp(3px, .9vmin, max(6.5px, .65vmin));
+}
+html body.pop-mode #blank-select-modal > div > h2 { flex: 0 0 auto; margin: 0 !important; font-size: clamp(11px, 3vmin, max(14.3px, 1.7vmin)) !important; line-height: 1.2 !important; }
+html body.pop-mode #blank-select-modal > div > p { display: none !important; }   /* no "the blank still has 0 points" line */
+html body.pop-mode #blank-options {
+    flex: 1 1 0 !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow: hidden !important;
+    container-type: size; display: grid !important; gap: 0 !important;
+    grid-template-columns: repeat(var(--bcols), 1fr) !important; grid-template-rows: repeat(var(--brows), 1fr) !important; place-items: center;
+}
+html body.pop-mode #blank-select-modal > div > div:last-child { flex: 0 0 auto; margin: 0 !important; justify-content: center !important; }
+html body.pop-mode #cancel-blank-btn { padding: clamp(4px, 1.17vmin, max(6.5px, .78vmin)) clamp(12px, 3.9vmin, max(21px, 2.34vmin)) !important; font-size: clamp(10px, 2.34vmin, max(10.4px, 1.3vmin)) !important; }
+@media (orientation: landscape) {
+    html body.pop-mode #blank-select-modal > div { --bcols: 11; --brows: 3; width: min(65%, max(507px, 70.2vh)) !important; height: min(65%, max(299px, 41.6vh)) !important; }
+    html body.pop-mode #blank-select-modal > div > h2 { font-size: clamp(10px, 2.86vh, max(14.3px, 1.69vh)) !important; }
+}
+@media (orientation: portrait) {
+    html body.pop-mode #blank-options > button:nth-child(29) { grid-column-start: 2; }   /* last row has 5 letters in 7 columns: start in column 2 = dead centre */
+}
+/* each letter = a water-theme tile: teal, flat maroon outline, same round corners */
+html body.pop-mode.pop-mode #blank-options > button {
+    position: relative; --bc: min(calc(100cqw / var(--bcols)), calc(100cqh / var(--brows))); width: calc(var(--bc) * .9) !important; height: calc(var(--bc) * .9) !important; min-width: 0 !important; flex: none; justify-self: center; align-self: center; container-type: inline-size; padding: 0 !important;
+    background: #22d3c5 !important; background-image: none !important; color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important;
+    border: 0 !important; border-radius: 12% !important; box-shadow: inset 0 0 0 calc(var(--bc) * .031) #6b2a38 !important;   /* % and --bc follow the tile itself (cqw here would follow the whole grid and make circles) */
+}
+html body.pop-mode.pop-mode #blank-options > button:hover, html body.pop-mode.pop-mode #blank-options > button:focus-visible { background: #3fe0d3 !important; outline: none; }
+html body.pop-mode.pop-mode #blank-options .tile-letter {
+    position: absolute !important; left: 50% !important; top: 50% !important; margin: 0 !important; padding: 0 !important; display: block !important;
+    width: auto !important; max-width: none !important; line-height: 1 !important; white-space: nowrap !important; pointer-events: none;
+    font-family: 'Traditional Arabic', 'Amiri', serif !important; font-weight: 800 !important; font-style: normal !important; font-size: 56cqw !important;
+    color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; text-shadow: none !important;
+    transform: translate(-50%, -50%) translate(calc(var(--lx, 0) * 1em), calc(var(--ly, 0) * 1em)) !important;
+}
+/* page background and rack = the board cell colour (the cells beside a TW box) */
+html.pop-root { background: #1b9b91 !important; }
+html body.pop-mode.pop-mode::before { background: #1b9b91 !important; }
+html body.pop-mode.pop-mode .rack, html body.pop-mode.pop-mode .rack-slot { background-color: #1b9b91 !important; }
+/* rack header (player card: name, timer, score) = the same colour */
+html body.pop-mode.pop-mode .player-area { background: #1b9b91 !important; }
+/* inside the rack, where the tiles sit = the TW box colour */
+html body.pop-mode.pop-mode.pop-mode .rack, html body.pop-mode.pop-mode.pop-mode .rack-slot { background-color: #198f86 !important; }
+/* dialog boxes: no outline (the light line on top and the thin edge are gone; borders stay transparent so nothing moves) */
+html body.pop-mode.pop-mode .modal-overlay > div,
+html body.pop-mode.pop-mode #mp-card,
+html body.pop-mode.pop-mode #install-help-card { border-color: transparent !important; border-top-color: transparent !important; outline: 0 !important; }
+</style>
 </body>
 </html>
