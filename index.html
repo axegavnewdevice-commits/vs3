@@ -655,6 +655,15 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
             #welcome-splash.ws-go .ws-bless { animation: wsFade .8s ease .1s forwards !important; }
         }
 
+        /* Static welcome screen (Water theme, light graphics, weak phones): everything is simply there, nothing animates, blurs or glows. */
+        #welcome-splash.ws-static, #welcome-splash.ws-static * { animation: none !important; transition: none !important; }
+        #welcome-splash.ws-static::before, #welcome-splash.ws-static .ws-sp { display: none !important; }
+        #welcome-splash.ws-static .ws-l1, #welcome-splash.ws-static .ws-l2, #welcome-splash.ws-static .ws-bless, #welcome-splash.ws-static .ws-emblem { filter: none !important; }
+        #welcome-splash.ws-static .ws-ch { opacity: 1 !important; transform: none !important; filter: none !important; }
+        #welcome-splash.ws-static .ws-frame, #welcome-splash.ws-static .ws-corner, #welcome-splash.ws-static .ws-emblem, #welcome-splash.ws-static .ws-dia, #welcome-splash.ws-static .ws-bless { opacity: 1 !important; }
+        #welcome-splash.ws-static .ws-emblem, #welcome-splash.ws-static .ws-dia, #welcome-splash.ws-static .ws-bless { transform: none !important; }
+        #welcome-splash.ws-static .ws-fl { stroke-dashoffset: 0 !important; }
+
         @media (prefers-reduced-motion: reduce) {
             .tile, .tile-content, .turn-indicator, .modal-overlay { transition-duration: 0.01ms !important; }
             .tile.tile-selected-border .tile-content { animation: none !important; }
@@ -1553,12 +1562,26 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
         });
     };
     split(root.querySelector('.ws-l1')); split(root.querySelector('.ws-l2'));
+    // Static (no-animation) welcome screen for the Water theme, light graphics, and weak phones (auto mode).
+    // Read straight from storage because the theme / graphics scripts further down have not run yet. Keep in sync with #graphics-setting.
+    const isStatic = (() => {
+        try {
+            if (localStorage.getItem('arabic-scrabble-theme-v2') === 'pop') return true;           // Water theme
+            const g = localStorage.getItem('arabicScrabble.graphics.v1');
+            if (g === 'light') return true;
+            if (g === 'full') return false;
+            const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+            const mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
+            return coarse && !!((mem && mem <= 4) || (cores && cores <= 4));
+        } catch (_) { return false; }
+    })();
+    if (isStatic) root.classList.add('ws-static');
     let left = false;
     const leave = () => {
         if (left) return; left = true;
         document.documentElement.classList.remove('ios-splash');   // the theme paints under the fading welcome screen, so no black shows through
         root.classList.add('ws-out');
-        setTimeout(() => { root.remove(); }, 800);
+        setTimeout(() => { root.remove(); }, isStatic ? 60 : 800);
     };
     // Fit: pick the largest font size at which the title fits the screen (88% of the width, 62% of the height)
     const fit = () => {
@@ -1581,7 +1604,9 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
     const fontReady = (document.fonts && document.fonts.load)
         ? Promise.race([document.fonts.load('600 64px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 1200))])
         : Promise.resolve();
-    fontReady.catch(() => {}).then(() => {
+    if (isStatic) {
+        setTimeout(leave, 1500);                     // shown at once, no waiting for fonts, gone after 1.5 s or on tap
+    } else fontReady.catch(() => {}).then(() => {
         fit();
         if (left) return;
         root.classList.add('ws-go');
@@ -8360,11 +8385,12 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
 </script>
 <script src="fire-border.js?v=m12"></script>
 <style id="pop-theme">
+/* NOTE: the welcome splash (#welcome-splash) is excluded from the no-animation rule below; its text is opacity:0 until its animation runs. */
 /* ===== WATER THEME: pale pool-tile aqua for the page, board and rack, teal tiles with sand letters (the submit and pass-turn button colours), foam white grout, ocean-blue edges and coral accents. Class: body.pop-mode (and html.pop-root) =====
    No animation, no blur, no filters: flat colours, one sea gradient and thin SVG shapes only, so it stays light on weak phones.
    Page background is grey; bonus squares are pale aqua with a centred TW / DW / TL / DL label (blue, blue, coral, teal), ripple and pearl = centre. */
 html.pop-root { background: #22d3c5; }
-html body.pop-mode, html body.pop-mode *:not(#a):not(#b):not(#c), html body.pop-mode *:not(#a):not(#b):not(#c)::before, html body.pop-mode *:not(#a):not(#b):not(#c)::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+html body.pop-mode, html body.pop-mode *:not(#a):not(#b):not(#c):not(#welcome-splash):not(#welcome-splash *), html body.pop-mode *:not(#a):not(#b):not(#c):not(#welcome-splash):not(#welcome-splash *)::before, html body.pop-mode *:not(#a):not(#b):not(#c):not(#welcome-splash):not(#welcome-splash *)::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 html body.pop-mode {
     --primary-color: #072a52; --board-color: #072a52; --tile-bg: #0b6fb3; --text-color: #ffffff; --accent-color: #4cc3ee;
     background: transparent !important; background-image: none !important; color: #ffffff !important; color-scheme: dark;
