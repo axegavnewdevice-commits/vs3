@@ -663,6 +663,7 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
         #welcome-splash.ws-static .ws-frame, #welcome-splash.ws-static .ws-corner, #welcome-splash.ws-static .ws-emblem, #welcome-splash.ws-static .ws-dia, #welcome-splash.ws-static .ws-bless { opacity: 1 !important; }
         #welcome-splash.ws-static .ws-emblem, #welcome-splash.ws-static .ws-dia, #welcome-splash.ws-static .ws-bless { transform: none !important; }
         #welcome-splash.ws-static .ws-fl { stroke-dashoffset: 0 !important; }
+        #welcome-splash.ws-static:not(.ws-ready) .ws-inner { visibility: hidden; }   /* no flash of fallback font, no size jump when the real font arrives */
 
         @media (prefers-reduced-motion: reduce) {
             .tile, .tile-content, .turn-indicator, .modal-overlay { transition-duration: 0.01ms !important; }
@@ -1584,7 +1585,9 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
         setTimeout(() => { root.remove(); }, isStatic ? 60 : 800);
     };
     // Fit: pick the largest font size at which the title fits the screen (88% of the width, 62% of the height)
+    let frozen = false;                                       // static screen: size is fixed once shown, so it can never jump
     const fit = () => {
+        if (frozen) return;
         const inner = root.querySelector('.ws-inner'), l1 = root.querySelector('.ws-l1');
         if (!inner || !l1) return;
         const maxW = window.innerWidth * 0.88, maxH = window.innerHeight * 0.62;
@@ -1605,7 +1608,16 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
         ? Promise.race([document.fonts.load('600 64px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 1200))])
         : Promise.resolve();
     if (isStatic) {
-        setTimeout(leave, 1500);                     // shown at once, no waiting for fonts, gone after 1.5 s or on tap
+        // wait (max 1.2 s) for the title and blessing fonts, measure once, show, lock the size, then hold 1.5 s (or until tap)
+        const fl = document.fonts && document.fonts.load
+            ? Promise.race([Promise.all([document.fonts.load('600 64px "Cormorant Garamond"'), document.fonts.load('400 20px Amiri', 'اللهم')]), new Promise(r => setTimeout(r, 1200))])
+            : Promise.resolve();
+        fl.catch(() => {}).then(() => {
+            if (left) return;
+            fit(); frozen = true;
+            root.classList.add('ws-ready');
+            setTimeout(leave, 1500);
+        });
     } else fontReady.catch(() => {}).then(() => {
         fit();
         if (left) return;
