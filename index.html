@@ -8582,6 +8582,8 @@ html body.pop-mode.pop-mode:not(.tiles-down) #game-board > .square.lw-tile > .ti
     background-color: #22d3c5 !important;
     box-shadow: inset 0 0 0 3.4cqw #6b2a38, inset 0 0 0 6.6cqw #22d3c5, inset 0 0 0 9.3cqw #ffaabe, 0 0 5px 1px rgba(255,170,190,.9) !important;
 }
+/* last word squares sit one layer above their neighbours, so the pink glow is not hidden by older tiles touching the word (e.g. a vertical word crossing a horizontal one) */
+html body.pop-mode.pop-mode:not(.tiles-down) #game-board > .square.lw-tile { z-index: 2 !important; }
 /* rack: no white/blue lines around it; player card: no outline (borders kept transparent so the layout does not move) */
 html body.pop-mode.pop-mode .rack { border: 3px solid transparent !important; box-shadow: none !important; }
 html body.pop-mode.pop-mode .player-area { border: 1px solid transparent !important; border-top: 3px solid transparent !important; box-shadow: 0 10px 24px rgba(3,22,50,.55) !important; }
