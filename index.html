@@ -8412,13 +8412,13 @@ html body.pop-mode::before { content: ""; position: fixed; inset: 0; z-index: -1
 
 html body.pop-mode .board { background-color: #eaf9ff !important; border: 0 !important; border-radius: 8px !important;
     box-shadow: 0 14px 34px rgba(3,22,50,.6) !important; }
-html body.pop-mode .sq-normal { background-color: #1b9b91 !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+html body.pop-mode .sq-normal { background-color: #1b9b91 !important; box-shadow: inset 0 0 0 1px #22d3c5 !important; }
 html body.pop-mode #game-board > .square.sq-normal:nth-child(even) { background-color: #198f86 !important; }
 html body.pop-mode .sq-tw, html body.pop-mode .sq-dw, html body.pop-mode .sq-tl, html body.pop-mode .sq-dl {
-    background-color: #1b9b91 !important; background-image: none !important; position: relative; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+    background-color: #1b9b91 !important; background-image: none !important; position: relative; box-shadow: inset 0 0 0 1px #22d3c5 !important; }
 html body.pop-mode #game-board > .square:is(.sq-tw,.sq-dw,.sq-tl,.sq-dl):nth-child(even) { background-color: #198f86 !important; }
 html body.pop-mode .sq-star {
-    background-color: #1b9b91 !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 54% 54% !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 8C50 8 22 42 22 62a28 28 0 0 0 56 0C78 42 50 8 50 8z' fill='%236b2a38'/%3E%3Cpath d='M37 62a13 13 0 0 0 13 13' fill='none' stroke='%231b9b91' stroke-width='5' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E") !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+    background-color: #1b9b91 !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 54% 54% !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 8C50 8 22 42 22 62a28 28 0 0 0 56 0C78 42 50 8 50 8z' fill='%236b2a38'/%3E%3Cpath d='M37 62a13 13 0 0 0 13 13' fill='none' stroke='%231b9b91' stroke-width='5' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E") !important; box-shadow: inset 0 0 0 1px #22d3c5 !important; }
 html body.pop-mode #game-board > .square.sq-tw:not(.has-tile)::after, html body.pop-mode #game-board > .square.sq-dw:not(.has-tile)::after,
 html body.pop-mode #game-board > .square.sq-tl:not(.has-tile)::after, html body.pop-mode #game-board > .square.sq-dl:not(.has-tile)::after {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
@@ -8550,7 +8550,7 @@ html body.pop-mode .rack .tile > .tile-content, html body.pop-mode .rack-slot > 
 
 /* ===== WATER THEME only: outlined round tiles (rack + board), centre-logo back, dialog buttons in tile colours ===== */
 /* board cell under a tile: the empty-cell colour, so the rounded corners look like a tile sitting on its cell */
-html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board > .square.has-tile:nth-child(n) { background-color: #1b9b91 !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55) !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board > .square.has-tile:nth-child(n) { background-color: #1b9b91 !important; background-image: none !important; box-shadow: inset 0 0 0 1px #22d3c5 !important; }
 html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board > .square.has-tile:nth-child(even) { background-color: #198f86 !important; }
 /* opened tiles: same round corners on rack and board, flat outline in the letter colour */
 html body.pop-mode .rack .tile:not(.tile-hidden) > .tile-content,
