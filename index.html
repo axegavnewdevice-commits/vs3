@@ -8439,6 +8439,8 @@ html body.pop-mode.tiles-down #game-board > .square.has-tile { background-color:
 html body.pop-mode #game-board > .square.has-tile > .tile > .tile-content { border-radius: 0 !important; }
 html body.pop-mode .rack-slot:has(> .tile) { box-shadow: none !important; }
 html body.pop-mode #game-board > .square.has-tile > .tile { width: 100% !important; height: 100% !important; margin: 0 !important; flex: 0 0 100% !important; }
+/* Water theme: board tiles are a little smaller than their cell, so neighbouring tiles never touch (a clear gap between all tiles) */
+html body.pop-mode.pop-mode #game-board > .square.has-tile > .tile { width: 86% !important; height: 86% !important; margin: auto !important; flex: 0 0 86% !important; }
 /* ---------- buoy tiles: deep blue with a foam-white rim ---------- */
 html body.pop-mode .tile > .tile-content, html body.pop-mode #game-board > .square.has-tile > .tile > .tile-content, html body.pop-mode .rack-slot > .tile > .tile-content {
     background-color: #22d3c5 !important;
@@ -8577,10 +8579,10 @@ html body.pop-mode .modal-overlay.modal-overlay button:hover:not(:disabled),
 html body.pop-mode #result-new-btn:hover, html body.pop-mode #result-close-btn:hover,
 html body.pop-mode #install-help-card #install-help-close:hover,
 html body.pop-mode #mp-card button.mp-btn.mp-btn:hover:not(:disabled) { background: #3fe0d3 !important; }
-/* last submitted word: normal tile colour (no gold), marked only by a second ring inside the outline (a ripple), the circle theme's DW pink (#ffaabe) with an outer glow of the same pink; ring size kept thin so it never covers the small score */
+/* last submitted word: normal tile colour (no gold), marked only by a second ring inside the outline (a ripple), both ripple lines (outer and inner) pure black (#000) with an outer glow of the same black; ring size kept thin so it never covers the small score */
 html body.pop-mode.pop-mode:not(.tiles-down) #game-board > .square.lw-tile > .tile > .tile-content {
     background-color: #22d3c5 !important;
-    box-shadow: inset 0 0 0 3.4cqw #6b2a38, inset 0 0 0 6.6cqw #22d3c5, inset 0 0 0 9.3cqw #ffaabe, 0 0 5px 1px rgba(255,170,190,.9) !important;
+    box-shadow: inset 0 0 0 3.4cqw #000000, inset 0 0 0 6.6cqw #22d3c5, inset 0 0 0 9.3cqw #000000, 0 0 5px 1px rgba(0,0,0,.9) !important;
 }
 /* last word squares sit one layer above their neighbours, so the pink glow is not hidden by older tiles touching the word (e.g. a vertical word crossing a horizontal one) */
 html body.pop-mode.pop-mode:not(.tiles-down) #game-board > .square.lw-tile { z-index: 2 !important; }
@@ -8648,6 +8650,17 @@ html body.pop-mode.pop-mode.pop-mode .rack, html body.pop-mode.pop-mode.pop-mode
 html body.pop-mode.pop-mode .modal-overlay > div,
 html body.pop-mode.pop-mode #mp-card,
 html body.pop-mode.pop-mode #install-help-card { border-color: transparent !important; border-top-color: transparent !important; outline: 0 !important; }
+/* ===== WATER THEME, BOARD ONLY: tiles clearly apart, nothing touches. Tile = 92% of its cell (gap 8%); outline, corners, letter and points shrink with it, the letter stays dead centre (flex-centred in the tile) ===== */
+html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board > .square.has-tile > .tile { width: 92% !important; height: 92% !important; margin: auto !important; flex: 0 0 92% !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board > .square.has-tile > .tile > .tile-content { border-radius: 11cqw !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode:not(.tiles-down) #game-board > .square.has-tile > .tile > .tile-content,
+html body.pop-mode.pop-mode.pop-mode.pop-mode.tiles-down #game-board > .square.has-tile > .tile > .tile-content { box-shadow: inset 0 0 0 3.1cqw #6b2a38 !important; }
+/* last word: same double ring, scaled; the black glow is kept inside the gap so it never reaches the neighbours */
+html body.pop-mode.pop-mode.pop-mode.pop-mode:not(.tiles-down) #game-board > .square.has-tile.lw-tile > .tile > .tile-content {
+    box-shadow: inset 0 0 0 3.1cqw #000000, inset 0 0 0 6.1cqw #22d3c5, inset 0 0 0 8.5cqw #000000, 0 0 3px .5px rgba(0,0,0,.9) !important;
+}
+html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * .95) !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board .square .tile-score { font-size: calc(var(--board-tile-score-size, 20cqw) * .95) !important; right: 10.5cqw !important; bottom: 7.8cqw !important; }
 </style>
 </body>
 </html>
