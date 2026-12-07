@@ -5794,7 +5794,7 @@ html body.girly-mode .sq-star {
     (() => {
       const $ = (id) => document.getElementById(id);
       const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
-                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
+                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -8662,5 +8662,70 @@ html body.pop-mode.pop-mode.pop-mode.pop-mode:not(.tiles-down) #game-board > .sq
 html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * .95) !important; }
 html body.pop-mode.pop-mode.pop-mode.pop-mode #game-board .square .tile-score { font-size: calc(var(--board-tile-score-size, 20cqw) * .95) !important; right: 10.5cqw !important; bottom: 7.8cqw !important; }
 </style>
+<style id="water-colors">
+/* ===== WATER COLOURS (water theme only) =====
+   Two looks for the tiles. The first (teal tiles, maroon letters, selected = maroon tile with teal letter) is today's look and uses NO rules from
+   this block: body gets data-water="swap" only for the second look, where it is turned around: every tile is maroon with a teal letter, and a
+   selected tile (to place, or to swap) shows today's look: teal tile, maroon outline, maroon letter. Only colours change; sizes, outlines,
+   corners and the dead-centre letter placement are untouched. Face-down tiles, the last-word pink outline and the other themes are left alone. */
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile:not(.tile-hidden) > .tile-content,
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"]:not(.tiles-down) #game-board > .square.has-tile > .tile > .tile-content {
+    background-color: #6b2a38 !important; background-image: none !important;
+    box-shadow: inset 0 0 0 3.4cqw #22d3c5 !important; /* outline in the letter colour */
+}
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile:not(.tile-hidden) .tile-letter, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile:not(.tile-hidden) .tile-score,
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #game-board > .square.has-tile > .tile .tile-letter, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #game-board > .square.has-tile > .tile .tile-score {
+    color: #22d3c5 !important; -webkit-text-fill-color: #22d3c5 !important;
+}
+/* selected tile (to place or to swap) = today's normal tile */
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile.tile-selected-border:not(.tile-hidden) > .tile-content, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile.tile-selected-swap:not(.tile-hidden) > .tile-content,
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"]:not(.tiles-down) #game-board > .square.has-tile > .tile.tile-selected-border > .tile-content, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"]:not(.tiles-down) #game-board > .square.has-tile > .tile.tile-selected-swap > .tile-content {
+    background-color: #22d3c5 !important; background-image: none !important;
+    box-shadow: inset 0 0 0 3.4cqw #6b2a38 !important;
+}
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile.tile-selected-border:not(.tile-hidden) .tile-letter, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile.tile-selected-border:not(.tile-hidden) .tile-score,
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile.tile-selected-swap:not(.tile-hidden) .tile-letter, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile.tile-selected-swap:not(.tile-hidden) .tile-score,
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #game-board > .square.has-tile > .tile.tile-selected-border .tile-letter, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #game-board > .square.has-tile > .tile.tile-selected-border .tile-score,
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #game-board > .square.has-tile > .tile.tile-selected-swap .tile-letter, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #game-board > .square.has-tile > .tile.tile-selected-swap .tile-score {
+    color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important;
+}
+/* last word: tile colour follows the look, and its outline is soft champagne sand (#e3c9a0) */
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"]:not(.tiles-down) #game-board > .square.has-tile.lw-tile > .tile > .tile-content { background-color: #6b2a38 !important; box-shadow: inset 0 0 0 4.2cqw #e3c9a0 !important; }
+/* face-down tiles (hidden on the rack, or the whole board while the game is paused): same colours turned around, maroon back with a teal water drop and teal outline */
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] .rack .tile.tile-hidden .tile-content { background-color: #6b2a38 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 8C50 8 22 42 22 62a28 28 0 0 0 56 0C78 42 50 8 50 8z' fill='%2322d3c5'/%3E%3Cpath d='M37 62a13 13 0 0 0 13 13' fill='none' stroke='%236b2a38' stroke-width='5' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E") !important; box-shadow: inset 0 0 0 3.4cqw #22d3c5 !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"].tiles-down #game-board > .square.has-tile > .tile > .tile-content { background-color: #6b2a38 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 8C50 8 22 42 22 62a28 28 0 0 0 56 0C78 42 50 8 50 8z' fill='%2322d3c5'/%3E%3Cpath d='M37 62a13 13 0 0 0 13 13' fill='none' stroke='%236b2a38' stroke-width='5' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E") !important; box-shadow: inset 0 0 0 3.1cqw #22d3c5 !important; }
+/* the "choose a letter for the blank tile" tiles follow the look too (hover = the selected look) */
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button { background: #6b2a38 !important; background-image: none !important; color: #22d3c5 !important; -webkit-text-fill-color: #22d3c5 !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options .tile-letter { color: #22d3c5 !important; -webkit-text-fill-color: #22d3c5 !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:hover, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:focus-visible { background: #22d3c5 !important; color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:hover .tile-letter, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:focus-visible .tile-letter { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
+/* the real button behind the menu circle: hidden like the other menu buttons, and not there at all outside the water theme (so the ring never lists it) */
+#water-color-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
+body:not(.pop-mode) #water-color-button { display: none !important; }
+</style>
+<script id="water-colors-js">
+/* Water colour choice: a hidden button that the round menu shows (as a palette circle) only while the water theme is on. Each press goes to the other look:
+   teal tiles > maroon tiles > teal tiles. Remembered on this device. */
+(function () {
+  var KEY = 'arabic-scrabble-water-color-v1';
+  var SET = [['teal', 'teal tiles'], ['swap', 'maroon tiles']];
+  var idx = 0;
+  try { var v = localStorage.getItem(KEY); for (var i = 0; i < SET.length; i++) if (SET[i][0] === v) idx = i; } catch (_) {}
+  var btn = document.createElement('button');
+  btn.id = 'water-color-button'; btn.type = 'button'; btn.tabIndex = -1;
+  function paint() {
+    var key = SET[idx][0], txt = 'tile colour: ' + SET[idx][1];
+    if (key === 'teal') document.body.removeAttribute('data-water'); else document.body.setAttribute('data-water', key);
+    btn.setAttribute('aria-label', txt); btn.title = txt;
+  }
+  btn.addEventListener('click', function () {
+    idx = (idx + 1) % SET.length;
+    try { localStorage.setItem(KEY, SET[idx][0]); } catch (_) {}
+    paint();
+  });
+  function start() { document.body.appendChild(btn); paint(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})();
+</script>
 </body>
 </html>
