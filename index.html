@@ -6322,7 +6322,8 @@ html body.girly-mode .sq-star {
          - no British voice on the device, sound switched off, or page hidden: the game plays exactly what it played before (the chime for the two cues, nothing extra for words)
          - if the voice has not started within about a second, the old chime plays instead
          - on for every device. ?voice=off switches it off (remembered), ?voice=on switches it on again and the first tap says "Voice is on."
-         - the voice is a FEMALE British voice when the device has one. Browsers do not say whether a voice is male or female, so it is chosen by name (Kate, Serena, Martha, Hazel, Sonia, "Google UK English Female" ...)
+         - opening welcome: "Welcome to Arabic Scrabble." once per launch (see openWelcome below)
+         - the voice is a FEMALE British voice when the device has one (a male-only device such as an iPhone with just "Daniel" gets a higher pitch). Browsers do not say whether a voice is male or female, so it is chosen by name (Kate, Serena, Martha, Hazel, Sonia, "Google UK English Female" ...)
            and by the Android voice code. ?voicename=serena picks a voice whose name contains that text (remembered); ?voicename=off goes back to the automatic choice. */
     (() => {
       const KEY = 'arabicScrabble.voice.v1';
@@ -6338,22 +6339,28 @@ html body.girly-mode .sq-star {
       } catch (_) {}
       const wanted = () => setting !== 'off';
 
-      let voice = null;
+      let voice = null, pitch = 1;
       // a female voice first (by name, or by the Android voice code), then the better quality ones
-      const FEMALE = /\b(female|kate|serena|martha|stephanie|hazel|susan|libby|sonia|maisie|mia|amy|emma|tessa|sharon|jenny)\b|-x-(gba|gbc|gbg|fis|sfg)\b/i;
+      const FEMALE = /\b(female|woman|kate|serena|martha|stephanie|hazel|susan|libby|sonia|maisie|mia|amy|emma|tessa|sharon|jenny|olivia|abbi|alice|bella|fiona|karen|moira|samantha)\b|-x-(gba|gbc|gbg|fis|sfg)\b/i;
       const MALE = /\b(male|daniel|oliver|arthur|george|ryan|thomas|alfie|brian|rishi|james|harry)\b|-x-(gbb|gbd|gbe|rjs)\b/i;
       const score = (v) => {
         const id = (v.name || '') + ' ' + (v.voiceURI || '');
         return (wantName && id.toLowerCase().includes(wantName) ? 1000 : 0) + (FEMALE.test(id) ? 100 : 0) - (MALE.test(id) ? 100 : 0)
-          + (/natural|neural|enhanced|premium/i.test(id) ? 3 : 0) + (/google|siri/i.test(id) ? 2 : 0) + (v.localService ? 0 : 1);
+          + (/natural|neural|enhanced|premium/i.test(id) ? 3 : 0) + (/google|siri/i.test(id) ? 1 : 0) + (v.localService ? 8 : 0);   // on-device first: a network voice is slower to start
       };
       const pickVoice = () => {
         try {
           const gb = (synth.getVoices() || []).filter((v) => v.lang && v.lang.toLowerCase().replace('_', '-') === 'en-gb').sort((a, b) => score(b) - score(a));
           voice = gb[0] || null;
+          // only a voice that is clearly male gets a higher pitch (iPhone often has just "Daniel"), so it sounds female; a female or unknown voice is left as it is
+          const vid = voice ? (voice.name || '') + ' ' + (voice.voiceURI || '') : '';
+          pitch = voice && MALE.test(vid) && !FEMALE.test(vid) ? 1.4 : 1;
         } catch (_) { voice = null; }
       };
-      if (synth) { pickVoice(); try { synth.addEventListener('voiceschanged', pickVoice); } catch (_) {} setTimeout(pickVoice, 1000); }
+      const setVoice = (u) => { u.voice = voice; u.lang = voice.lang; u.rate = 0.95; u.pitch = pitch; u.volume = 1; };
+      const IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const onVoices = () => { pickVoice(); try { autoWelcome(); } catch (_) {} };
+      if (synth) { pickVoice(); try { synth.addEventListener('voiceschanged', onVoices); } catch (_) {} setTimeout(onVoices, 1000); setTimeout(onVoices, 2500); }
 
       const usable = () => {
         try {
@@ -6376,7 +6383,7 @@ html body.girly-mode .sq-star {
           if (id !== seq) return;
           try {
             const u = new SpeechSynthesisUtterance(text);
-            u.voice = voice; u.lang = voice.lang; u.rate = 0.95; u.pitch = 1; u.volume = 1;
+            setVoice(u);
             u.onstart = () => { started = true; };
             u.onend = () => { busy = false; wake(); };
             u.onerror = (e) => { busy = false; wake(); if (!e || (e.error !== 'interrupted' && e.error !== 'canceled')) fail(); };
@@ -6415,27 +6422,56 @@ html body.girly-mode .sq-star {
           cueAt[kind] = now;
           if (!usable()) { chime(); return; }
           voiceUntil = now + 2500;
+          if (kind === 'welcome') opened = true;
           speak(kind === 'welcome' ? 'Welcome to Arabic Scrabble.' : 'Your turn.', false, chime);
         } catch (_) { chime(); }
       };
 
-      // browsers only allow speech after a real tap. On iPhone only touchend / click / keydown count (pointerdown does not), so the warm-up waits for one of those.
-      // It is silent (or, after ?voice=on, says "Voice is on."), and makes the first real line quicker.
+      // Opening welcome: "Welcome to Arabic Scrabble." once per launch (installed app or website, every device).
+      // Browsers only let a page speak after a real tap, so: Android / computer browsers try straight away and, when the browser says no, the first tap says it;
+      // iPhone / iPad waits for the first tap (speaking without one does nothing there). It also warms the voice up, so the first praise is not late.
+      const BORN = Date.now();
+      let opened = false, autoTried = false;
+      const openWelcome = (gesture) => {
+        try {
+          if (opened) return true;
+          if (gesture && Date.now() - BORN > 90000) { opened = true; return true; }    // long after launch it would only be odd
+          if (!usable()) return false;
+          if (!gesture) { if (autoTried) return false; autoTried = true; }
+          const id = ++seq; let started = false;
+          const u = new SpeechSynthesisUtterance('Welcome to Arabic Scrabble.');
+          setVoice(u);
+          u.onstart = () => { started = true; opened = true; cueAt.welcome = Date.now(); voiceUntil = Date.now() + 2500; };
+          u.onend = () => { busy = false; wake(); };
+          u.onerror = () => { busy = false; wake(); };
+          busy = true; setTimeout(() => { if (id === seq) busy = false; }, 5000);
+          synth.speak(u);
+          if (gesture) opened = true;                                                   // a tap is always allowed: done
+          else setTimeout(() => { if (!started && id === seq) { try { synth.cancel(); } catch (_) {} } }, 1500);   // browser refused: drop it, the first tap says it
+          return true;
+        } catch (_) { return false; }
+      };
+      const autoWelcome = () => { if (!IOS && !opened && !autoTried && synth && wanted() && voice) openWelcome(false); };
+
       if (synth && wanted()) {
         const GESTURES = ['touchend', 'click', 'keydown'];
+        let audioSet = false;
         const unlock = () => {
-          GESTURES.forEach((ev) => document.removeEventListener(ev, unlock, true));
-          try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}   // iPhone: speak even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
+          if (!audioSet) { audioSet = true; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} }   // iPhone: speak even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
           try {
             if (!voice) pickVoice();
-            let u;
-            if (announce) {
-              u = new SpeechSynthesisUtterance(voice ? 'Voice is on.' : 'Voice is on, but this device has no British voice.');
-              if (voice) { u.voice = voice; u.lang = voice.lang; }
-              u.rate = 0.95;
-            } else { u = new SpeechSynthesisUtterance(' '); u.volume = 0; }
-            synth.speak(u);
+            if (announce) {                                                             // ?voice=on: say that the voice works
+              announce = false; opened = true;
+              const u = new SpeechSynthesisUtterance(voice ? 'Voice is on.' : 'Voice is on, but this device has no British voice.');
+              if (voice) setVoice(u); else u.rate = 0.95;
+              synth.speak(u);
+            } else if (!openWelcome(true) && !opened) {
+              // not usable at this tap (no voice yet, sound off, page hidden): try again on the next tap, but warm the voice up silently once
+              if (voice && !unlock.warm) { unlock.warm = true; const w = new SpeechSynthesisUtterance('a'); setVoice(w); w.volume = 0; synth.speak(w); }
+              if (Date.now() - BORN < 90000) return;
+            }
           } catch (_) {}
+          GESTURES.forEach((ev) => document.removeEventListener(ev, unlock, true));
         };
         GESTURES.forEach((ev) => document.addEventListener(ev, unlock, { passive: true, capture: true }));
       }
