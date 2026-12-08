@@ -6321,21 +6321,32 @@ html body.girly-mode .sq-star {
        It is the device's own text-to-speech voice (English, United Kingdom). It cannot take anything else away:
          - no British voice on the device, sound switched off, or page hidden: the game plays exactly what it played before (the chime for the two cues, nothing extra for words)
          - if the voice has not started within about a second, the old chime plays instead
-         - iPhone/iPad: off by default (untested there). Open the game once with ?voice=on to try it (the first tap says "Voice is on."), ?voice=off to switch it off again; the choice is remembered. */
+         - on for every device. ?voice=off switches it off (remembered), ?voice=on switches it on again and the first tap says "Voice is on."
+         - the voice is a FEMALE British voice when the device has one. Browsers do not say whether a voice is male or female, so it is chosen by name (Kate, Serena, Martha, Hazel, Sonia, "Google UK English Female" ...)
+           and by the Android voice code. ?voicename=serena picks a voice whose name contains that text (remembered); ?voicename=off goes back to the automatic choice. */
     (() => {
       const KEY = 'arabicScrabble.voice.v1';
       const synth = window.speechSynthesis;
-      const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      let setting = null, announce = false;
+      const NAMEKEY = 'arabicScrabble.voicename.v1';
+      let setting = null, announce = false, wantName = '';
       try {
-        const q = new URLSearchParams(location.search).get('voice');
+        const qs = new URLSearchParams(location.search), q = qs.get('voice'), qn = qs.get('voicename');
         if (q === 'on' || q === 'off') { localStorage.setItem(KEY, q); announce = q === 'on'; }   // ?voice=on: the first tap says "Voice is on." so you can hear that it works
+        if (qn !== null) { if (qn === '' || qn === 'off') localStorage.removeItem(NAMEKEY); else localStorage.setItem(NAMEKEY, qn.toLowerCase()); }
         setting = localStorage.getItem(KEY);
+        wantName = localStorage.getItem(NAMEKEY) || '';
       } catch (_) {}
-      const wanted = () => (setting === 'on' || setting === 'off') ? setting === 'on' : !iOS;
+      const wanted = () => setting !== 'off';
 
       let voice = null;
-      const score = (v) => (/natural|neural|enhanced|premium|google|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+      // a female voice first (by name, or by the Android voice code), then the better quality ones
+      const FEMALE = /\b(female|kate|serena|martha|stephanie|hazel|susan|libby|sonia|maisie|mia|amy|emma|tessa|sharon|jenny)\b|-x-(gba|gbc|gbg|fis|sfg)\b/i;
+      const MALE = /\b(male|daniel|oliver|arthur|george|ryan|thomas|alfie|brian|rishi|james|harry)\b|-x-(gbb|gbd|gbe|rjs)\b/i;
+      const score = (v) => {
+        const id = (v.name || '') + ' ' + (v.voiceURI || '');
+        return (wantName && id.toLowerCase().includes(wantName) ? 1000 : 0) + (FEMALE.test(id) ? 100 : 0) - (MALE.test(id) ? 100 : 0)
+          + (/natural|neural|enhanced|premium/i.test(id) ? 3 : 0) + (/google|siri/i.test(id) ? 2 : 0) + (v.localService ? 0 : 1);
+      };
       const pickVoice = () => {
         try {
           const gb = (synth.getVoices() || []).filter((v) => v.lang && v.lang.toLowerCase().replace('_', '-') === 'en-gb').sort((a, b) => score(b) - score(a));
