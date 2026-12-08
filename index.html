@@ -6272,12 +6272,17 @@ html body.girly-mode .sq-star {
           const arg = name === 'word' ? Math.max(2, Math.min(8, n || 4)) : Math.max(1, Math.min(4, n || 2));
           if (AC.state === 'running') { SOUNDS[name](AC.currentTime + 0.02, arg); return; }
           // engine asleep (iPhone): play only if a touch wakes it right now; an old sound is dropped, never queued to burst out later
-          const asked = Date.now();
-          AC.resume().then(() => { if (AC.state === 'running' && Date.now() - asked < 300) SOUNDS[name](AC.currentTime + 0.02, arg); }).catch(() => {});
+          // (touch sounds wait up to 0.9 s: an old or throttled iPhone needs longer than 0.3 s to wake the engine, and the tile sound was lost; everything else still 0.3 s)
+          const asked = Date.now(), limit = (name === 'pick' || name === 'place' || name === 'back' || name === 'undo') ? 900 : 300;
+          AC.resume().then(() => { if (AC.state === 'running' && Date.now() - asked < limit) SOUNDS[name](AC.currentTime + 0.02, arg); }).catch(() => {});
         } catch (_) {}
       };
       window.gameSoundEnabled = () => enabled;
       window.gameSoundWake = () => { try { if (AC && AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } } catch (_) {} };   // called after the British voice has spoken
+
+      // coming back to the app (iPhone: app switch, lock screen, a call): wake the engine at once, the next touch finds it running
+      const comeBack = () => { try { if (!document.hidden && AC && AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } } catch (_) {} };
+      document.addEventListener('visibilitychange', comeBack); window.addEventListener('pageshow', comeBack); window.addEventListener('focus', comeBack);
 
       // the audio engine can only start after a tap, so get it ready on the first touch or key
       // iPhone: it must be woken again after every interruption, so these listeners stay for good (a no-op while the engine runs)
@@ -6370,7 +6375,8 @@ html body.girly-mode .sq-star {
       };
 
       let seq = 0, busy = false;
-      const wake = () => { try { window.gameSoundWake && window.gameSoundWake(); } catch (_) {} };   // iPhone: make sure the tile sounds are still awake after speech
+      const wake1 = () => { try { window.gameSoundWake && window.gameSoundWake(); } catch (_) {} };
+      const wake = () => { wake1(); setTimeout(wake1, 250); setTimeout(wake1, 800); };   // iPhone: make sure the tile sounds are still awake after speech
       // text: the line; optional: a line that never cuts off another one (the praise); onFail: runs once if the voice did not start (the old chime)
       const speak = (text, optional, onFail, onDone) => {
         let finished = false;
