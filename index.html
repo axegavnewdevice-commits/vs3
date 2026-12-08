@@ -6372,8 +6372,11 @@ html body.girly-mode .sq-star {
       let seq = 0, busy = false;
       const wake = () => { try { window.gameSoundWake && window.gameSoundWake(); } catch (_) {} };   // iPhone: make sure the tile sounds are still awake after speech
       // text: the line; optional: a line that never cuts off another one (the praise); onFail: runs once if the voice did not start (the old chime)
-      const speak = (text, optional, onFail) => {
-        if (optional && busy) return;
+      const speak = (text, optional, onFail, onDone) => {
+        let finished = false;
+        const done = () => { if (finished) return; finished = true; try { if (onDone) onDone(); } catch (_) {} };
+        if (optional && busy) { done(); return; }
+        if (onDone) setTimeout(done, 3500);                                          // never wait longer than this for the line to end
         const id = ++seq; let started = false, failed = false;
         const fail = () => { if (failed || started) return; failed = true; if (onFail) onFail(); };
         const go = () => {
@@ -6382,8 +6385,8 @@ html body.girly-mode .sq-star {
             const u = new SpeechSynthesisUtterance(text);
             setVoice(u);
             u.onstart = () => { started = true; };
-            u.onend = () => { busy = false; wake(); };
-            u.onerror = (e) => { busy = false; wake(); if (!e || (e.error !== 'interrupted' && e.error !== 'canceled')) fail(); };
+            u.onend = () => { busy = false; wake(); done(); };
+            u.onerror = (e) => { busy = false; wake(); if (!e || (e.error !== 'interrupted' && e.error !== 'canceled')) fail(); done(); };
             busy = true; setTimeout(() => { if (id === seq) busy = false; }, 5000);   // never stay "busy" if an end event is lost
             synth.speak(u);
           } catch (_) { busy = false; fail(); }
@@ -6401,14 +6404,28 @@ html body.girly-mode .sq-star {
       window.gameVoice = {
         reset() { local = 0; },
         // n: letters of the word (the line comes after the closing knock); no: the word's number in this game (online), otherwise counted here
-        praise(n, no) {
+        praise(n, no, then) {
           try {
-            if (!usable()) return;
+            if (!usable()) { if (then) then(); return; }
             const line = LINES[((no > 0 ? no : ++local) - 1) % 2];
             const len = Math.max(2, Math.min(8, n || 4));
             let wait = Math.round((len * 0.075 + 0.45) * 1000);
             if (Date.now() + wait < welcomeEnd) wait = welcomeEnd - Date.now() + 150;   // the opening welcome is still speaking: the praise follows it
-            setTimeout(() => { if (usable()) speak(line, true); }, wait);
+            setTimeout(() => { if (usable()) speak(line, true, null, then); else if (then) then(); }, wait);
+          } catch (_) {}
+        },
+        // online: called by multiplayer.js once for every NEW event of the room (the same event on both phones).
+        //   a word: both players hear the praise, numbered from the shared history so both phones say the same line; the opponent's word is followed by "Your turn."
+        //   the opponent passes / swaps: "Your turn."   (no voice on the device: the soft chime, as before)
+        online(ev, v, seat) {
+          try {
+            if (!ev || !v || v.ended) return;
+            const mine = ev.seat === seat, myTurn = v.current === seat;
+            if (ev.type === 'move') {
+              let no = 0; (v.history || []).forEach((h) => { if (h && h.type === 'move') no++; else if (h && h.type === 'undo') no--; });
+              const len = Array.isArray(v.lastWord) ? v.lastWord.length : 4;
+              window.gameVoice.praise(len, no > 0 ? no : 1, !mine && myTurn ? () => window.gameCue('yourturn') : null);
+            } else if ((ev.type === 'pass' || ev.type === 'swap') && !mine && myTurn) window.gameCue('yourturn');
           } catch (_) {}
         }
       };
@@ -6417,7 +6434,7 @@ html body.girly-mode .sq-star {
         const chime = () => { bypass = true; try { window.gameSound && window.gameSound('notice'); } catch (_) {} bypass = false; };
         try {
           const now = Date.now();
-          if (cueAt[kind] && now - cueAt[kind] < 1500) return;                          // the same cue twice in a row is one cue
+          if (cueAt[kind] && now - cueAt[kind] < (kind === 'welcome' ? 4000 : 1500)) return;                          // the same cue twice in a row is one cue
           cueAt[kind] = now;
           if (!usable()) { chime(); return; }
           voiceUntil = now + 2500;

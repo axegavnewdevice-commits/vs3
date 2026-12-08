@@ -260,7 +260,8 @@
         if (ev.type === 'move' && window.gameSound) window.gameSound('word', Array.isArray(v.lastWord) ? v.lastWord.length : (ev.cells && ev.cells[0] ? ev.cells[0].length : 4));   // the tiles settle into one word
         if (ev.type === 'move' && window.showScorePopup) window.showScorePopup(ev.seat, ev.score, true, (Array.isArray(v.lastWord) && v.lastWord.length ? [v.lastWord.map(([r, c]) => ({ r, c }))] : (Array.isArray(ev.cells) ? ev.cells.map((w) => w.map(([r, c]) => ({ r, c }))) : null)), 2);   // "+N" flies to the scorer (both players see it)
         if (ev.type === 'undo' && window.gameSound) window.gameSound('undo');
-        if ((ev.type === 'pass' || ev.type === 'swap') && ev.seat !== MP.seat && window.gameSound) window.gameSound('notice');   // the opponent passed / swapped tiles
+        if (window.gameVoice && window.gameVoice.online) window.gameVoice.online(ev, v, MP.seat);   // British voice: praise for a word (both players), "Your turn." after the opponent's word / pass / swap
+        else if ((ev.type === 'pass' || ev.type === 'swap') && ev.seat !== MP.seat && window.gameSound) window.gameSound('notice');   // the opponent passed / swapped tiles
         if (ev.type === 'move' && Array.isArray(ev.cells) && window.animateFormedWords) window.animateFormedWords(ev.cells.map((w) => w.map(([r, c]) => ({ r, c }))));
         if (ev.type === 'undo_declined' && ev.seat !== MP.seat) toast(T.undoDeclined);
         if (ev.type === 'new_game') closeResult();
@@ -269,7 +270,7 @@
       }
     }
     // the guest joined: tell the host once (only on the real waiting -> playing change, never after an ordinary move)
-    if (MP.wasWaiting && resp.status === 'playing') { MP.wasWaiting = false; if (MP.seat === 1) { toast(T.joined); if (window.gameSound) window.gameSound('notice'); } }
+    if (MP.wasWaiting && resp.status === 'playing') { MP.wasWaiting = false; if (MP.seat === 1) { toast(T.joined); if (window.gameCue) window.gameCue('welcome'); else if (window.gameSound) window.gameSound('notice'); } }
     if (resp.status === 'closed' && prev && !v.result?.left) toast(T.closed);
     if (resp.status === 'closed' && v.result && v.result.left && v.result.loser !== MP.seat) toast(T.oppLeft);
     if (v.ended) {
@@ -538,7 +539,7 @@
   }
   async function roomCall(fn) {
     setModalBusy(true); setModalError('');
-    try { await loadTransport(); const resp = await fn(); enter(resp, { keepOpen: false }); if (resp && resp.status === 'playing' && resp.seat === 2 && window.gameSound) window.gameSound('notice'); }   // the player who just joined hears it too
+    try { await loadTransport(); const resp = await fn(); enter(resp, { keepOpen: false }); if (resp && resp.status === 'playing' && resp.seat === 2) { if (window.gameCue) window.gameCue('welcome'); else if (window.gameSound) window.gameSound('notice'); } }   // the player who just joined hears it too
     catch (e) { console.error('[multiplayer]', e); setModalError(errText(e)); setDiag(diagOf(e)); }
     finally { setModalBusy(false); }
   }
