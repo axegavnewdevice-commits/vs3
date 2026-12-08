@@ -6361,6 +6361,7 @@ html body.girly-mode .sq-star {
       };
       const setVoice = (u) => { u.voice = voice; u.lang = voice.lang; u.rate = 0.95; u.pitch = pitch; u.volume = 1; };
       const IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const ANDROID = !IOS && /Android/i.test(navigator.userAgent || '');   // Android only: the opening welcome keeps trying until it is said once (tablet that wakes slowly after lock/unlock)
       const onVoices = () => { pickVoice(); try { autoWelcome(); } catch (_) {} };
       if (synth) { pickVoice(); try { synth.addEventListener('voiceschanged', onVoices); } catch (_) {} setTimeout(onVoices, 1000); setTimeout(onVoices, 2500); }
 
@@ -6455,19 +6456,43 @@ html body.girly-mode .sq-star {
       // so it comes just after the tile's own sound. It is never repeated, and a praise that is due while it is still speaking waits for it.
       const BORN = Date.now();
       let opened = false, autoTried = false, welcomeEnd = 0;
+      let autoPending = false, autoBlocked = false, tapWatch = 0;   // Android only: a welcome is queued and has not started yet / the browser refused it without a touch
       const sayWelcome = (viaTap) => {
         const id = ++seq; let started = false;
         const u = new SpeechSynthesisUtterance('Welcome to Arabic Scrabble.');
         setVoice(u);
-        u.onstart = () => { started = true; opened = true; cueAt.welcome = Date.now(); voiceUntil = Date.now() + 2500; welcomeEnd = Date.now() + 2300; };
-        u.onend = () => { wake(); };
-        u.onerror = () => { wake(); };
+        u.onstart = () => { started = true; opened = true; if (ANDROID && id === seq) autoPending = false; cueAt.welcome = Date.now(); voiceUntil = Date.now() + 2500; welcomeEnd = Date.now() + 2300; };
+        u.onend = () => { if (ANDROID && id === seq) autoPending = false; wake(); };
+        u.onerror = (e) => {
+          if (ANDROID && id === seq) { autoPending = false; if (!started && !viaTap && e && e.error === 'not-allowed') autoBlocked = true; }   // refused without a touch: the first touch says it
+          wake();
+        };
+        if (ANDROID) { try { synth.resume(); } catch (_) {} }
         synth.speak(u);
-        if (!viaTap) setTimeout(() => { if (!started && id === seq) { try { synth.cancel(); } catch (_) {} } }, 1500);   // browser refused: drop it, the first touch says it
+        if (!viaTap) {
+          if (ANDROID) setTimeout(() => { if (!started && id === seq && autoPending) { autoPending = false; try { synth.cancel(); } catch (_) {} } }, 12000);   // a very slow engine: give it 12 s, then drop it and try again
+          else setTimeout(() => { if (!started && id === seq) { try { synth.cancel(); } catch (_) {} } }, 1500);   // browser refused: drop it, the first touch says it
+        }
       };
       const autoWelcome = () => {
-        try { if (IOS || opened || autoTried || !synth || !wanted() || !voice || !usable()) return; autoTried = true; sayWelcome(false); } catch (_) {}
+        try {
+          if (ANDROID) {
+            // Android: not a one-shot. Try again whenever the page is visible, voices are ready and nothing is queued, until it has started once.
+            if (opened || autoPending || autoBlocked || !synth || !wanted()) return;
+            if (!voice) pickVoice();
+            if (!voice || !usable()) return;
+            autoPending = true; sayWelcome(false);
+            return;
+          }
+          if (IOS || opened || autoTried || !synth || !wanted() || !voice || !usable()) return; autoTried = true; sayWelcome(false);
+        } catch (_) {}
       };
+      if (ANDROID && synth) {
+        const retry = () => { try { autoWelcome(); } catch (_) {} };
+        const iv = setInterval(() => { if (opened || !wanted()) clearInterval(iv); else retry(); }, 500);
+        document.addEventListener('visibilitychange', retry); document.addEventListener('resume', retry);
+        window.addEventListener('pageshow', retry); window.addEventListener('focus', retry);
+      }
 
       if (synth && wanted()) {
         // a tile pick on iPhone is often a drag (no touchend, no click), so the drag events count too; on iPhone the first event that is really allowed to speak wins
@@ -6478,6 +6503,19 @@ html body.girly-mode .sq-star {
           try {
             if (!voice) pickVoice();
             if (!opened) {
+              if (ANDROID && autoPending) {
+                // the welcome is already queued by itself: a touch must not say it a second time. Wake the engine; if it still has not started after 1.8 s, replace it once.
+                try { synth.resume(); } catch (_) {}
+                if (!tapWatch) tapWatch = setTimeout(() => {
+                  tapWatch = 0;
+                  try {
+                    if (opened || !autoPending) return;
+                    seq++; synth.cancel();
+                    setTimeout(() => { try { if (!opened && usable()) { autoPending = true; sayWelcome(true); } else autoPending = false; } catch (_) { autoPending = false; } }, 80);
+                  } catch (_) {}
+                }, 1800);
+                return;                                                                  // listeners stay: nothing else happens on this touch
+              }
               if (Date.now() - BORN > 90000) opened = true;                              // long after launch a welcome would only be odd
               else if (announce) {                                                       // ?voice=on: say that the voice works
                 announce = false; opened = true;
