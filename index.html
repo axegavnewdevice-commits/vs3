@@ -6495,27 +6495,30 @@ html body.girly-mode .sq-star {
         u.onstart = () => { started = true; opened = true; if (ANDROID && id === seq) autoPending = false; cueAt.welcome = Date.now(); voiceUntil = Date.now() + 2500; welcomeEnd = Date.now() + 2300; };
         u.onend = () => { if (ANDROID && id === seq) autoPending = false; wake(); };
         u.onerror = (e) => {
-          if (ANDROID && id === seq) { autoPending = false; if (!started && !viaTap && e && e.error === 'not-allowed') startClip(); }   // refused without a touch: the recorded welcome plays at once (only if that is refused too does the first touch say it)
+          if (ANDROID && id === seq) {
+            autoPending = false;
+            if (!started && !viaTap && !(e && (e.error === 'interrupted' || e.error === 'canceled' || e.error === 'not-allowed'))) androidRetry();   // the engine failed to start: ONE quick second try (never after the first 4 s)
+          }
           wake();
         };
         if (ANDROID) { try { synth.resume(); } catch (_) {} }
         synth.speak(u);
         if (!viaTap) {
-          if (ANDROID) setTimeout(() => { if (WELCOME_CLIP && !started && id === seq && !opened && autoPending) { seq++; autoPending = false; try { synth.cancel(); } catch (_) {} startClip(); } }, 2500);   // the engine is asleep (tablet just unlocked): after 2.5 s the recorded welcome plays instead
-          if (ANDROID) setTimeout(() => { if (!started && id === seq && autoPending) { autoPending = false; try { synth.cancel(); } catch (_) {} } }, 12000);   // a very slow engine: give it 12 s, then drop it and try again
+          if (ANDROID) setTimeout(() => { if (!started && id === seq && autoPending && !opened) { seq++; autoPending = false; try { synth.cancel(); } catch (_) {} androidRetry(); } }, 1200);   // the engine has not started after 1.2 s: cancel it and try ONCE more (the cancelled one can never speak, so no double)
           else setTimeout(() => { if (!started && id === seq) { try { synth.cancel(); } catch (_) {} } }, 1500);   // browser refused: drop it, the first touch says it
         }
       };
+      let autoTries = 0;
+      const androidRetry = () => { autoPending = false; if (opened || autoTries >= 2 || Date.now() - BORN > 4000) return; setTimeout(() => { try { autoWelcome(); } catch (_) {} }, 120); };
       const autoWelcome = () => {
         try {
           if (ANDROID) {
-            // Android: not a one-shot. Try again whenever the page is visible, voices are ready and nothing is queued, until it has started once.
-            if (opened || autoPending || autoBlocked || clipBusy || !wanted()) return;
-            if (!synth) { if (WELCOME_CLIP) startClip(); return; }
+            // Android: the welcome is said the moment the welcome page is up (voices polled every 40 ms until the British voice is listed), at most 2 tries, nothing after the first 4 s, never on a touch.
+            if (opened || autoPending || !wanted() || !synth) return;
+            if (autoTries >= 2 || Date.now() - BORN > 4000) return;
             if (!voice) pickVoice();
-            if (!voice) { if (WELCOME_CLIP && Date.now() - BORN > 1500) startClip(); return; }   // no British voice (yet): the recorded welcome covers it
             if (!usable()) return;
-            autoPending = true; sayWelcome(false);
+            autoTries++; autoPending = true; sayWelcome(false);
             return;
           }
           if (IOS || opened || autoTried || !synth || !wanted() || !voice || !usable()) return; autoTried = true; sayWelcome(false);
@@ -6523,7 +6526,8 @@ html body.girly-mode .sq-star {
       };
       if (ANDROID) {
         const retry = () => { try { autoWelcome(); } catch (_) {} };
-        const iv = setInterval(() => { if (opened || !wanted()) clearInterval(iv); else retry(); }, 500);
+        retry();
+        const iv = setInterval(() => { if (opened || !wanted() || autoTries >= 2 || Date.now() - BORN > 4000) clearInterval(iv); else retry(); }, 40);
         document.addEventListener('visibilitychange', retry); document.addEventListener('resume', retry);
         window.addEventListener('pageshow', retry); window.addEventListener('focus', retry);
       }
@@ -6537,21 +6541,7 @@ html body.girly-mode .sq-star {
           try {
             if (!voice) pickVoice();
             if (!opened) {
-              if (ANDROID && autoPending) {
-                // the welcome is already queued by itself: a touch must not say it a second time. Wake the engine; if it still has not started after 1.8 s, replace it once.
-                try { synth.resume(); } catch (_) {}
-                if (!tapWatch) tapWatch = setTimeout(() => {
-                  tapWatch = 0;
-                  try {
-                    if (opened || !autoPending) return;
-                    seq++; synth.cancel();
-                    setTimeout(() => { try { if (!opened && usable()) { autoPending = true; sayWelcome(true); } else autoPending = false; } catch (_) { autoPending = false; } }, 80);
-                  } catch (_) {}
-                }, 1800);
-                return;                                                                  // listeners stay: nothing else happens on this touch
-              }
-              if (ANDROID && clipBusy) return;                                           // the recorded welcome is starting right now: a touch must not say it a second time
-              if (ANDROID && !voice && WELCOME_CLIP) { startClip(true); return; }           // Android without a British voice: the recorded welcome on this touch
+              if (ANDROID && !announce) { try { synth.resume(); } catch (_) {} return; }  // Android: the welcome belongs to the welcome page only; a touch never says it (no late welcome, no double)
               if (Date.now() - BORN > 90000) opened = true;                              // long after launch a welcome would only be odd
               else if (announce) {                                                       // ?voice=on: say that the voice works
                 announce = false; opened = true;
