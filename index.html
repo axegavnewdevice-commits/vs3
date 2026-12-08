@@ -6355,7 +6355,14 @@ html body.girly-mode .sq-star {
       };
       const pickVoice = () => {
         try {
-          const gb = (synth.getVoices() || []).filter((v) => v.lang && v.lang.toLowerCase().replace('_', '-') === 'en-gb').sort((a, b) => score(b) - score(a));
+          let gb = (synth.getVoices() || []).filter((v) => v.lang && v.lang.toLowerCase().replace('_', '-') === 'en-gb');
+          // Android: with a signal the phone also lists ONLINE ("network") voices, and Chrome refuses those without a touch (offline only the on-device voices exist, and those start by themselves).
+          // So on Android the on-device voices are the only candidates whenever there is one. (A ?voicename= choice is left alone.)
+          if (ANDROID && !wantName) {
+            const local = gb.filter((v) => v.localService !== false && !/network|online|cloud/i.test((v.name || '') + ' ' + (v.voiceURI || '')));
+            if (local.length) gb = local;
+          }
+          gb.sort((a, b) => score(b) - score(a));
           voice = gb[0] || null;
         } catch (_) { voice = null; }
       };
