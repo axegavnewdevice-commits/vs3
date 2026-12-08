@@ -6406,7 +6406,9 @@ html body.girly-mode .sq-star {
             if (!usable()) return;
             const line = LINES[((no > 0 ? no : ++local) - 1) % 2];
             const len = Math.max(2, Math.min(8, n || 4));
-            setTimeout(() => { if (usable()) speak(line, true); }, Math.round((len * 0.075 + 0.45) * 1000));
+            let wait = Math.round((len * 0.075 + 0.45) * 1000);
+            if (Date.now() + wait < welcomeEnd) wait = welcomeEnd - Date.now() + 150;   // the opening welcome is still speaking: the praise follows it
+            setTimeout(() => { if (usable()) speak(line, true); }, wait);
           } catch (_) {}
         }
       };
@@ -6425,40 +6427,24 @@ html body.girly-mode .sq-star {
       };
 
       // Opening welcome: "Welcome to Arabic Scrabble." once per launch (installed app or website, every device).
-      // Browsers only let a page speak after a real tap, so: Android / computer browsers try straight away and, when the browser says no, the first tap says it;
-      // iPhone / iPad waits for the first tap (speaking without one does nothing there). It also warms the voice up, so the first praise is not late.
+      // Android / computer browsers try straight away. A browser that says no, and every iPhone / iPad (speech is impossible there before a touch),
+      // say it ONCE on the first touch anywhere: the silent unlock goes out inside the touch (as before), the line itself follows 0.35 s later,
+      // so it comes just after the tile's own sound. It is never repeated, and a praise that is due while it is still speaking waits for it.
       const BORN = Date.now();
-      let opened = false, autoTried = false, lastTry = 0;
-      // "opened" only becomes true when the voice has REALLY started. iPhone sometimes drops a line spoken in the very tap that wakes its sound engine
-      // (the tile sounds start in the same tap), so a line that has not started within 0.8 s is cancelled and spoken again (twice at most).
-      const sayWelcome = (gesture, tries) => {
+      let opened = false, autoTried = false, welcomeEnd = 0;
+      const sayWelcome = (viaTap) => {
         const id = ++seq; let started = false;
         const u = new SpeechSynthesisUtterance('Welcome to Arabic Scrabble.');
         setVoice(u);
-        const ok = () => { if (started) return; started = true; opened = true; cueAt.welcome = Date.now(); voiceUntil = Date.now() + 2500; };
-        u.onstart = ok; u.onboundary = ok;
-        u.onend = () => { busy = false; wake(); };
-        u.onerror = () => { busy = false; wake(); };
-        busy = true; setTimeout(() => { if (id === seq) busy = false; }, 5000);
+        u.onstart = () => { started = true; opened = true; cueAt.welcome = Date.now(); voiceUntil = Date.now() + 2500; welcomeEnd = Date.now() + 2300; };
+        u.onend = () => { wake(); };
+        u.onerror = () => { wake(); };
         synth.speak(u);
-        setTimeout(() => {
-          if (started || opened || id !== seq) return;
-          if (gesture && tries < 2 && usable()) { try { synth.cancel(); } catch (_) {} setTimeout(() => { if (!opened && id === seq) sayWelcome(true, tries + 1); }, 150); }
-          else if (!gesture) { try { synth.cancel(); } catch (_) {} }                      // browser refused without a tap: drop it, the first tap says it
-        }, gesture ? 800 : 1500);
+        if (!viaTap) setTimeout(() => { if (!started && id === seq) { try { synth.cancel(); } catch (_) {} } }, 1500);   // browser refused: drop it, the first touch says it
       };
-      const openWelcome = (gesture) => {
-        try {
-          if (opened) return true;
-          if (gesture && Date.now() - BORN > 90000) { opened = true; return true; }    // long after launch it would only be odd
-          if (!usable()) return false;
-          if (!gesture) { if (autoTried) return false; autoTried = true; }
-          else { if (Date.now() - lastTry < 3000) return true; lastTry = Date.now(); }  // an earlier tap is still being tried
-          sayWelcome(gesture, 0);
-          return true;
-        } catch (_) { return false; }
+      const autoWelcome = () => {
+        try { if (IOS || opened || autoTried || !synth || !wanted() || !voice || !usable()) return; autoTried = true; sayWelcome(false); } catch (_) {}
       };
-      const autoWelcome = () => { if (!IOS && !opened && !autoTried && synth && wanted() && voice) openWelcome(false); };
 
       if (synth && wanted()) {
         const GESTURES = ['touchend', 'click', 'keydown'];
@@ -6467,16 +6453,19 @@ html body.girly-mode .sq-star {
           if (!audioSet) { audioSet = true; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} }   // iPhone: speak even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
           try {
             if (!voice) pickVoice();
-            if (announce) {                                                             // ?voice=on: say that the voice works
-              announce = false; opened = true;
-              const u = new SpeechSynthesisUtterance(voice ? 'Voice is on.' : 'Voice is on, but this device has no British voice.');
-              if (voice) setVoice(u); else u.rate = 0.95;
-              synth.speak(u);
-            } else if (!openWelcome(true)) {
-              // not usable at this tap (no voice yet, sound off, page hidden): try again on the next tap, but warm the voice up silently once
-              if (voice && !unlock.warm) { unlock.warm = true; const w = new SpeechSynthesisUtterance('a'); setVoice(w); w.volume = 0; synth.speak(w); }
+            if (!opened) {
+              if (Date.now() - BORN > 90000) opened = true;                              // long after launch a welcome would only be odd
+              else if (announce) {                                                       // ?voice=on: say that the voice works
+                announce = false; opened = true;
+                const u = new SpeechSynthesisUtterance(voice ? 'Voice is on.' : 'Voice is on, but this device has no British voice.');
+                if (voice) setVoice(u); else u.rate = 0.95;
+                synth.speak(u);
+              } else if (usable()) {
+                opened = true; cueAt.welcome = Date.now(); voiceUntil = Date.now() + 2800; welcomeEnd = Date.now() + 350 + 2300;
+                const w = new SpeechSynthesisUtterance(' '); w.volume = 0; synth.speak(w);   // the unlock, inside the touch
+                setTimeout(() => { try { if (usable()) sayWelcome(true); } catch (_) {} }, 350);
+              } else return;                                                             // no voice yet / sound off: the next touch tries again
             }
-            if (!opened && Date.now() - BORN < 90000) return;                           // keep listening until the welcome has really been heard
           } catch (_) {}
           GESTURES.forEach((ev) => document.removeEventListener(ev, unlock, true));
         };
