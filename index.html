@@ -2536,6 +2536,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         const resetGame = () => {
             if (window.MP && MP.active) { MP.newGame(); return; }
             window.CPU && CPU.onReset && CPU.onReset();   // vs computer: a turn still being played must never touch the new game
+            window.gameVoice && window.gameVoice.reset && window.gameVoice.reset();
             initializeTileBag();
             initializeRacks();
             boardState = Array(15).fill(0).map(() => Array(15).fill(null)); 
@@ -3387,6 +3388,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             if (gameEnded || gamePaused) return;                                            // the game changed while the list was loading
 
             window.setLastWordFromMove && window.setLastWordFromMove(validationResult.words, placedTilesInTurn.length);   // green outline round the new main word
+            try { if (window.gameVoice && !(window.MP && MP.active) && !(window.CPU && CPU.active && currentPlayer === 2)) { const lw = window.getLastWord && window.getLastWord(); window.gameVoice.praise(lw ? lw.length : 4); } } catch (_) {}   // British voice: Magnificent / Brilliant (never for the computer's words)
 
             if (!gameStarted) {
                 gameStarted = true;
@@ -6275,6 +6277,7 @@ html body.girly-mode .sq-star {
         } catch (_) {}
       };
       window.gameSoundEnabled = () => enabled;
+      window.gameSoundWake = () => { try { if (AC && AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } } catch (_) {} };   // called after the British voice has spoken
 
       // the audio engine can only start after a tap, so get it ready on the first touch or key
       // iPhone: it must be woken again after every interruption, so these listeners stay for good (a no-op while the engine runs)
@@ -6306,6 +6309,125 @@ html body.girly-mode .sq-star {
         });
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+    })();
+    </script>
+
+    <script id="game-voice">
+    /* British voice (set D of the sound preview). The tile sounds above stay exactly as they are; a British voice adds three spoken cues:
+         "Welcome to Arabic Scrabble."  when a player enters an online game (instead of the soft chime)
+         "Your turn."                   when the opponent passes or swaps tiles (instead of the soft chime)
+         "Magnificent!" / "Brilliant!"  after every accepted word, taking turns (offline: every word; vs computer: only the human's words;
+                                        online: both players hear every word, numbered from the shared move history so both phones agree)
+       It is the device's own text-to-speech voice (English, United Kingdom). It cannot take anything else away:
+         - no British voice on the device, sound switched off, or page hidden: the game plays exactly what it played before (the chime for the two cues, nothing extra for words)
+         - if the voice has not started within about a second, the old chime plays instead
+         - iPhone/iPad: off by default (untested there). Open the game once with ?voice=on to try it (the first tap says "Voice is on."), ?voice=off to switch it off again; the choice is remembered. */
+    (() => {
+      const KEY = 'arabicScrabble.voice.v1';
+      const synth = window.speechSynthesis;
+      const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      let setting = null, announce = false;
+      try {
+        const q = new URLSearchParams(location.search).get('voice');
+        if (q === 'on' || q === 'off') { localStorage.setItem(KEY, q); announce = q === 'on'; }   // ?voice=on: the first tap says "Voice is on." so you can hear that it works
+        setting = localStorage.getItem(KEY);
+      } catch (_) {}
+      const wanted = () => (setting === 'on' || setting === 'off') ? setting === 'on' : !iOS;
+
+      let voice = null;
+      const score = (v) => (/natural|neural|enhanced|premium|google|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+      const pickVoice = () => {
+        try {
+          const gb = (synth.getVoices() || []).filter((v) => v.lang && v.lang.toLowerCase().replace('_', '-') === 'en-gb').sort((a, b) => score(b) - score(a));
+          voice = gb[0] || null;
+        } catch (_) { voice = null; }
+      };
+      if (synth) { pickVoice(); try { synth.addEventListener('voiceschanged', pickVoice); } catch (_) {} setTimeout(pickVoice, 1000); }
+
+      const usable = () => {
+        try {
+          if (!synth || typeof SpeechSynthesisUtterance === 'undefined' || !wanted()) return false;
+          if (window.gameSoundEnabled && !window.gameSoundEnabled()) return false;     // the speaker button switches the voice off too
+          if (document.hidden) return false;
+          if (!voice) pickVoice();
+          return !!voice;
+        } catch (_) { return false; }
+      };
+
+      let seq = 0, busy = false;
+      const wake = () => { try { window.gameSoundWake && window.gameSoundWake(); } catch (_) {} };   // iPhone: make sure the tile sounds are still awake after speech
+      // text: the line; optional: a line that never cuts off another one (the praise); onFail: runs once if the voice did not start (the old chime)
+      const speak = (text, optional, onFail) => {
+        if (optional && busy) return;
+        const id = ++seq; let started = false, failed = false;
+        const fail = () => { if (failed || started) return; failed = true; if (onFail) onFail(); };
+        const go = () => {
+          if (id !== seq) return;
+          try {
+            const u = new SpeechSynthesisUtterance(text);
+            u.voice = voice; u.lang = voice.lang; u.rate = 0.95; u.pitch = 1; u.volume = 1;
+            u.onstart = () => { started = true; };
+            u.onend = () => { busy = false; wake(); };
+            u.onerror = (e) => { busy = false; wake(); if (!e || (e.error !== 'interrupted' && e.error !== 'canceled')) fail(); };
+            busy = true; setTimeout(() => { if (id === seq) busy = false; }, 5000);   // never stay "busy" if an end event is lost
+            synth.speak(u);
+          } catch (_) { busy = false; fail(); }
+        };
+        try { if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(go, 60); } else go(); } catch (_) { fail(); }
+        if (onFail) setTimeout(() => { if (id === seq) fail(); }, 1300);
+      };
+
+      const LINES = ['Magnificent!', 'Brilliant!'];
+      let local = 0, voiceUntil = 0, bypass = false;
+      const cueAt = {};
+      // while a spoken cue is playing, a second chime for the same moment (e.g. the "opponent is back" chime when a guest joins) stays quiet; the fallback chime is always allowed
+      const baseSound = window.gameSound;
+      if (typeof baseSound === 'function') window.gameSound = (name, n) => { if (name === 'notice' && !bypass && Date.now() < voiceUntil) return; return baseSound(name, n); };
+      window.gameVoice = {
+        reset() { local = 0; },
+        // n: letters of the word (the line comes after the closing knock); no: the word's number in this game (online), otherwise counted here
+        praise(n, no) {
+          try {
+            if (!usable()) return;
+            const line = LINES[((no > 0 ? no : ++local) - 1) % 2];
+            const len = Math.max(2, Math.min(8, n || 4));
+            setTimeout(() => { if (usable()) speak(line, true); }, Math.round((len * 0.075 + 0.45) * 1000));
+          } catch (_) {}
+        }
+      };
+      // kind: 'welcome' | 'yourturn'. Falls back to the soft chime whenever the voice cannot be used or does not start.
+      window.gameCue = (kind) => {
+        const chime = () => { bypass = true; try { window.gameSound && window.gameSound('notice'); } catch (_) {} bypass = false; };
+        try {
+          const now = Date.now();
+          if (cueAt[kind] && now - cueAt[kind] < 1500) return;                          // the same cue twice in a row is one cue
+          cueAt[kind] = now;
+          if (!usable()) { chime(); return; }
+          voiceUntil = now + 2500;
+          speak(kind === 'welcome' ? 'Welcome to Arabic Scrabble.' : 'Your turn.', false, chime);
+        } catch (_) { chime(); }
+      };
+
+      // browsers only allow speech after a real tap. On iPhone only touchend / click / keydown count (pointerdown does not), so the warm-up waits for one of those.
+      // It is silent (or, after ?voice=on, says "Voice is on."), and makes the first real line quicker.
+      if (synth && wanted()) {
+        const GESTURES = ['touchend', 'click', 'keydown'];
+        const unlock = () => {
+          GESTURES.forEach((ev) => document.removeEventListener(ev, unlock, true));
+          try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}   // iPhone: speak even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
+          try {
+            if (!voice) pickVoice();
+            let u;
+            if (announce) {
+              u = new SpeechSynthesisUtterance(voice ? 'Voice is on.' : 'Voice is on, but this device has no British voice.');
+              if (voice) { u.voice = voice; u.lang = voice.lang; }
+              u.rate = 0.95;
+            } else { u = new SpeechSynthesisUtterance(' '); u.volume = 0; }
+            synth.speak(u);
+          } catch (_) {}
+        };
+        GESTURES.forEach((ev) => document.addEventListener(ev, unlock, { passive: true, capture: true }));
+      }
     })();
     </script>
 
