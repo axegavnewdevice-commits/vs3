@@ -6216,7 +6216,7 @@ html body.girly-mode .sq-star {
           // iPhone: let the sound play even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
           try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
           AC = new C();
-          M = AC.createGain(); M.gain.value = 0.5;
+          M = AC.createGain(); M.gain.value = 2.0;   // master volume: 4x the original 0.5; loudest sound peaks near -1 dBFS, do not go higher (clips)
           const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500;
           const k = AC.createDynamicsCompressor(); k.threshold.value = -18; k.ratio.value = 3;
           M.connect(lp); lp.connect(k); k.connect(AC.destination);
