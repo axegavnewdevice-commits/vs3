@@ -6247,10 +6247,10 @@ html body.girly-mode .sq-star {
       const SOUNDS = {
         // online room: one sound for everything (a player enters, leaves or comes back, passes, swaps tiles): two soft falling notes
         notice:  (t) => { bell(t, 523, 0.17, 0.4); bell(t + 0.18, 392, 0.17, 0.8); },
-        pick:    (t) => wood(t, 430, 0.22, 0.6, 0.08),
+        pick:    (t) => wood(t, 430, 0.45, 0.6, 0.08),
         place:   (t) => { wood(t, 230, 0.5, 1.3, 0.12); part(80, t, 0.003, 0.09, 0.5, 0); },
-        back:    (t) => wood(t, 340, 0.2, 0.8, 0.08),
-        undo:    (t) => wood(t, 260, 0.18, 0.9, 0.08),
+        back:    (t) => wood(t, 340, 0.42, 0.8, 0.08),
+        undo:    (t) => wood(t, 260, 0.42, 0.9, 0.08),
         shuffle: (t) => { for (let i = 0; i < 4; i++) wood(t + i * (0.08 + Math.random() * 0.02), 340, 0.18, 0.8, 0.08); },
         // an accepted word: one soft tap per letter, slightly rising, then a fuller knock as the tiles lock into one word
         word:    (t, n) => {
