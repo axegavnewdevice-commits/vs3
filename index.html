@@ -6447,7 +6447,8 @@ html body.girly-mode .sq-star {
       };
 
       if (synth && wanted()) {
-        const GESTURES = ['touchend', 'click', 'keydown'];
+        // a tile pick on iPhone is often a drag (no touchend, no click), so the drag events count too; on iPhone the first event that is really allowed to speak wins
+        const GESTURES = ['touchend', 'click', 'keydown', 'pointerup', 'mouseup', 'dragstart', 'dragend', 'drop'];
         let audioSet = false;
         const unlock = () => {
           if (!audioSet) { audioSet = true; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} }   // iPhone: speak even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
@@ -6461,8 +6462,9 @@ html body.girly-mode .sq-star {
                 if (voice) setVoice(u); else u.rate = 0.95;
                 synth.speak(u);
               } else if (usable()) {
+                const w = new SpeechSynthesisUtterance(' '); w.volume = 0; synth.speak(w);   // the unlock, inside the touch (silent)
+                if (IOS && !(synth.speaking || synth.pending)) return;                    // iPhone did not accept speech in THIS event (it was no real tap): wait for the next one
                 opened = true; cueAt.welcome = Date.now(); voiceUntil = Date.now() + 2800; welcomeEnd = Date.now() + 350 + 2300;
-                const w = new SpeechSynthesisUtterance(' '); w.volume = 0; synth.speak(w);   // the unlock, inside the touch
                 setTimeout(() => { try { if (usable()) sayWelcome(true); } catch (_) {} }, 350);
               } else return;                                                             // no voice yet / sound off: the next touch tries again
             }
