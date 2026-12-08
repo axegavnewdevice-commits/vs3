@@ -1535,6 +1535,16 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
 </style>
 </head>
 <body>
+<script>
+/* Android: wake the text-to-speech engine at the very first moment of the page (silent), so it is already awake when the welcome is said. Harmless if refused. */
+(() => { try {
+    if (!/Android/i.test(navigator.userAgent || '')) return;
+    const s = window.speechSynthesis; if (!s || typeof SpeechSynthesisUtterance === 'undefined') return;
+    try { if (localStorage.getItem('arabicScrabble.voice.v1') === 'off') return; } catch (_) {}
+    s.getVoices(); try { s.resume(); } catch (_) {}
+    const w = new SpeechSynthesisUtterance(' '); w.volume = 0; s.speak(w);
+} catch (_) {} })();
+</script>
 <div id="welcome-splash" role="img" aria-label="arabic scrabble by axegav">
     <div class="ws-frame" aria-hidden="true"></div><span class="ws-corner ws-c1" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#e9c873" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#e9c873" stroke="none"/></svg></span><span class="ws-corner ws-c2" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#e9c873" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#e9c873" stroke="none"/></svg></span><span class="ws-corner ws-c3" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#e9c873" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#e9c873" stroke="none"/></svg></span><span class="ws-corner ws-c4" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#e9c873" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#e9c873" stroke="none"/></svg></span>
     <i class="ws-sp" style="--x:12%;--y:22%;--d:0.2s"></i><i class="ws-sp" style="--x:84%;--y:18%;--d:0.9s"></i><i class="ws-sp" style="--x:22%;--y:74%;--d:1.4s"></i><i class="ws-sp" style="--x:78%;--y:70%;--d:0.5s"></i><i class="ws-sp" style="--x:50%;--y:12%;--d:1.7s"></i><i class="ws-sp" style="--x:8%;--y:52%;--d:1.1s"></i><i class="ws-sp" style="--x:92%;--y:48%;--d:0.3s"></i><i class="ws-sp" style="--x:36%;--y:88%;--d:0.8s"></i><i class="ws-sp" style="--x:66%;--y:86%;--d:1.9s"></i><i class="ws-sp" style="--x:58%;--y:30%;--d:2.1s"></i>
@@ -6503,19 +6513,20 @@ html body.girly-mode .sq-star {
         };
         if (ANDROID) { try { synth.resume(); } catch (_) {} }
         synth.speak(u);
+        if (ANDROID && !viaTap) { const nudge = setInterval(() => { if (started || id !== seq || Date.now() - BORN > 9000) { clearInterval(nudge); return; } try { synth.resume(); } catch (_) {} }, 200); }   // a sleeping engine is nudged every 0.2 s until it starts
         if (!viaTap) {
-          if (ANDROID) setTimeout(() => { if (!started && id === seq && autoPending && !opened) { seq++; autoPending = false; try { synth.cancel(); } catch (_) {} androidRetry(); } }, 1200);   // the engine has not started after 1.2 s: cancel it and try ONCE more (the cancelled one can never speak, so no double)
+          if (ANDROID) setTimeout(() => { if (!started && id === seq && autoPending && !opened) { seq++; autoPending = false; try { synth.cancel(); } catch (_) {} } }, 8000);   // a cold engine (tablet locked for hours) may need a few seconds: it is NOT cancelled and re-asked (that would restart its wake-up), it just waits; only after 8 s it is dropped
           else setTimeout(() => { if (!started && id === seq) { try { synth.cancel(); } catch (_) {} } }, 1500);   // browser refused: drop it, the first touch says it
         }
       };
       let autoTries = 0;
-      const androidRetry = () => { autoPending = false; if (opened || autoTries >= 2 || Date.now() - BORN > 4000) return; setTimeout(() => { try { autoWelcome(); } catch (_) {} }, 120); };
+      const androidRetry = () => { autoPending = false; if (opened || autoTries >= 2 || Date.now() - BORN > 6000) return; setTimeout(() => { try { autoWelcome(); } catch (_) {} }, 120); };
       const autoWelcome = () => {
         try {
           if (ANDROID) {
             // Android: the welcome is said the moment the welcome page is up (voices polled every 40 ms until the British voice is listed), at most 2 tries, nothing after the first 4 s, never on a touch.
             if (opened || autoPending || !wanted() || !synth) return;
-            if (autoTries >= 2 || Date.now() - BORN > 4000) return;
+            if (autoTries >= 2 || Date.now() - BORN > 6000) return;
             if (!voice) pickVoice();
             if (!usable()) return;
             autoTries++; autoPending = true; sayWelcome(false);
@@ -6527,7 +6538,7 @@ html body.girly-mode .sq-star {
       if (ANDROID) {
         const retry = () => { try { autoWelcome(); } catch (_) {} };
         retry();
-        const iv = setInterval(() => { if (opened || !wanted() || autoTries >= 2 || Date.now() - BORN > 4000) clearInterval(iv); else retry(); }, 40);
+        const iv = setInterval(() => { if (opened || !wanted() || autoTries >= 2 || Date.now() - BORN > 6000) clearInterval(iv); else retry(); }, 40);
         document.addEventListener('visibilitychange', retry); document.addEventListener('resume', retry);
         window.addEventListener('pageshow', retry); window.addEventListener('focus', retry);
       }
