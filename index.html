@@ -6493,6 +6493,7 @@ html body.girly-mode .sq-star {
         if (ANDROID) { try { synth.resume(); } catch (_) {} }
         synth.speak(u);
         if (!viaTap) {
+          if (ANDROID) setTimeout(() => { if (!started && id === seq && !opened && autoPending) { seq++; autoPending = false; try { synth.cancel(); } catch (_) {} startClip(); } }, 2500);   // the engine is asleep (tablet just unlocked): after 2.5 s the recorded welcome plays instead
           if (ANDROID) setTimeout(() => { if (!started && id === seq && autoPending) { autoPending = false; try { synth.cancel(); } catch (_) {} } }, 12000);   // a very slow engine: give it 12 s, then drop it and try again
           else setTimeout(() => { if (!started && id === seq) { try { synth.cancel(); } catch (_) {} } }, 1500);   // browser refused: drop it, the first touch says it
         }
