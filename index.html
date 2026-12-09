@@ -9072,8 +9072,14 @@ html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap
 /* the "choose a letter for the blank tile" tiles follow the look too (hover = the selected look) */
 html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button { background: #6b2a38 !important; background-image: none !important; color: #22d3c5 !important; -webkit-text-fill-color: #22d3c5 !important; }
 html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options .tile-letter { color: #22d3c5 !important; -webkit-text-fill-color: #22d3c5 !important; }
-html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:hover, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:focus-visible { background: #22d3c5 !important; color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
-html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:hover .tile-letter, html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:focus-visible .tile-letter { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
+/* The selected look on hover / keyboard focus. Hover is only for a real mouse: on iPhone/iPad a touch leaves "sticky hover" on whichever letter was under the finger when the box opened,
+   which painted that one letter in the selected look until the next touch. So :hover is limited to devices that really hover; keyboard focus keeps working everywhere. */
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:focus-visible { background: #22d3c5 !important; color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
+html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:focus-visible .tile-letter { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
+@media (hover: hover) and (pointer: fine) {
+  html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:hover { background: #22d3c5 !important; color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
+  html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:hover .tile-letter { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
+}
 /* the real button behind the menu circle: hidden like the other menu buttons, and not there at all outside the water theme (so the ring never lists it) */
 #water-color-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
 body:not(.pop-mode) #water-color-button { display: none !important; }
