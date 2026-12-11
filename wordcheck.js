@@ -99,7 +99,7 @@
     // -----------------------------------------------------------------------------------------------------------------------
     var ALLOWED = ' طئ سقاف ';
     // ALLOWED_EXACT: words the owner declared valid EXACTLY as written (no ال form is accepted through this list). Blocked words still win.
-    var ALLOWED_EXACT = ' مات لؤي مؤتة احك اخط فز فو وا جاءوا تنال هج واءل وائل وائلة مواءلة وئال موئل موئلة الموئل الموئلة الوائل موئلا ';
+    var ALLOWED_EXACT = ' مات لؤي مؤتة احك اخط فز فو وا جاءوا تنال هج واءل وائل وائلة مواءلة وئال موئل موئلة الموئل الموئلة الوائل موئلا ابلغ اعرف اعقد احدث اشمل ارفع اعلم انجح اشعر اخسر اقبل اجمع اخضع احكم افهم اقطع احرص اكمن اجدر ارسم اخلق انشط اقرب ارحل انصب اغلب انجم اربح احسب امثل انفع اجهل اكذب اعدل اعصم اعقل اخلف اقدر اسلم انجد ارشق اقعد ادهم افخر اجرف المع احمد ابسط اقرع اندر ابرع انفس اصبر ابخل اجنح انعم افتك اركب العن اعرج اسطع ابتر ابهر اقضم اصلب اصبغ اقصر اصدق انقع افطن اربع ابكر ارجل امرد افظع اشطر ادمع اعصر اشرس انجل انهر احرف اصرع ارقم اصغر اعضد احمس امكر ابخس اقرح اجرد امسخ اضلع انعل انحس اجرب ادجن ابضع اضرع ازمن اعند اكدر احرش اذرع اخضر اجحد انكد ابشع اعبس اشجر اعجم اسطح اقبح ارتج ابلد ابطح افرم افقع اخرم انهم اعفر اصرح انطع اشنع اقتم اعزب اصبع اشجع اكرش ';
     // HAMZA SPELLING GUARD (قاعدة كتابة الهمزة). The word list has no vowels, and the seat of the hamza (ء on the line, ؤ on waw, ئ on the nabra) depends on the vowels,
     // so the list's own spelling is trusted (checked: all 7,000+ hamza words of 3-5 letters in the list obey rules 1-3 below). On top of that:
     //  1) a hamza seat (ء ؤ ئ) never starts a word (the hamza of the first letter sits on alif, and this game has no أ tile; ال + word is judged on the word);

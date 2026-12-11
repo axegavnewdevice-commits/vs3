@@ -3612,7 +3612,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 if (!window.WordCheck) {
                     await new Promise((resolve, reject) => {
                         const sc = document.createElement('script');
-                        sc.src = 'wordcheck.js?v=q11'; sc.onload = resolve; sc.onerror = () => reject(new Error('wordcheck.js'));
+                        sc.src = 'wordcheck.js?v=q12'; sc.onload = resolve; sc.onerror = () => reject(new Error('wordcheck.js'));
                         document.head.appendChild(sc);
                     });
                 }
@@ -7470,7 +7470,7 @@ html body.academic-mode #game-controls button#sound-toggle-button { background: 
   const REL_SUF = ['ة', 'ات', 'ان', 'ين', 'ون', 'وا', 'ت', 'تين', 'ية', 'ا', 'ي'];
   const REL_PRE = ['ي', 'ت', 'ن', 'م'];
   // Attached pronouns (verb/noun + him/her/them/you/me/us). The list generates many such forms (فائهو، كتبتها، بيتكم ...); the computer never plays them.
-  const SURE = ' كرسي حديقة قصة صحيفة لغة جبال صحراء مات لؤي مؤتة احك اخط واءل موئل ';
+  const SURE = ' كرسي حديقة قصة صحيفة لغة جبال صحراء مات لؤي مؤتة احك اخط واءل موئل ابلغ اعرف اعقد احدث اشمل ارفع اعلم انجح اشعر اخسر اقبل اجمع اخضع احكم افهم اقطع احرص اكمن اجدر ارسم اخلق انشط اقرب ارحل انصب اغلب انجم اربح احسب امثل انفع اجهل اكذب اعدل اعصم اعقل اخلف اقدر اسلم انجد ارشق اقعد ادهم افخر اجرف احمد ابسط اقرع اندر ابرع انفس اصبر ابخل اجنح انعم افتك اركب اعرج اسطع ابتر ابهر اقضم اصلب اصبغ اقصر اصدق انقع افطن اربع ابكر ارجل امرد افظع اشطر ادمع اعصر اشرس انجل انهر احرف اصرع ارقم اصغر اعضد احمس امكر ابخس اقرح اجرد امسخ اضلع انعل انحس اجرب ادجن ابضع اضرع ازمن اعند اكدر احرش اذرع اخضر اجحد انكد ابشع اعبس اشجر اعجم اسطح اقبح ارتج ابلد ابطح افرم افقع اخرم انهم اعفر اصرح انطع اشنع اقتم اعزب اصبع اشجع اكرش ';
   const PRONOUN_END = /(هو|هم|هن|ها|هما|كم|كن|كما|ني|نا|تهم|تها|ته|تك|تنا|تني)$/;
   function trusted(wl, raw) {
     let w = raw;
