@@ -10,6 +10,8 @@
     { "src": "icon-maker.html", "use": "@vercel/static" },
     { "src": "multiplayer.js", "use": "@vercel/static" },
     { "src": "multiplayer.css", "use": "@vercel/static" },
+    { "src": "chat.js", "use": "@vercel/static" },
+    { "src": "chat.css", "use": "@vercel/static" },
     { "src": "wordcheck.js", "use": "@vercel/static" },
     { "src": "fire-border.js", "use": "@vercel/static" },
     { "src": "words.bin", "use": "@vercel/static" },

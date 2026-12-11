@@ -93,6 +93,7 @@
         await sb.realtime.setAuth(s.access_token);
         let closed = false;
         const ch = sb.channel('room:' + code, { config: { private: true, broadcast: { self: false }, presence: { key: String(seat) } } });
+        ['chat', 'typing', 'react', 'seen'].forEach((name) => ch.on('broadcast', { event: name }, (m) => { if (h.onChat) h.onChat(name, (m && m.payload) || {}); }));   // chat.js: live chat on the same private channel
         ch.on('broadcast', { event: 'ping' }, (m) => h.onPing((m && m.payload) || {}))
           .on('broadcast', { event: 'draft' }, (m) => h.onDraft((m && m.payload) || {}))
           .on('presence', { event: 'sync' }, () => h.onPresence(new Set(Object.keys(ch.presenceState()).map(Number))))
@@ -104,6 +105,7 @@
         let wch = null;   // public read-only channel for the watch link; created only when the host has watching on and a tile moves
         return {
           sendDraft: (payload) => { try { ch.send({ type: 'broadcast', event: 'draft', payload }); } catch (_) {} },
+          sendChat: async (event, payload) => { try { return (await ch.send({ type: 'broadcast', event, payload })) === 'ok'; } catch (_) { return false; } },
           sendWatchDraft: (payload) => {   // tile POSITIONS only (never letters)
             try {
               if (!wch) { wch = sb.channel('watch:' + code, { config: { private: false, broadcast: { self: false } } }); wch.subscribe(); }
@@ -137,6 +139,7 @@
         return {
           sendDraft: (payload) => { fetch('/dev/draft', { method: 'POST', body: JSON.stringify({ token: a.token, code, payload }) }).catch(() => {}); },
           sendWatchDraft: () => {},
+          sendChat: async () => false,   // the local dev simulator does not relay chat
           close: () => es.close(),
         };
       },
@@ -257,6 +260,7 @@
       if (!prev) MP.lastEventNo = ev.no;
       else if (ev.no > MP.lastEventNo) {
         MP.lastEventNo = ev.no;
+        try { if (window.MPChat) window.MPChat.onGame(ev, v); } catch (_) {}   // chat: played words and passes appear in the thread
         if (ev.type === 'move' && window.gameSound) window.gameSound('word', Array.isArray(v.lastWord) ? v.lastWord.length : (ev.cells && ev.cells[0] ? ev.cells[0].length : 4));   // the tiles settle into one word
         if (ev.type === 'move' && window.showScorePopup) window.showScorePopup(ev.seat, ev.score, true, (Array.isArray(v.lastWord) && v.lastWord.length ? [v.lastWord.map(([r, c]) => ({ r, c }))] : (Array.isArray(ev.cells) ? ev.cells.map((w) => w.map(([r, c]) => ({ r, c }))) : null)), 2);   // "+N" flies to the scorer (both players see it)
         if (ev.type === 'undo' && window.gameSound) window.gameSound('undo');
@@ -324,6 +328,16 @@
     try { if (placedTilesInTurn.length > 0 && !gameEnded) { resetMove(true); window.gameSound && window.gameSound('back'); } } catch (_) {}
   }
 
+  /* ---------------- chat (chat.js loads itself on the first room, solo games never download it) ---------------- */
+  function onChat(name, payload) { try { if (window.MPChat) window.MPChat.onEvent(name, payload); } catch (_) {} }
+  MP.chatSend = async (event, payload) => { if (!sub || !sub.sendChat || MP.connected !== true) return false; try { return await sub.sendChat(event, payload); } catch (_) { return false; } };
+  let chatLoading = null;
+  function loadChat() {
+    const go = () => { try { if (window.MPChat) window.MPChat.enter(MP); } catch (_) {} };
+    if (window.MPChat) { go(); return; }
+    if (!chatLoading) chatLoading = loadScript('chat.js?v=c1').catch(() => null);
+    chatLoading.then(go);
+  }
   MP.canAct = canAct;
   MP.toast = toast;   // also used by the local game to show why a word was refused
   MP.startClock = () => {};   // clocks tick from server timestamps (see clockTick)
@@ -438,7 +452,7 @@
     if (!MP.active || !MP.code || !MP.seat) return;
     if (sub) { sub.close(); sub = null; }
     try {
-      sub = await transport.subscribe(MP.code, MP.seat, { onPing, onDraft, onPresence, onStatus });
+      sub = await transport.subscribe(MP.code, MP.seat, { onPing, onDraft, onPresence, onStatus, onChat });
     } catch (e) { MP.connected = false; refresh(); setTimeout(() => { if (!MP.connected) connect(); }, 4000); }
   }
   function onStatus(ok) {
@@ -515,6 +529,7 @@
     apply(resp);
     connect();
     startBackgroundTimers();
+    loadChat();
     if (resp.status === 'playing' && !opts.keepOpen) setTimeout(closeModal, 700);
     refresh();
   }
@@ -671,6 +686,7 @@
   /** Re-renders everything derived from MP state: chip, dialog, names. */
   function refresh() {
     try { window.paintValidation && window.paintValidation(); } catch (_) {}
+    try { if (window.MPChat) window.MPChat.refresh(); } catch (_) {}
     try { syncWatchButton(); } catch (_) {}
     const chip = $('mp-chip'); if (!chip) return;
     // ---- what to say about connection ----
