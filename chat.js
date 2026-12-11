@@ -10,7 +10,7 @@
   'use strict';
   if (window.MPChat) return;
 
-  const VER = 'c1';
+  const VER = 'c2';
   const KEY = 'arabicScrabble.chat.v1:';
   const MUTE_KEY = 'arabicScrabble.chat.muted.v1';
   const MAX = 200, KEEP = 60;
@@ -188,13 +188,40 @@
     if (!silent) save();
   }
 
+
+  /* A played-word tile: an exact square whose letter is centred by its real ink (measured), not by the font's line box, so every glyph sits dead centre. */
+  const TILE = 22, TFONT = "700 15px Amiri, 'Traditional Arabic', serif";
+  let tctx = null;
+  function placeGlyph(text, ch) {
+    try {
+      tctx = tctx || document.createElement('canvas').getContext('2d');
+      tctx.font = TFONT; tctx.direction = 'ltr'; tctx.textAlign = 'left'; tctx.textBaseline = 'alphabetic';
+      const m = tctx.measureText(ch);
+      const w = m.actualBoundingBoxRight - m.actualBoundingBoxLeft, asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+      if (!isFinite(w) || !isFinite(asc) || !isFinite(desc) || (asc === 0 && desc === 0)) throw 0;
+      text.setAttribute('text-anchor', 'start'); text.removeAttribute('dominant-baseline');
+      text.setAttribute('x', String(TILE / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2));
+      text.setAttribute('y', String(TILE / 2 + (asc - desc) / 2));
+    } catch (_) { text.setAttribute('x', String(TILE / 2)); text.setAttribute('y', String(TILE / 2)); text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'central'); }
+  }
+  function miniTile(ch) {
+    const NS = 'http://www.w3.org/2000/svg', b = mk('b');
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + TILE + ' ' + TILE); svg.setAttribute('aria-hidden', 'true');
+    const t = document.createElementNS(NS, 'text'); t.textContent = ch; t.setAttribute('fill', 'currentColor');
+    t.setAttribute('style', "font:" + TFONT + ";direction:ltr;unicode-bidi:isolate");
+    svg.appendChild(t); b.appendChild(svg); b.setAttribute('aria-label', ch);
+    placeGlyph(t, ch);
+    try { if (document.fonts && document.fonts.load) document.fonts.load(TFONT, ch).then(() => placeGlyph(t, ch), () => {}); } catch (_) {}
+    return b;
+  }
+
   function render(m, animate) {
     let node, rec = {};
     if (m.k === 'note') { node = mk('div', 'mpc-note', m.text); C.last = null; }
     else if (m.k === 'ev') {
       node = mk('div', 'mpc-ev'); C.last = null;
       const best = (m.words || []).slice().sort((a, b) => b.length - a.length)[0] || '';
-      const mini = mk('span', 'mpc-mini'); Array.from(best).slice(0, 9).forEach((ch) => mini.appendChild(mk('b', null, ch)));
+      const mini = mk('span', 'mpc-mini'); Array.from(best).slice(0, 9).forEach((ch) => mini.appendChild(miniTile(ch)));
       const txt = mk('span'); txt.appendChild(document.createTextNode(nameOf(m.seat) + ' ' + T.played + ' '));
       txt.appendChild(mk('strong', null, '+' + m.pts));
       if ((m.words || []).length > 1) txt.appendChild(document.createTextNode(' · ' + m.words.length + ' words'));

@@ -335,7 +335,7 @@
   function loadChat() {
     const go = () => { try { if (window.MPChat) window.MPChat.enter(MP); } catch (_) {} };
     if (window.MPChat) { go(); return; }
-    if (!chatLoading) chatLoading = loadScript('chat.js?v=c1').catch(() => null);
+    if (!chatLoading) chatLoading = loadScript('chat.js?v=c2').catch(() => null);
     chatLoading.then(go);
   }
   MP.canAct = canAct;
