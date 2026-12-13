@@ -46,8 +46,8 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
     <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=League+Spartan:wght@800&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=League+Spartan:wght@800&display=swap"></noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=League+Spartan:wght@800&family=Fredoka:wght@600&display=swap" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=League+Spartan:wght@800&family=Fredoka:wght@600&display=swap"></noscript>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
 
@@ -2812,6 +2812,13 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             }
 
             attachBoardEventListeners();
+            if (window.__aSwallow) {   // Andalusian theme: the just-placed tile is swallowed by its cell, then pops back out
+                const sw = window.__aSwallow; window.__aSwallow = null;
+                if (document.body.classList.contains('andalus-mode')) {
+                    const tc = document.querySelector(`.square[data-r="${sw.r}"][data-c="${sw.c}"] > .tile > .tile-content`);
+                    if (tc) { tc.classList.add('a-swallow'); tc.addEventListener('animationend', () => tc.classList.remove('a-swallow'), { once: true }); }
+                }
+            }
             window.MP && MP.paintDraft && MP.paintDraft();   // online: the opponent's tentative tiles
         };
 
@@ -3274,6 +3281,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             rack[tileIndex] = null; // Clear slot in rack
 
             boardState[r][c] = tileToPlace;
+            window.__aSwallow = { r, c };   // Andalusian theme: this tile gets the swallow-and-pop animation on the next board draw
             placedTilesInTurn.push({ 
                 r, c, 
                 originalTile: tileToPlace, 
@@ -3846,7 +3854,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 btn.type = 'button';
                 btn.className = 'px-2 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded shadow-sm';
                 // Show only the letter for blank selection (no points)
-                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
+                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode') || document.body.classList.contains('andalus-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
                 btn.dataset.letter = t.letter;
                 btn.onclick = () => {
                     // Assign chosen letter to the blank tile instance (value remains 0)
@@ -3877,7 +3885,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             };
 
             modal.classList.remove('hidden');
-            if (window.recenterTileLettersNow && (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode'))) { const inner = modal.querySelector('.shadow-2xl'); const tr = inner.style.transition; inner.style.transition = 'none'; inner.style.transform = 'none'; inner.style.scale = 'none'; window.recenterTileLettersNow(modal); inner.style.transform = ''; inner.style.scale = ''; inner.style.transition = tr; }   // circle theme: centre the coin letters BEFORE the box is first drawn (measured un-scaled), so nothing moves afterwards
+            if (window.recenterTileLettersNow && (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode') || document.body.classList.contains('andalus-mode'))) { const inner = modal.querySelector('.shadow-2xl'); const tr = inner.style.transition; inner.style.transition = 'none'; inner.style.transform = 'none'; inner.style.scale = 'none'; window.recenterTileLettersNow(modal); inner.style.transform = ''; inner.style.scale = ''; inner.style.transition = tr; }   // circle theme: centre the coin letters BEFORE the box is first drawn (measured un-scaled), so nothing moves afterwards
             setTimeout(() => {
                 modal.classList.remove('opacity-0');
                 modal.querySelector('.shadow-2xl').classList.remove('scale-95');
@@ -4719,8 +4727,8 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         'mp-online-button': 'Online multiplayer',
         'support-button': 'Support the developer'
       };
-      const THEMES = ['academic', 'girly', 'light', 'horror', 'pop', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
-      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000' };
+      const THEMES = ['academic', 'girly', 'light', 'horror', 'pop', 'andalus', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
+      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000', andalus: '#ffc6da' };
       const setTheme = (name) => {
         if (!THEMES.includes(name)) name = 'academic';
         document.body.classList.toggle('girly-mode', name === 'girly');
@@ -4729,6 +4737,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         document.documentElement.classList.toggle('pop-root', name === 'pop');
         document.body.classList.toggle('academic-mode', name === 'academic');
         document.body.classList.toggle('circle-mode', name === 'circle');
+        document.body.classList.toggle('andalus-mode', name === 'andalus');
         const toggle = document.getElementById('theme-toggle');
         if (toggle) { toggle.setAttribute('aria-pressed', String(name !== 'academic')); toggle.dataset.theme = name; }
         const meta = document.querySelector('meta[name="theme-color"]');
@@ -4760,7 +4769,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       document.addEventListener('click', (event) => {
         const toggle = event.target instanceof Element ? event.target.closest('#theme-toggle') : null;
         if (!toggle) return;
-        const cur = document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
+        const cur = document.body.classList.contains('andalus-mode') ? 'andalus' : document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
         const next = cur === 'circle' ? backTheme() : CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];   // the circle theme is hidden: the button only ever leaves it, never offers it
         setTheme(next);
         try { localStorage.setItem(themeKey, next); } catch (_) {}
@@ -4771,7 +4780,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       const prevKey = 'arabic-scrabble-theme-prev';
       const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
       const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
-      const curTheme = () => { const c = document.body.classList; return c.contains('circle-mode') ? 'circle' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
+      const curTheme = () => { const c = document.body.classList; return c.contains('andalus-mode') ? 'andalus' : c.contains('circle-mode') ? 'circle' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
       const backTheme = () => { const p = lsGet(prevKey); return CYCLE.includes(p) ? p : 'academic'; };
       const sha256 = (() => {
         const K = [], H0 = [];
@@ -5449,6 +5458,7 @@ html body.girly-mode .sq-star {
         if (b.contains('horror-mode'))   return { c: '#ff6a4a', o: '#120807', g: 'rgba(200,30,30,.55)' };
         if (b.contains('academic-mode')) return { c: '#f7efd9', o: '#12264a', g: 'rgba(90,150,220,.5)' };
         if (b.contains('circle-mode'))   return { c: '#1cc0d3', o: '#021f24', g: 'rgba(28,192,211,.6)' };
+        if (b.contains('andalus-mode'))  return { c: '#fff0f6', o: '#7a1a4e', g: 'rgba(255,143,184,.6)' };
         if (b.contains('dark-mode'))     return { c: '#e8cf7e', o: '#0e100a', g: 'rgba(232,207,126,.4)' };
         return { c: '#f4dc8c', o: '#2b3118', g: 'rgba(244,220,140,.45)' };           // army light
       };
@@ -5806,7 +5816,7 @@ html body.girly-mode .sq-star {
     (() => {
       const $ = (id) => document.getElementById(id);
       const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
-                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
+                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['andalus-color-button', 'palette'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -5820,6 +5830,7 @@ html body.girly-mode .sq-star {
         moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
         palette: '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
         circle: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',
+        star8: '<rect x="5.5" y="5.5" width="13" height="13" rx="1"/><rect x="5.5" y="5.5" width="13" height="13" rx="1" transform="rotate(45 12 12)"/>',
         skull: '<path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>',
         cap: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
         sun: '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>',
@@ -5890,7 +5901,7 @@ html body.girly-mode .sq-star {
         if (o.k === 'pause') return /استئناف|متابعة/.test(t) ? 'play' : 'pause';
         if (o.k === 'vol') return o.real.classList.contains('sound-off') ? 'volx' : 'vol';
         if (o.k === 'shield') return (window.validationOn && !window.validationOn()) ? 'shieldx' : 'shield';
-        if (o.k === 'moon') { const c = document.body.classList; return c.contains('circle-mode') || c.contains('pop-mode') ? 'cap' : c.contains('academic-mode') ? 'heart' : c.contains('girly-mode') ? 'sun' : c.contains('horror-mode') ? 'drop' : 'skull'; }   // the theme circle shows the NEXT theme: academic > girly (heart), girly > olive (sun), olive > horror (skull), horror > academic (cap)
+        if (o.k === 'moon') { const c = document.body.classList; return c.contains('circle-mode') || c.contains('andalus-mode') ? 'cap' : c.contains('pop-mode') ? 'star8' : c.contains('academic-mode') ? 'heart' : c.contains('girly-mode') ? 'sun' : c.contains('horror-mode') ? 'drop' : 'skull'; }   // the theme circle shows the NEXT theme: academic > girly (heart), girly > olive (sun), olive > horror (skull), horror > academic (cap)
         if (o.k === 'lock') return document.body.classList.contains('layout-locked') ? 'lock' : 'unlock';
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
@@ -6994,7 +7005,7 @@ html body.girly-mode .sq-star {
         if (!text || !el.isConnected) return;
         const cs = getComputedStyle(el), fontPx = parseFloat(cs.fontSize);
         if (!fontPx) return;
-        const circle = document.body.classList.contains('circle-mode');
+        const circle = document.body.classList.contains('circle-mode') || document.body.classList.contains('andalus-mode');
         const ck = cs.fontStyle + cs.fontWeight + cs.fontFamily + '|' + cs.lineHeight + '|' + text + '|' + fontPx.toFixed(2) + (circle ? '|c' : '');
         let o = offCache.get(ck);
         if (!o) {
@@ -8424,6 +8435,7 @@ html body.academic-mode { --hint-rgb: 230, 201, 120; }
 html body.girly-mode { --hint-rgb: 255, 236, 150; }
 html body.horror-mode { --hint-rgb: 255, 98, 82; --hint-ink: #fff1ee; }
 html body.circle-mode { --hint-rgb: 255, 214, 110; }
+html body.andalus-mode { --hint-rgb: 255, 214, 110; }
 @keyframes hint-glow {
   0%, 100% { filter: drop-shadow(0 0 2px rgba(var(--hint-rgb), .9)) drop-shadow(0 0 5px rgba(var(--hint-rgb), .6)); }
   50% { filter: drop-shadow(0 0 4px rgba(var(--hint-rgb), 1)) drop-shadow(0 0 11px rgba(var(--hint-rgb), .85)); }
@@ -8770,7 +8782,7 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 </script>
-<script src="fire-border.js?v=m12"></script>
+<script src="fire-border.js?v=m13"></script>
 <style id="pop-theme">
 /* NOTE: the welcome splash (#welcome-splash) is excluded from the no-animation rule below; its text is opacity:0 until its animation runs. */
 /* ===== WATER THEME: pale pool-tile aqua for the page, board and rack, teal tiles with sand letters (the submit and pass-turn button colours), foam white grout, ocean-blue edges and coral accents. Class: body.pop-mode (and html.pop-root) =====
@@ -8884,7 +8896,7 @@ html body.pop-mode #game-controls#game-controls button#bag-count-button { backgr
 html body.pop-mode #fab-layer { --fab-bg: rgba(34,211,197,.96); --fab-bg2: #22d3c5; --fab-bd: #0a4f8f; --fab-ic: #6b2a38; }
 /* the theme button shows the NEXT theme: horror now leads to this one, so it shows a water drop; this theme leads back to academic (the cap) */
 html body.horror-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z'/%3E%3Cpath d='M9 15A3 3 0 0 0 11.5 17.7'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z'/%3E%3Cpath d='M9 15A3 3 0 0 0 11.5 17.7'/%3E%3C/svg%3E") !important; }
-html body.pop-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") !important; }
+html body.pop-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='13' height='13' rx='1'/%3E%3Crect x='5.5' y='5.5' width='13' height='13' rx='1' transform='rotate%2845 12 12%29'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='13' height='13' rx='1'/%3E%3Crect x='5.5' y='5.5' width='13' height='13' rx='1' transform='rotate%2845 12 12%29'/%3E%3C/svg%3E") !important; }
 
 /* ---------- dialogs: the rack-header teal (#22d3c5) with tile-letter maroon text ---------- */
 html body.pop-mode #cr-overlay { --cr-bg: rgba(34,211,197,.96); --cr-bg2: #22d3c5; --cr-bd: #14a095; --cr-ic: #6b2a38; }
@@ -9106,6 +9118,312 @@ body:not(.pop-mode) #water-color-button { display: none !important; }
   });
   function start() { document.body.appendChild(btn); paint(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})();
+</script>
+<style id="andalus-theme">
+/* ===== ANDALUSIAN THEME (for girls): the circle theme's structure, with hexagons instead of circles. Class: body.andalus-mode =====
+   Board: 15 x 15 straight columns and rows, exactly like the circle theme (a square board), one pointy-top hexagon per square, a thin gap between
+   neighbours so they never touch, and a word reads straight up-down or left-right. The rack is the circle theme's rack: same size, same gap, tiles do not touch.
+   Tiles, rack sockets and the blank-letter picker are the same hexagon. Hexagons are SVG backgrounds, solid colours only: no dots, no glow, no frame lines.
+   Same bones as the circle theme otherwise: no point numbers on tiles, no fire stamp, fixed-size blank box. Everything is scoped to body.andalus-mode.
+   Palette: page pink #ffc6da, empty cells #fff1f6, raspberry #8f1f4b for text and dialogs, honey #ffc233. The tile look (the circle theme's coin colours)
+   is a pair of variables on the body, changed by the round menu's colour circle (data-aco). No violet anywhere. */
+html body.andalus-mode {
+    --primary-color: #ff9fc0; --board-color: transparent; --tile-bg: #e286a4; --text-color: #ffffff; --accent-color: #ffc233;
+    --a-bsz: 99.5% 99.5%; --a-bszt: 103.2% 103.2%; --a-bsel: 100% 100%; --a-rsz: 103.2% 103.2%; --a-rsel: 100% 100%; --a-rsock: 99.5% 99.5%;   /* hexagon size inside its square: empty board cell / board tile (the tile art has a slightly thicker edge, so it is drawn a little larger) / rack tile / rack socket */
+    --a-ink: #efe6cf; --a-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3CradialGradient id='h' cx='.24' cy='.26' r='1.061'%3E%3Cstop offset='0' stop-color='%233a9e92' stop-opacity='.2'/%3E%3Cstop offset='.5' stop-color='%233a9e92' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='s' cx='.74' cy='.8' r='1.09'%3E%3Cstop offset='0' stop-color='%23000000' stop-opacity='.22'/%3E%3Cstop offset='.46' stop-color='%23000000' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g' r='.707'%3E%3Cstop offset='0' stop-color='%2312646f'/%3E%3Cstop offset='.62' stop-color='%230e5963'/%3E%3Cstop offset='1' stop-color='%230a444d'/%3E%3C/radialGradient%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='url(%23g)'/%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='url(%23h)'/%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='url(%23s)'/%3E%3C/svg%3E"); --a-hex-sel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23146c77'/%3E%3C/svg%3E");
+    background-color: #e8457f !important; background-image: none !important;
+    color: #8f1f4b !important; color-scheme: light;
+}
+html body.andalus-mode[data-aco="grey"] { --a-ink: #efe6cf; --a-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23545454'/%3E%3C/svg%3E"); --a-hex-sel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23545454'/%3E%3C/svg%3E"); }
+html body.andalus-mode[data-aco="black"] { --a-ink: #efe6cf; --a-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23000000'/%3E%3C/svg%3E"); --a-hex-sel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23000000'/%3E%3C/svg%3E"); }
+html body.andalus-mode[data-aco="pink"] { --a-ink: #efe6cf; --a-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23d81b60'/%3E%3C/svg%3E"); --a-hex-sel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23d81b60'/%3E%3C/svg%3E"); }
+html:has(> body.andalus-mode) { background: #e8457f; }
+html body.andalus-mode ::selection { background: rgba(255,92,147,.35); color: #5a1030; }
+
+/* ---------- the board: no frame, no lines; a honeycomb grid (31 half-columns, rows 0.866 of a cell, odd rows shifted half a cell) ---------- */
+html body.andalus-mode .board { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+/* #game-board keeps the game's own square 15 x 15 grid and sizes (nothing overridden), the same as the circle theme */
+html body.andalus-mode #game-board > .square {
+    background-color: transparent !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.01%2C1.75 69.99%2C1.75 98.25%2C30.01 98.25%2C69.99 69.99%2C98.25 30.01%2C98.25 1.75%2C69.99 1.75%2C30.01' fill='%23000000'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-position: center !important; background-size: var(--a-bsz) !important;
+    box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+}
+html body.andalus-mode #game-board > .square.sq-star:not(.has-tile) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.01%2C1.75 69.99%2C1.75 98.25%2C30.01 98.25%2C69.99 69.99%2C98.25 30.01%2C98.25 1.75%2C69.99 1.75%2C30.01' fill='%23000000'/%3E%3Cg transform='translate(50 50) scale(.39 .45) translate(-50 -50)' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M50 50 C30 50 9 42 9 29 C9 18 22 15 32 22 C42 29 49 40 50 50 Z' fill='%23ffc233'/%3E%3Cpath d='M50 50 C70 50 91 42 91 29 C91 18 78 15 68 22 C58 29 51 40 50 50 Z' fill='%23ffc233'/%3E%3Cellipse cx='50' cy='62' rx='18' ry='23' fill='%23ffc233' stroke='%23000000' stroke-width='3'/%3E%3Cpath d='M50 85 L45.5 94 L54.5 94 Z' fill='%23ffc233'/%3E%3Crect x='30' y='56' width='40' height='4.6' fill='%23000000'/%3E%3Crect x='30' y='67' width='40' height='4.6' fill='%23000000'/%3E%3Ccircle cx='50' cy='36' r='9.5' fill='%23ffc233' stroke='%23000000' stroke-width='3'/%3E%3Cpath d='M45 28 Q42 19 34 16 M55 28 Q58 19 66 16' fill='none' stroke='%23ffc233' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") !important; }
+html body.andalus-mode #game-board > .square .square-text { display: none !important; }
+html body.andalus-mode #game-board > .square.has-tile { background-image: none !important; }
+html body.andalus-mode #game-board > .square.has-tile > .tile { width: 100% !important; height: 100% !important; margin: 0 !important; flex: 0 0 100% !important; aspect-ratio: auto !important; }
+
+/* ---------- bonus labels: TW / DW / TL / DL in rounded Fredoka, warm colours for words, cool colours for letters ---------- */
+html body.andalus-mode #game-board > .square.sq-tw:not(.has-tile)::after,
+html body.andalus-mode #game-board > .square.sq-dw:not(.has-tile)::after,
+html body.andalus-mode #game-board > .square.sq-tl:not(.has-tile)::after,
+html body.andalus-mode #game-board > .square.sq-dl:not(.has-tile)::after {
+    position: absolute; left: 50%; top: 50%; display: block; margin: 0; padding: 0;
+    font-family: 'Fredoka', 'Baloo 2', 'Nunito', 'Arial Rounded MT Bold', 'League Spartan', 'Arial Black', sans-serif; font-weight: 600; font-style: normal;
+    font-size: calc(var(--abonus-fs, 24cqw) * .9); line-height: 1; letter-spacing: 0; white-space: nowrap; text-align: center;
+    pointer-events: none; z-index: 1;
+    transform: translate(-50%, -50%) translate(var(--bx, 0em), var(--by, 0em));
+}
+html body.andalus-mode #game-board > .square.sq-tw:not(.has-tile)::after { content: "TW"; color: #ffc233; --bx: var(--abx-tw, 0em); --by: var(--aby-all, 0em); }   /* amber */
+html body.andalus-mode #game-board > .square.sq-dw:not(.has-tile)::after { content: "DW"; color: #ffb8d6; --bx: var(--abx-dw, 0em); --by: var(--aby-all, 0em); }   /* pink */
+html body.andalus-mode #game-board > .square.sq-tl:not(.has-tile)::after { content: "TL"; color: #7ff0d8; --bx: var(--abx-tl, 0em); --by: var(--aby-all, 0em); }   /* mint */
+html body.andalus-mode #game-board > .square.sq-dl:not(.has-tile)::after { content: "DL"; color: #a6d6ff; --bx: var(--abx-dl, 0em); --by: var(--aby-all, 0em); }   /* sky */
+
+/* ---------- hexagon tiles: one flat solid colour, the letter, nothing else ---------- */
+html body.andalus-mode .tile > .tile-content,
+html body.andalus-mode #game-board > .square.has-tile > .tile > .tile-content,
+html body.andalus-mode .rack-slot > .tile > .tile-content {
+    background-color: transparent !important; background-image: var(--a-hex) !important;
+    background-repeat: no-repeat !important; background-size: var(--a-bszt) !important; background-position: center !important;
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: var(--a-ink) !important;
+}
+html body.andalus-mode .tile .tile-letter { color: var(--a-ink) !important; text-shadow: 0 .035em .008em rgba(0,0,0,.6), 0 -.012em 0 rgba(255,255,255,.12) !important; }
+html body.andalus-mode #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * 1) !important; }
+html body.andalus-mode .rack-slot .tile-letter { font-size: clamp(7px, calc(56cqw * var(--a-rk, .5)), 400px) !important; }
+html body.andalus-mode .tile .tile-score { display: none !important; }
+/* same lettering as the circle theme tiles */
+html body.andalus-mode .tile .tile-letter { font-family: 'Traditional Arabic', 'Amiri', serif !important; font-weight: 700 !important; }
+
+/* selected tile: a solid outline in the letter colour (no glow); it still rises a little in the rack */
+html body.andalus-mode .tile.tile-selected-border > .tile-content,
+html body.andalus-mode .tile.tile-selected-swap > .tile-content {
+    background-image: var(--a-hex-sel) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 4cqw 2.3cqw rgba(0,0,0,.6)) !important;
+}
+html body.andalus-mode #game-board .tile.tile-selected-border > .tile-content, html body.andalus-mode #game-board .tile.tile-selected-swap > .tile-content { transform: none !important; background-size: var(--a-bsel) !important; }
+html body.andalus-mode .rack-slot .tile.tile-selected-border > .tile-content, html body.andalus-mode .rack-slot .tile.tile-selected-swap > .tile-content { background-size: var(--a-rsel) !important; }
+
+/* the other rack tiles fade (instead of the dark dimming of the base game) while one is selected */
+html body.andalus-mode .rack:has(.tile-selected-border, .tile-selected-swap) .tile:not(.tile-selected-border):not(.tile-selected-swap) > .tile-content { filter: none !important; opacity: .55; }
+
+/* face-down tile (hidden rack, paused board): solid raspberry with a plain star outline */
+html body.andalus-mode .rack .tile.tile-hidden .tile-content, html body.andalus-mode.tiles-down #game-board > .square.has-tile > .tile > .tile-content {
+    background-color: transparent !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23c4607f'/%3E%3Cg transform='translate(50 50) scale(.39 .45) translate(-50 -50)' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M50 50 C30 50 9 42 9 29 C9 18 22 15 32 22 C42 29 49 40 50 50 Z' fill='%23fff0f5'/%3E%3Cpath d='M50 50 C70 50 91 42 91 29 C91 18 78 15 68 22 C58 29 51 40 50 50 Z' fill='%23fff0f5'/%3E%3Cellipse cx='50' cy='62' rx='18' ry='23' fill='%23fff0f5' stroke='%23c4607f' stroke-width='3'/%3E%3Cpath d='M50 85 L45.5 94 L54.5 94 Z' fill='%23fff0f5'/%3E%3Crect x='30' y='56' width='40' height='4.6' fill='%23c4607f'/%3E%3Crect x='30' y='67' width='40' height='4.6' fill='%23c4607f'/%3E%3Ccircle cx='50' cy='36' r='9.5' fill='%23fff0f5' stroke='%23c4607f' stroke-width='3'/%3E%3Cpath d='M45 28 Q42 19 34 16 M55 28 Q58 19 66 16' fill='none' stroke='%23fff0f5' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-position: center !important; background-size: var(--a-bszt) !important;
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+}
+
+/* ---------- the racks: the circle theme's rack (same width, padding, gap and square sockets, so the tiles are the regular size and never touch), just without the dark tray ---------- */
+html body.andalus-mode .rack { background: transparent !important; border: 2px solid transparent !important; box-shadow: none !important; border-radius: 1rem !important; }
+html body.andalus-mode .rack-slot {
+    background-color: transparent !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.01%2C1.75 69.99%2C1.75 98.25%2C30.01 98.25%2C69.99 69.99%2C98.25 30.01%2C98.25 1.75%2C69.99 1.75%2C30.01' fill='%231c1c1c'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-size: var(--a-rsock) !important; background-position: center !important; border-radius: 0 !important; box-shadow: none !important;
+}
+html body.andalus-mode .rack-slot > .tile > .tile-content, html body.andalus-mode .rack .tile.tile-hidden .tile-content { background-size: var(--a-rsz) !important; }
+/* rack tiles are drawn the same size as a tile on the board (--a-rk = board cell / rack slot, measured by script) */
+html body.andalus-mode .rack-slot { display: grid !important; place-items: center !important; }
+html body.andalus-mode .rack-slot > .tile { width: calc(var(--a-rk, .5) * 100%) !important; height: calc(var(--a-rk, .5) * 100%) !important; }
+html body.andalus-mode .rack-slot:has(> .tile) { background-image: none !important; }   /* the socket only shows when the slot is empty, so no edge of it peeks out behind a tile */
+html body.andalus-mode .rack .tile.tile-hidden .tile-content { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23e8457f'/%3E%3Cg transform='translate(50 50) scale(.39 .45) translate(-50 -50)' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M50 50 C30 50 9 42 9 29 C9 18 22 15 32 22 C42 29 49 40 50 50 Z' fill='%23fff0f5'/%3E%3Cpath d='M50 50 C70 50 91 42 91 29 C91 18 78 15 68 22 C58 29 51 40 50 50 Z' fill='%23fff0f5'/%3E%3Cellipse cx='50' cy='62' rx='18' ry='23' fill='%23fff0f5' stroke='%23e8457f' stroke-width='3'/%3E%3Cpath d='M50 85 L45.5 94 L54.5 94 Z' fill='%23fff0f5'/%3E%3Crect x='30' y='56' width='40' height='4.6' fill='%23e8457f'/%3E%3Crect x='30' y='67' width='40' height='4.6' fill='%23e8457f'/%3E%3Ccircle cx='50' cy='36' r='9.5' fill='%23fff0f5' stroke='%23e8457f' stroke-width='3'/%3E%3Cpath d='M45 28 Q42 19 34 16 M55 28 Q58 19 66 16' fill='none' stroke='%23fff0f5' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") !important; }
+
+/* ---------- player cards: soft pink, no outline ---------- */
+html body.andalus-mode .player-area { background: #000000 !important; border: 0 !important; border-radius: 1.1rem !important; box-shadow: 0 6px 14px rgba(190,50,100,.16) !important; }
+html body.andalus-mode .player-area .player-name-input, html body.andalus-mode .player-area .player-id,
+html body.andalus-mode .player-area .player-timer, html body.andalus-mode .player-area .text-yellow-400,
+html body.andalus-mode .player-area .player-score, html body.andalus-mode .player-area .player-score span { color: #fff0f5 !important; -webkit-text-fill-color: #fff0f5 !important; }
+html body.andalus-mode .player-area .shuffle-btn { color: #fff0f5 !important; background: rgba(255,255,255,.14) !important; border-color: rgba(255,240,245,.5) !important; box-shadow: none !important; }
+html body.andalus-mode .player-area .shuffle-btn:hover:not(:disabled) { background: rgba(255,92,147,.28) !important; }
+html body.andalus-mode .turn-dot { background: #ffc0d6 !important; }
+html body.andalus-mode .player-turn .turn-dot { background: #ff3d85 !important; box-shadow: none !important; }
+html body.andalus-mode .float-resize-handle::before { border-color: #ffffff !important; background-color: #ff5c93 !important; }
+
+/* ---------- toolbar ---------- */
+html body.andalus-mode #game-controls button#reset-move, html body.andalus-mode #game-controls button#swap-tiles, html body.andalus-mode #game-controls button#pass-turn,
+html body.andalus-mode #game-controls button#undo-last-move, html body.andalus-mode #game-controls button#pause-game, html body.andalus-mode #game-controls button#theme-toggle,
+html body.andalus-mode #game-controls button#bag-count-button {
+    background: #fff6f9 !important; color: #c2185b !important; border: 0 !important; box-shadow: 0 3px 8px rgba(190,50,100,.22) !important; }
+html body.andalus-mode #game-controls button#submit-move { background: linear-gradient(145deg, #3fd8b6, #14a58c) !important; color: #ffffff !important; border: 0 !important; box-shadow: 0 3px 8px rgba(190,50,100,.22) !important; }
+html body.andalus-mode #game-controls button#submit-move:disabled { background: #000000 !important; opacity: 1 !important; color: rgba(255,255,255,.45) !important; box-shadow: none !important; }   /* waiting for a move: full black */
+html body.andalus-mode #game-controls button#new-game { background: linear-gradient(145deg, #ff6b9d, #e0306f) !important; color: #ffffff !important; border: 0 !important; box-shadow: 0 3px 8px rgba(190,50,100,.22) !important; }
+html body.andalus-mode #game-controls button#surrender-game { background: linear-gradient(145deg, #c58a9d, #9a5d73) !important; color: #fff3f7 !important; border: 0 !important; box-shadow: 0 3px 8px rgba(190,50,100,.22) !important; }
+html body.andalus-mode #game-controls button#fullscreen-app-button { background: linear-gradient(145deg, #ffb98a, #ee7d35) !important; color: #ffffff !important; box-shadow: 0 3px 8px rgba(190,50,100,.22) !important; }
+html body.andalus-mode #game-controls button#install-app-button { background: linear-gradient(145deg, #ffd56a, #f0a91a) !important; color: #5a2c00 !important; box-shadow: 0 3px 8px rgba(190,50,100,.22) !important; }
+html body.andalus-mode #game-controls button#mp-online-button { background: linear-gradient(145deg, #6cc0ff, #2e86d6) !important; color: #ffffff !important; }
+html body.andalus-mode.mp-online #game-controls button#mp-online-button { background: linear-gradient(145deg, #6fe8b6, #1fa56e) !important; color: #03251a !important; }
+html body.andalus-mode #game-controls button#support-button { background: linear-gradient(145deg, #ff8a7a, #d1362d) !important; color: #fff !important; }
+html body.andalus-mode #game-controls button#vs-computer-button { background: linear-gradient(145deg, #a6d9ff, #5fa9e6) !important; color: #06305a !important; }
+html body.andalus-mode.cpu-mode #game-controls button#vs-computer-button { background: linear-gradient(145deg, #6fe8b6, #1fa56e) !important; color: #03251a !important; }
+html body.andalus-mode #game-controls button#sound-toggle-button { background: linear-gradient(145deg, #ffb3cc, #ff6b9d) !important; color: #5a0f2c !important; }
+/* the theme button shows the NEXT theme: pop (water) leads to this theme (the eight-pointed star), this theme leads back to academic (the cap) */
+html body.andalus-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") !important; }
+
+/* ---------- round menu and copyright card ---------- */
+html body.andalus-mode #game-controls button#menu-fab-button { background: #000000 !important; color: #fff0f5 !important; border-color: #fff0f5 !important; }
+html body.andalus-mode #fab-layer { --fab-bg: #000000; --fab-bg2: #000000; --fab-bd: #fff0f5; --fab-ic: #fff0f5; }
+html body.andalus-mode #cr-overlay { --cr-bg: rgba(255,92,147,.5); --cr-bg2: rgba(214,40,100,.94); --cr-bd: rgba(255,255,255,.85); --cr-ic: #ffffff; }
+
+/* ---------- dialogs: raspberry with cream text ---------- */
+html body.andalus-mode .modal-overlay { background-color: rgba(110,20,60,.55) !important; }
+html body.andalus-mode .modal-overlay > div { background: linear-gradient(145deg, #b02a5e, #86204a) !important; color: #fff0f5 !important; border: 0 !important; }
+html body.andalus-mode .modal-overlay .text-red-400 { color: #ffd0c8 !important; }
+html body.andalus-mode .modal-overlay .text-yellow-300, html body.andalus-mode .modal-overlay .text-yellow-400 { color: #ffe08a !important; }
+html body.andalus-mode .modal-overlay .text-gray-200, html body.andalus-mode .modal-overlay .text-gray-400 { color: #ffe3ee !important; }
+html body.andalus-mode .modal-overlay .bg-green-600 { background-color: #14a58c !important; } html body.andalus-mode .modal-overlay .bg-green-600:hover { background-color: #0f8a75 !important; }
+html body.andalus-mode .modal-overlay .bg-gray-500, html body.andalus-mode .modal-overlay .bg-gray-600, html body.andalus-mode .modal-overlay .bg-gray-700 { background-color: #c0577d !important; }
+html body.andalus-mode .modal-overlay .bg-red-600 { background-color: #e0306f !important; } html body.andalus-mode .modal-overlay .bg-red-600:hover { background-color: #c0235a !important; }
+html body.andalus-mode .modal-overlay .bg-yellow-600 { background-color: #e0a010 !important; }
+html body.andalus-mode .modal-overlay input, html body.andalus-mode .modal-overlay select, html body.andalus-mode .modal-overlay textarea { background: #fff6f9 !important; color: #7a1840 !important; border-color: #ffc233 !important; }
+html body.andalus-mode #result-new-btn { background: #14a58c !important; } html body.andalus-mode #result-new-btn:hover { background: #0f8a75 !important; }
+html body.andalus-mode #result-close-btn { background: #c0577d !important; } html body.andalus-mode #result-close-btn:hover { background: #a94669 !important; }
+html body.andalus-mode #install-help-card { background: #fff6f9 !important; color: #7a1840 !important; border-color: #ffc6da !important; }
+html body.andalus-mode #install-help-close { background: #e0306f !important; color: #ffffff !important; }
+/* online room window: cream paper */
+html body.andalus-mode #mp-chip { background: rgba(134,32,74,.96) !important; color: #fff0f5 !important; border-color: #ffc6da !important; }
+html body.andalus-mode #mp-modal, html body.andalus-mode #mp-undo-modal { background: rgba(110,20,60,.55) !important; }
+html body.andalus-mode #mp-card { background: #fff6f9 !important; color: #7a1840 !important; border-color: #ffc6da !important; }
+html body.andalus-mode #mp-card button.mp-btn { background: #e0306f !important; color: #ffffff !important; }
+html body.andalus-mode #mp-card button.mp-btn.mp-alt { background: #14a58c !important; }
+html body.andalus-mode #mp-card button.mp-btn.mp-danger { background: #c0392b !important; }
+html body.andalus-mode #mp-card .mp-error { color: #a3123f !important; }
+html body.andalus-mode #mp-card .mp-code-display { background: rgba(224,48,111,.1) !important; }
+html body.andalus-mode #mp-toast { background: rgba(134,32,74,.96) !important; color: #fff0f5 !important; border-color: #ffc6da !important; }
+
+/* ---------- last word mark: a solid honey rounded line around the newest word, no glow ---------- */
+html body.andalus-mode .last-word-outline { border-radius: .9rem !important; border: 3px solid #ffb300 !important; box-shadow: none !important; }
+
+/* ---------- the "choose a letter for the blank tile" box: hexagon letters, fixed size, every letter dead centre (same layout as the circle theme) ---------- */
+html body.andalus-mode #blank-select-modal { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); box-sizing: border-box; overflow: hidden !important; }
+html body.andalus-mode #blank-select-modal > div {
+    --bcols: 7; --brows: 5;
+    box-sizing: border-box !important; display: flex !important; flex-direction: column !important; overflow: hidden !important;
+    width: min(65%, max(286px, 46.8vmin)) !important; max-width: none !important; height: min(65%, max(390px, 63.7vmin)) !important; max-height: none !important;
+    padding: clamp(7px, 1.95vmin, max(13px, 1.43vmin)) !important; gap: clamp(3px, .9vmin, max(6.5px, .65vmin));
+}
+html body.andalus-mode #blank-select-modal > div > h2 { flex: 0 0 auto; margin: 0 !important; font-size: clamp(11px, 3vmin, max(14.3px, 1.7vmin)) !important; line-height: 1.2 !important; }
+html body.andalus-mode #blank-select-modal > div > p { flex: 0 0 auto; margin: 0 !important; font-size: clamp(11px, 3.1vmin, max(14px, 1.7vmin)) !important; line-height: 1.3 !important; }
+html body.andalus-mode #blank-options {
+    flex: 1 1 0 !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow: hidden !important;
+    container-type: size; display: grid !important; gap: 0 !important;
+    grid-template-columns: repeat(var(--bcols), 1fr) !important; grid-template-rows: repeat(var(--brows), 1fr) !important; place-items: center;
+}
+html body.andalus-mode #blank-select-modal > div > div:last-child { flex: 0 0 auto; margin: 0 !important; justify-content: center !important; }
+html body.andalus-mode #cancel-blank-btn { padding: clamp(4px, 1.17vmin, max(6.5px, .78vmin)) clamp(12px, 3.9vmin, max(21px, 2.34vmin)) !important; font-size: clamp(10px, 2.34vmin, max(10.4px, 1.3vmin)) !important; }
+@media (orientation: landscape) {
+    html body.andalus-mode #blank-select-modal > div { --bcols: 11; --brows: 3; width: min(65%, max(507px, 70.2vh)) !important; height: min(65%, max(299px, 41.6vh)) !important; }
+    html body.andalus-mode #blank-select-modal > div > p { display: none !important; }
+    html body.andalus-mode #blank-select-modal > div > h2 { font-size: clamp(10px, 2.86vh, max(14.3px, 1.69vh)) !important; }
+}
+@media (orientation: portrait) {
+    html body.andalus-mode #blank-options > button:nth-child(29) { grid-column-start: 2; }
+    html body.andalus-mode #blank-select-modal > div > p { display: none !important; }
+}
+html body.andalus-mode #blank-options > button {
+    position: relative; --bc: min(calc(100cqw / var(--bcols)), calc(100cqh / var(--brows)));
+    width: calc(var(--bc) * .9238) !important; height: calc(var(--bc) * .9238) !important; min-width: 0 !important; flex: none; justify-self: center; align-self: center; container-type: inline-size; padding: 0 !important;
+    background-color: transparent !important; background-image: var(--a-hex) !important;
+    background-size: 100% 100% !important; background-repeat: no-repeat !important; background-position: center !important;
+    color: var(--a-ink) !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+}
+html body.andalus-mode #blank-options > button:hover, html body.andalus-mode #blank-options > button:focus-visible { background-image: var(--a-hex-sel) !important; outline: none; }
+html body.andalus-mode #blank-options .tile-letter {
+    position: absolute !important; left: 50% !important; top: 50% !important; margin: 0 !important; padding: 0 !important; display: block !important;
+    width: auto !important; max-width: none !important; line-height: 1 !important; white-space: nowrap !important; pointer-events: none;
+    font-family: 'Traditional Arabic', 'Amiri', serif !important; font-weight: 700 !important; font-style: normal !important; font-size: 56cqw !important;
+    color: var(--a-ink) !important; text-shadow: 0 .035em .008em rgba(0,0,0,.6), 0 -.012em 0 rgba(255,255,255,.12) !important;
+    transform: translate(-50%, -50%) translate(calc(var(--lx, 0) * 1em), calc(var(--ly, 0) * 1em)) !important;
+}
+
+/* ---------- the blink when a word is submitted: a solid pale-yellow hexagon on each letter, no glow ---------- */
+html body.andalus-mode .wb { border-radius: 0 !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23fff7a8'/%3E%3C/svg%3E") center / var(--a-bsz) no-repeat !important; box-shadow: none !important; filter: none !important; }
+/* ---------- placing a tile: the tile is swallowed into the board (shrinks into its cell), a short pause, then it comes back out and settles ---------- */
+@keyframes aSwallow {
+    0%   { transform: scale(1); opacity: 1; filter: brightness(1); animation-timing-function: cubic-bezier(.5, 0, .85, .4); }
+    38%  { transform: scale(0); opacity: 0; filter: brightness(.35); animation-timing-function: linear; }
+    50%  { transform: scale(0); opacity: 0; filter: brightness(.35); animation-timing-function: cubic-bezier(.15, .85, .3, 1); }
+    80%  { transform: scale(1.2); opacity: 1; filter: brightness(1.15); animation-timing-function: ease-in-out; }
+    100% { transform: scale(1); opacity: 1; filter: brightness(1); }
+}
+html body.andalus-mode #game-board .tile > .tile-content.a-swallow { animation: aSwallow .75s both; }
+</style>
+<script id="andalus-bonus-labels">
+/* Andalusian theme bonus labels: sizes TW/DW/TL/DL by cap height and shifts each one so the visible ink is dead centre, whatever font actually loaded.
+   Re-runs when the web font arrives. Only sets CSS variables (--abonus-fs, --aby-all, --abx-*); nothing else on the page is touched. */
+(function () {
+  var STACK = "'Fredoka', 'Baloo 2', 'Nunito', 'Arial Rounded MT Bold', 'League Spartan', 'Arial Black', sans-serif";
+  var CAP_SHARE = 17.2;
+  function measure() {
+    try {
+      var cx = document.createElement('canvas').getContext('2d');
+      cx.font = '600 100px ' + STACK; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+      var h = cx.measureText('H'), cap = h.actualBoundingBoxAscent / 100;
+      if (!(cap > 0.2 && cap < 1.2)) return;
+      var root = document.documentElement.style;
+      root.setProperty('--abonus-fs', (CAP_SHARE / cap).toFixed(3) + 'cqw');
+      var A = h.fontBoundingBoxAscent / 100, D = h.fontBoundingBoxDescent / 100;
+      if (isFinite(A) && isFinite(D)) {
+        var baseline = (1 - (A + D)) / 2 + A;
+        var inkMidY = baseline - cap / 2;
+        root.setProperty('--aby-all', (0.5 - inkMidY).toFixed(4) + 'em');
+      }
+      ['TW', 'DW', 'TL', 'DL'].forEach(function (t) {
+        var m = cx.measureText(t), inkMidX = (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, dx = (m.width / 2 - inkMidX) / 100;
+        if (isFinite(dx)) root.setProperty('--abx-' + t.toLowerCase(), dx.toFixed(4) + 'em');
+      });
+    } catch (_) {}
+  }
+  measure();
+  try {
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('600 100px ' + STACK, 'TWDL').then(measure, function () {});
+      document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', measure);
+    }
+  } catch (_) {}
+})();
+</script>
+<style id="andalus-colors">
+/* ===== ANDALUSIAN TILE LOOKS: teal-bronze > grey > pure black > dark pink. Only the variables on the body change (see the theme block above). ===== */
+#andalus-color-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
+body:not(.andalus-mode) #andalus-color-button { display: none !important; }
+html body.andalus-mode .hint-ghost { border-radius: 14%; }
+html body.andalus-mode .hint-chip { background: linear-gradient(145deg, #ff6b9d, #e0306f); border-color: rgba(255,255,255,.9); }
+html body.andalus-mode { --hint-rgb: 255, 194, 51; }
+body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 0; }
+</style>
+<script id="andalus-colors-js">
+/* Tile colour choice: a hidden button that the round menu shows (as a palette circle) only while the Andalusian theme is on. Each press goes to the next colour:
+   teal-bronze > grey > pure black > dark pink > teal-bronze. Remembered on this device. */
+(function () {
+  var KEY = 'arabic-scrabble-andalus-color-v1';
+  var SET = [['teal', 'teal-bronze'], ['grey', 'grey'], ['black', 'pure black'], ['pink', 'dark pink']];
+  var idx = 0;
+  try { var v = localStorage.getItem(KEY); for (var i = 0; i < SET.length; i++) if (SET[i][0] === v) idx = i; } catch (_) {}
+  var btn = document.createElement('button');
+  btn.id = 'andalus-color-button'; btn.type = 'button'; btn.tabIndex = -1;
+  function paint() {
+    var key = SET[idx][0], txt = 'tile colour: ' + SET[idx][1];
+    if (key === 'teal') document.body.removeAttribute('data-aco'); else document.body.setAttribute('data-aco', key);
+    btn.setAttribute('aria-label', txt); btn.title = txt;
+  }
+  btn.addEventListener('click', function () {
+    idx = (idx + 1) % SET.length;
+    try { localStorage.setItem(KEY, SET[idx][0]); } catch (_) {}
+    paint();
+  });
+  function start() { document.body.appendChild(btn); paint(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})();
+</script>
+<script>
+/* Andalusian theme: measure board cell / rack slot so rack tiles are drawn at board-tile size */
+(function () {
+  function upd() {
+    try {
+      var sq = document.querySelector('#game-board > .square'), sl = null;
+      document.querySelectorAll('.rack-slot').forEach(function (x) { if (!sl && x.getBoundingClientRect().width > 0) sl = x; });
+      if (!sq || !sl) return;
+      var r = sq.getBoundingClientRect().width / sl.getBoundingClientRect().width;
+      if (r > 0.2 && r < 1) document.body.style.setProperty('--a-rk', r.toFixed(4));
+    } catch (e) {}
+  }
+  window.addEventListener('resize', upd); window.addEventListener('orientationchange', upd); window.addEventListener('load', upd);
+  setTimeout(upd, 300);
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(upd), t = setInterval(function () {
+      var g = document.getElementById('game-board'), p = document.getElementById('player-racks-container');
+      if (g && p) { ro.observe(g); ro.observe(p); clearInterval(t); upd(); }
+    }, 300);
+  }
+  document.addEventListener('click', function () { setTimeout(upd, 50); });
 })();
 </script>
 </body>

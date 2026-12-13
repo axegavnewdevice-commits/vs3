@@ -208,7 +208,7 @@ html body #mp-watch #game-board {
 #mp-watch #game-board .mw-ring { position: absolute; inset: 0; border: 2px solid #4ade80; border-radius: 3px; pointer-events: none; z-index: 6; box-shadow: 0 0 6px rgba(74, 222, 128, .8); }
 #mp-watch .mw-last { margin: 10px 0 0; padding: 8px 10px 2px; border-radius: 10px 10px 0 0; background: var(--mw-back); font-size: .95rem; font-weight: 600; text-align: center; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 #mp-watch .mw-info { margin: 0 0 8px; padding: 0 10px 8px; border-radius: 0 0 10px 10px; background: var(--mw-back); font-size: .8rem; text-align: center; color: var(--mw-soft); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-body.circle-mode #mp-watch #game-board .mw-ring { border-radius: 50%; }
+body.circle-mode #mp-watch #game-board .mw-ring, body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 50%; }
 #mp-watch .mw-note { margin: 6px 0 0; padding: 6px; border-radius: 8px; background: var(--mw-card); font-size: .8rem; text-align: center; color: var(--mw-soft); }
 #mp-watch .mw-foot { display: flex; gap: 8px; margin-top: 12px; }
 #mp-watch .mw-foot button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--mw-line); background: var(--mw-card); color: inherit; font: 700 .9rem system-ui, sans-serif; cursor: pointer; }

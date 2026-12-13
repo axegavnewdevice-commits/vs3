@@ -10,7 +10,7 @@
   'use strict';
   if (window.MPChat) return;
 
-  const VER = 'c2';
+  const VER = 'c3';
   const KEY = 'arabicScrabble.chat.v1:';
   const MUTE_KEY = 'arabicScrabble.chat.muted.v1';
   const MAX = 200, KEEP = 60;

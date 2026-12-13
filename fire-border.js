@@ -1,6 +1,6 @@
 /* "ممتاز" stamp: when a human move scores 25 or more, a stamp slams down on the middle of the board, once, in the style of the current theme
    (water = tile-shaped plate that drops in, academic = red teacher's ink stamp on parchment, girly = pink sticker with hearts, olive army = stencil plate with stars, horror = dripping blood).
-   One level only: the same stamp for 25, 40, 60 and more. The circle theme has no stamp.
+   One level only: the same stamp for 25, 40, 60 and more. The circle and Andalusian themes have no stamp.
    Self-contained overlay (fixed, no pointer events, sits under the "+N" score popup). It only wraps window.showScorePopup, which the game already
    calls for every scored move (offline, vs computer and online). Any failure is swallowed: the game is never affected. */
 (function () {
@@ -126,7 +126,7 @@
       try {
         var p = Math.round(Number(points));
         // only human moves: the computer opponent drives the game with CPU.acting set; the circle theme has no stamp
-        if (p >= THRESHOLD && !document.hidden && !(window.CPU && window.CPU.acting) && !document.body.classList.contains('circle-mode')) play();
+        if (p >= THRESHOLD && !document.hidden && !(window.CPU && window.CPU.acting) && !document.body.classList.contains('circle-mode') && !document.body.classList.contains('andalus-mode')) play();
       } catch (_) {}
       return orig.apply(this, arguments);
     };
