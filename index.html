@@ -9384,7 +9384,7 @@ body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 0; }
 (function () {
   var KEY = 'arabic-scrabble-andalus-color-v1';
   var SET = [['teal', 'teal-bronze'], ['grey', 'grey'], ['black', 'pure black'], ['pink', 'dark pink'], ['white', 'broken white']];
-  var idx = 0;
+  var idx = 4;   // default: broken white tile, black letter
   try { var v = localStorage.getItem(KEY); for (var i = 0; i < SET.length; i++) if (SET[i][0] === v) idx = i; } catch (_) {}
   var btn = document.createElement('button');
   btn.id = 'andalus-color-button'; btn.type = 'button'; btn.tabIndex = -1;
