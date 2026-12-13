@@ -9180,7 +9180,7 @@ html body.andalus-mode .rack-slot > .tile > .tile-content {
 }
 html body.andalus-mode .tile .tile-letter { color: var(--a-ink) !important; text-shadow: 0 .035em .008em rgba(0,0,0,.6), 0 -.012em 0 rgba(255,255,255,.12) !important; }
 html body.andalus-mode #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * 1) !important; }
-html body.andalus-mode .rack-slot .tile-letter { font-size: clamp(7px, calc(56cqw * var(--a-rk, .5)), 400px) !important; }
+html body.andalus-mode .rack-slot .tile-letter { font-size: clamp(7px, 56cqw, 400px) !important; }
 html body.andalus-mode .tile .tile-score { display: none !important; }
 /* same lettering as the circle theme tiles */
 html body.andalus-mode .tile .tile-letter { font-family: 'Traditional Arabic', 'Amiri', serif !important; font-weight: 700 !important; }
@@ -9210,9 +9210,6 @@ html body.andalus-mode .rack-slot {
     background-repeat: no-repeat !important; background-size: var(--a-rsock) !important; background-position: center !important; border-radius: 0 !important; box-shadow: none !important;
 }
 html body.andalus-mode .rack-slot > .tile > .tile-content, html body.andalus-mode .rack .tile.tile-hidden .tile-content { background-size: var(--a-rsz) !important; }
-/* rack tiles are drawn the same size as a tile on the board (--a-rk = board cell / rack slot, measured by script) */
-html body.andalus-mode .rack-slot { display: grid !important; place-items: center !important; }
-html body.andalus-mode .rack-slot > .tile { width: calc(var(--a-rk, .5) * 100%) !important; height: calc(var(--a-rk, .5) * 100%) !important; }
 html body.andalus-mode .rack-slot:has(> .tile) { background-image: none !important; }   /* the socket only shows when the slot is empty, so no edge of it peeks out behind a tile */
 html body.andalus-mode .rack .tile.tile-hidden .tile-content { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23e8457f'/%3E%3Cg transform='translate(50 50) scale(.39 .45) translate(-50 -50)' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M50 50 C30 50 9 42 9 29 C9 18 22 15 32 22 C42 29 49 40 50 50 Z' fill='%23fff0f5'/%3E%3Cpath d='M50 50 C70 50 91 42 91 29 C91 18 78 15 68 22 C58 29 51 40 50 50 Z' fill='%23fff0f5'/%3E%3Cellipse cx='50' cy='62' rx='18' ry='23' fill='%23fff0f5' stroke='%23e8457f' stroke-width='3'/%3E%3Cpath d='M50 85 L45.5 94 L54.5 94 Z' fill='%23fff0f5'/%3E%3Crect x='30' y='56' width='40' height='4.6' fill='%23e8457f'/%3E%3Crect x='30' y='67' width='40' height='4.6' fill='%23e8457f'/%3E%3Ccircle cx='50' cy='36' r='9.5' fill='%23fff0f5' stroke='%23e8457f' stroke-width='3'/%3E%3Cpath d='M45 28 Q42 19 34 16 M55 28 Q58 19 66 16' fill='none' stroke='%23fff0f5' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") !important; }
 
@@ -9401,29 +9398,6 @@ body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 0; }
   });
   function start() { document.body.appendChild(btn); paint(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
-})();
-</script>
-<script>
-/* Andalusian theme: measure board cell / rack slot so rack tiles are drawn at board-tile size */
-(function () {
-  function upd() {
-    try {
-      var sq = document.querySelector('#game-board > .square'), sl = null;
-      document.querySelectorAll('.rack-slot').forEach(function (x) { if (!sl && x.getBoundingClientRect().width > 0) sl = x; });
-      if (!sq || !sl) return;
-      var r = sq.getBoundingClientRect().width / sl.getBoundingClientRect().width;
-      if (r > 0.2 && r < 1) document.body.style.setProperty('--a-rk', r.toFixed(4));
-    } catch (e) {}
-  }
-  window.addEventListener('resize', upd); window.addEventListener('orientationchange', upd); window.addEventListener('load', upd);
-  setTimeout(upd, 300);
-  if (window.ResizeObserver) {
-    var ro = new ResizeObserver(upd), t = setInterval(function () {
-      var g = document.getElementById('game-board'), p = document.getElementById('player-racks-container');
-      if (g && p) { ro.observe(g); ro.observe(p); clearInterval(t); upd(); }
-    }, 300);
-  }
-  document.addEventListener('click', function () { setTimeout(upd, 50); });
 })();
 </script>
 </body>
