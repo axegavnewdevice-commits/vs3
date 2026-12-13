@@ -8400,10 +8400,10 @@ body:not(.circle-mode) #coin-color-button { display: none !important; }
 </style>
 <script id="coin-colors-js">
 /* Coin colour choice: a hidden button that the round menu shows (as a palette circle) only while the circle theme is on. Each press goes to the next colour:
-   teal-bronze > grey > pure black > dark pink > teal-bronze. Remembered on this device. */
+   teal-bronze > grey > pure black > dark pink > broken white > teal-bronze. Remembered on this device. */
 (function () {
   var KEY = 'arabic-scrabble-coin-color-v1';
-  var SET = [['teal', 'teal-bronze'], ['grey', 'grey'], ['black', 'pure black'], ['pink', 'dark pink']];
+  var SET = [['teal', 'teal-bronze'], ['grey', 'grey'], ['black', 'pure black'], ['pink', 'dark pink'], ['white', 'broken white']];
   var idx = 0;
   try { var v = localStorage.getItem(KEY); for (var i = 0; i < SET.length; i++) if (SET[i][0] === v) idx = i; } catch (_) {}
   var btn = document.createElement('button');
@@ -9138,6 +9138,8 @@ html body.andalus-mode {
 html body.andalus-mode[data-aco="grey"] { --a-ink: #efe6cf; --a-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23545454'/%3E%3C/svg%3E"); --a-hex-sel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23545454'/%3E%3C/svg%3E"); }
 html body.andalus-mode[data-aco="black"] { --a-ink: #efe6cf; --a-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23000000'/%3E%3C/svg%3E"); --a-hex-sel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23000000'/%3E%3C/svg%3E"); }
 html body.andalus-mode[data-aco="pink"] { --a-ink: #efe6cf; --a-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23d81b60'/%3E%3C/svg%3E"); --a-hex-sel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23d81b60'/%3E%3C/svg%3E"); }
+html body.andalus-mode[data-aco="white"] { --a-ink: #000000; --a-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.74%2C3.50 69.26%2C3.50 96.50%2C30.74 96.50%2C69.26 69.26%2C96.50 30.74%2C96.50 3.50%2C69.26 3.50%2C30.74' fill='%23f1ece0'/%3E%3C/svg%3E"); --a-hex-sel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30.12%2C2.00 69.88%2C2.00 98.00%2C30.12 98.00%2C69.88 69.88%2C98.00 30.12%2C98.00 2.00%2C69.88 2.00%2C30.12' fill='%23f1ece0'/%3E%3C/svg%3E"); }
+html body.andalus-mode[data-aco="white"] .tile .tile-letter { text-shadow: none !important; }
 html:has(> body.andalus-mode) { background: #e8457f; }
 html body.andalus-mode ::selection { background: rgba(255,92,147,.35); color: #5a1030; }
 
@@ -9378,10 +9380,10 @@ body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 0; }
 </style>
 <script id="andalus-colors-js">
 /* Tile colour choice: a hidden button that the round menu shows (as a palette circle) only while the Andalusian theme is on. Each press goes to the next colour:
-   teal-bronze > grey > pure black > dark pink > teal-bronze. Remembered on this device. */
+   teal-bronze > grey > pure black > dark pink > broken white > teal-bronze. Remembered on this device. */
 (function () {
   var KEY = 'arabic-scrabble-andalus-color-v1';
-  var SET = [['teal', 'teal-bronze'], ['grey', 'grey'], ['black', 'pure black'], ['pink', 'dark pink']];
+  var SET = [['teal', 'teal-bronze'], ['grey', 'grey'], ['black', 'pure black'], ['pink', 'dark pink'], ['white', 'broken white']];
   var idx = 0;
   try { var v = localStorage.getItem(KEY); for (var i = 0; i < SET.length; i++) if (SET[i][0] === v) idx = i; } catch (_) {}
   var btn = document.createElement('button');
