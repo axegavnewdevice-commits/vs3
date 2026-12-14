@@ -5816,7 +5816,7 @@ html body.girly-mode .sq-star {
     (() => {
       const $ = (id) => document.getElementById(id);
       const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
-                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['andalus-color-button', 'palette'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
+                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -5850,7 +5850,8 @@ html body.girly-mode .sq-star {
         feather: '<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/>',
         bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
         eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-        gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>'
+        gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+        font: '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>'
       };
       const svg = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ICON[k] + '</svg>';
       const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5906,7 +5907,7 @@ html body.girly-mode .sq-star {
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
       };
-      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch);
+      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-ruqah'));
 
       function render() {
         const W = window.innerWidth, H = window.innerHeight, m = D / 2 + 4;
@@ -9397,6 +9398,44 @@ body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 0; }
   btn.addEventListener('click', function () {
     idx = (idx + 1) % SET.length;
     try { localStorage.setItem(KEY, SET[idx][0]); } catch (_) {}
+    paint();
+  });
+  function start() { document.body.appendChild(btn); paint(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})();
+</script>
+<style id="andalus-font">
+/* ===== ANDALUSIAN TILE FONT: Naskh (default, unchanged) or Ruq'ah (Aref Ruqaa, SIL OFL, letters-only subset ruqaa-tiles.woff2). Only the Andalusian theme reads it. ===== */
+@font-face { font-family: 'RuqahTile'; src: url('ruqaa-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+#andalus-font-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
+body:not(.andalus-mode) #andalus-font-button { display: none !important; }
+html body.andalus-mode.andalus-ruqah { --a-rq: 1.15; }   /* Ruq'ah letters are smaller than Naskh at the same size (median ink 0.88x), so they are drawn a little larger */
+html body.andalus-mode.andalus-ruqah .tile .tile-letter,
+html body.andalus-mode.andalus-ruqah #blank-options .tile-letter,
+html body.andalus-mode.andalus-ruqah .hint-ghost > .hint-ghost-l { font-family: 'RuqahTile', 'Amiri', 'Traditional Arabic', serif !important; font-weight: 700 !important; }
+html body.andalus-mode.andalus-ruqah #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * var(--a-rq)) !important; }
+html body.andalus-mode.andalus-ruqah .rack-slot .tile-letter { font-size: clamp(7px, calc(56cqw * var(--a-rq)), 400px) !important; }
+html body.andalus-mode.andalus-ruqah #blank-options .tile-letter { font-size: calc(56cqw * var(--a-rq)) !important; }
+html body.andalus-mode.andalus-ruqah .hint-ghost { font-size: calc(var(--board-tile-letter-size, clamp(5px, 56cqw, 400px)) * var(--a-rq)); }
+</style>
+<script id="andalus-font-js">
+/* Tile font choice: a hidden button that the round menu shows (as an "A" circle) only while the Andalusian theme is on. Each press switches Naskh <-> Ruq'ah. Remembered on this device. */
+(function () {
+  var KEY = 'arabic-scrabble-andalus-font-v1', on = false;
+  try { on = localStorage.getItem(KEY) === 'ruqah'; } catch (_) {}
+  var btn = document.createElement('button');
+  btn.id = 'andalus-font-button'; btn.type = 'button'; btn.tabIndex = -1;
+  function recenter() { try { if (window.recenterTileLetters) window.recenterTileLetters(); } catch (_) {} }
+  function paint() {
+    document.body.classList.toggle('andalus-ruqah', on);
+    var txt = 'tile font: ' + (on ? "Ruq'ah" : 'Naskh');
+    btn.setAttribute('aria-label', txt); btn.title = txt;
+    if (on && document.fonts && document.fonts.load) document.fonts.load("700 56px RuqahTile", '\u0627\u0628\u062A\u0626\u0640').then(recenter, recenter);
+    recenter();
+  }
+  btn.addEventListener('click', function () {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? 'ruqah' : 'naskh'); } catch (_) {}
     paint();
   });
   function start() { document.body.appendChild(btn); paint(); }

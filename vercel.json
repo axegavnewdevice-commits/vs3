@@ -15,6 +15,7 @@
     { "src": "wordcheck.js", "use": "@vercel/static" },
     { "src": "fire-border.js", "use": "@vercel/static" },
     { "src": "words.bin", "use": "@vercel/static" },
+    { "src": "ruqaa-tiles.woff2", "use": "@vercel/static" },
     { "src": "sw.js", "use": "@vercel/static" },
     { "src": "manifest.webmanifest", "use": "@vercel/static" },
     { "src": "favicon.ico", "use": "@vercel/static" },
