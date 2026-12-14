@@ -9405,7 +9405,7 @@ body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 0; }
 })();
 </script>
 <style id="andalus-font">
-/* ===== ANDALUSIAN TILE FONT: Naskh (default, unchanged) or Ruq'ah (Aref Ruqaa, SIL OFL, letters-only subset ruqaa-tiles.woff2). Only the Andalusian theme reads it. ===== */
+/* ===== ANDALUSIAN TILE FONT: Ruq'ah (default) or Naskh (Aref Ruqaa, SIL OFL, letters-only subset ruqaa-tiles.woff2). Only the Andalusian theme reads it. ===== */
 @font-face { font-family: 'RuqahTile'; src: url('ruqaa-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 #andalus-font-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
 body:not(.andalus-mode) #andalus-font-button { display: none !important; }
@@ -9421,8 +9421,8 @@ html body.andalus-mode.andalus-ruqah .hint-ghost { font-size: calc(var(--board-t
 <script id="andalus-font-js">
 /* Tile font choice: a hidden button that the round menu shows (as an "A" circle) only while the Andalusian theme is on. Each press switches Naskh <-> Ruq'ah. Remembered on this device. */
 (function () {
-  var KEY = 'arabic-scrabble-andalus-font-v1', on = false;
-  try { on = localStorage.getItem(KEY) === 'ruqah'; } catch (_) {}
+  var KEY = 'arabic-scrabble-andalus-font-v1', on = true;   // Ruq'ah is the default; only a saved 'naskh' choice turns it off
+  try { on = localStorage.getItem(KEY) !== 'naskh'; } catch (_) {}
   var btn = document.createElement('button');
   btn.id = 'andalus-font-button'; btn.type = 'button'; btn.tabIndex = -1;
   function recenter() { try { if (window.recenterTileLetters) window.recenterTileLetters(); } catch (_) {} }
