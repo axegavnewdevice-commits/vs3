@@ -9719,8 +9719,37 @@ html body.pirate-mode .sq-dl { background-color: #2b9d98 !important; }
 html body.pirate-mode .sq-tw { background-color: #9a1d1d !important; }
 html body.pirate-mode .sq-dw { background-color: #c4651f !important; }
 html body.pirate-mode .sq-star { background-color: #e6d3a2 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M25 25L75 75M75 25L25 75' stroke='%237e1414' stroke-width='15'/%3E%3Cpath d='M25 25L75 75M75 25L25 75' stroke='%23c22a2a' stroke-width='9'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 74% !important; }
-/* tiles: dark mahogany chips with gold letters, no glassy sheen */
-html body.pirate-mode .tile .tile-content { background-image: radial-gradient(var(--t3-sheen), rgba(255,220,150,.20) 0%, rgba(255,220,150,0) 62%), linear-gradient(180deg, rgba(255,230,170,.10) 0%, rgba(255,230,170,0) 46%, rgba(0,0,0,.30) 100%), repeating-linear-gradient(96deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.08) 5px 6px); }
+/* tiles: FLAT dark mahogany chips (no sheen, no bevel, no thickness, no shadow, no glare). Only the gold letter is raised; point values are hidden. Face-down tiles keep their own back (rule further down). */
+html body.pirate-mode .tile:not(.tile-hidden) > .tile-content,
+html body.pirate-mode:not(.tiles-down) #game-board > .square.has-tile > .tile > .tile-content,
+html body.pirate-mode .rack-slot > .tile:not(.tile-hidden) > .tile-content {
+    background-color: #4b2c17 !important; background-image: none !important; border: 0 !important; border-radius: 8.7cqw !important; box-shadow: none !important; filter: none !important;
+}
+/* a lifted (selected) tile keeps a soft gold rim and a dark shadow on the rack, no bright highlight */
+html body.pirate-mode .tile.tile-selected-border:not(.tile-hidden) > .tile-content, html body.pirate-mode .tile.tile-selected-swap:not(.tile-hidden) > .tile-content {
+    box-shadow: 0 0 0 .6cqw rgba(214,166,70,.85), 0 9cqw 5cqw -3cqw rgba(0,0,0,.6) !important;
+}
+/* the letter alone is raised: a soft dark extrusion under it and a faint warm edge on top; a calmer gold than before so it does not glare */
+html body.pirate-mode .tile:not(.tile-hidden) .tile-letter, html body.pirate-mode #blank-options .tile-letter {
+    color: #e2bf6a !important;
+    text-shadow: 0 .022em 0 #170b04, 0 .044em 0 #170b04, 0 .07em .05em rgba(0,0,0,.55), 0 -.012em 0 rgba(255,228,160,.22) !important;
+}
+/* no point values on the tiles (scoring is unchanged) */
+html body.pirate-mode .tile .tile-score { display: none !important; }
+/* bonus squares: plain text TW / TL / DW / DL in the player-name font (Pirata One). Sized and centred by the "pirate-bonus-labels" script below. */
+html body.pirate-mode #game-board > .square .square-text { display: none !important; }
+html body.pirate-mode #game-board > .square.sq-tw:not(.has-tile)::after, html body.pirate-mode #game-board > .square.sq-dw:not(.has-tile)::after,
+html body.pirate-mode #game-board > .square.sq-tl:not(.has-tile)::after, html body.pirate-mode #game-board > .square.sq-dl:not(.has-tile)::after {
+    position: absolute; left: 50%; top: 50%; display: block; margin: 0; padding: 0;
+    font-family: 'PirataTile', 'Traditional Arabic', 'Amiri', serif; font-weight: 400; font-style: normal;
+    font-size: var(--pb-fs, 36cqw); line-height: 1; letter-spacing: .02em; white-space: nowrap; text-align: center; pointer-events: none; z-index: 1;
+    color: #f6e8be; text-shadow: 0 .045em 0 rgba(20,9,3,.55);
+    transform: translate(-50%, -50%) translate(var(--bx, 0em), var(--by, 0em));
+}
+html body.pirate-mode #game-board > .square.sq-tw:not(.has-tile)::after { content: "TW"; --bx: var(--pb-bx-tw, 0em); --by: var(--pb-by, 0em); }
+html body.pirate-mode #game-board > .square.sq-dw:not(.has-tile)::after { content: "DW"; --bx: var(--pb-bx-dw, 0em); --by: var(--pb-by, 0em); }
+html body.pirate-mode #game-board > .square.sq-tl:not(.has-tile)::after { content: "TL"; --bx: var(--pb-bx-tl, 0em); --by: var(--pb-by, 0em); }
+html body.pirate-mode #game-board > .square.sq-dl:not(.has-tile)::after { content: "DL"; --bx: var(--pb-bx-dl, 0em); --by: var(--pb-by, 0em); }
 html body.pirate-mode .tile .tile-letter, html body.pirate-mode #blank-options .tile-letter, html body.pirate-mode .hint-ghost > .hint-ghost-l { font-family: 'RuqahTile', 'Amiri', 'Traditional Arabic', serif !important; font-weight: 700 !important; }
 html body.pirate-mode #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * var(--a-rq)) !important; }
 html body.pirate-mode .rack-slot .tile-letter { font-size: clamp(7px, calc(56cqw * var(--a-rq)), 400px) !important; }
@@ -9794,10 +9823,29 @@ html body.pirate-mode #mp-toast { background: rgba(38,24,12,.96) !important; col
 /* Pirate theme: make sure the two fonts it uses are loaded, then re-centre the gold letters in the tiles. Does nothing while another theme is active. */
 (function () {
   function recenter() { try { if (window.recenterTileLetters) window.recenterTileLetters(); } catch (_) {} }
+  /* Bonus labels (TW / DW / TL / DL): size by cap height and shift so the visible ink is centred in the square, whatever Pirata One's metrics are. Only sets CSS variables. */
+  function measure() {
+    try {
+      var STACK = "'PirataTile', 'Traditional Arabic', 'Amiri', serif", CAP_SHARE = 27;   // cap height as % of the square's width
+      var cx = document.createElement('canvas').getContext('2d');
+      cx.font = '400 100px ' + STACK; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+      var h = cx.measureText('H'), cap = h.actualBoundingBoxAscent / 100;
+      if (!(cap > 0.2 && cap < 1.2)) return;
+      var root = document.documentElement.style;
+      root.setProperty('--pb-fs', (CAP_SHARE / cap).toFixed(3) + 'cqw');
+      var A = h.fontBoundingBoxAscent / 100, D = h.fontBoundingBoxDescent / 100;
+      if (isFinite(A) && isFinite(D)) root.setProperty('--pb-by', (0.5 - (((1 - (A + D)) / 2 + A) - cap / 2)).toFixed(4) + 'em');
+      ['TW', 'DW', 'TL', 'DL'].forEach(function (t) {
+        var m = cx.measureText(t), dx = (m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2) / 100;
+        if (isFinite(dx)) root.setProperty('--pb-bx-' + t.toLowerCase(), dx.toFixed(4) + 'em');
+      });
+    } catch (_) {}
+  }
   function sync() {
     if (!document.body.classList.contains('pirate-mode') || !document.fonts || !document.fonts.load) return;
-    Promise.all([document.fonts.load('700 56px RuqahTile', '\u0627\u0628\u062A\u0626\u0640'), document.fonts.load('400 16px PirataTile', 'Player 1')]).then(recenter, recenter);
-    recenter();
+    var done = function () { measure(); recenter(); };
+    Promise.all([document.fonts.load('700 56px RuqahTile', '\u0627\u0628\u062A\u0626\u0640'), document.fonts.load('400 16px PirataTile', 'Player 1TWDL')]).then(done, done);
+    measure(); recenter();
   }
   function start() { sync(); if (window.MutationObserver) new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
