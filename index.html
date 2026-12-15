@@ -3854,7 +3854,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 btn.type = 'button';
                 btn.className = 'px-2 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded shadow-sm';
                 // Show only the letter for blank selection (no points)
-                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode') || document.body.classList.contains('andalus-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
+                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode') || document.body.classList.contains('andalus-mode') || document.body.classList.contains('pirate-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
                 btn.dataset.letter = t.letter;
                 btn.onclick = () => {
                     // Assign chosen letter to the blank tile instance (value remains 0)
@@ -9733,6 +9733,18 @@ html body.pirate-mode .tile.tile-selected-border:not(.tile-hidden) > .tile-conte
 html body.pirate-mode .tile:not(.tile-hidden) .tile-letter, html body.pirate-mode #blank-options .tile-letter {
     color: #e2bf6a !important;
     text-shadow: 0 .022em 0 #170b04, 0 .044em 0 #170b04, 0 .07em .05em rgba(0,0,0,.55), 0 -.012em 0 rgba(255,228,160,.22) !important;
+}
+/* the "choose a letter for the blank tile" picker: the same flat tile and the same raised gold letter as everywhere else */
+html body.pirate-mode #blank-options { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: .5rem !important; }
+html body.pirate-mode #blank-options > button {
+    position: relative; container-type: inline-size; aspect-ratio: 1 / 1; width: 100% !important; height: auto !important; min-width: 0 !important; padding: 0 !important; overflow: hidden;
+    background-color: #4b2c17 !important; background-image: none !important; border: 0 !important; border-radius: 8.7% !important; box-shadow: none !important; color: #e2bf6a !important;
+}
+html body.pirate-mode #blank-options > button:hover, html body.pirate-mode #blank-options > button:focus-visible { background-color: #5e3a20 !important; outline: none; }
+html body.pirate-mode #blank-options .tile-letter {
+    position: absolute !important; left: 50% !important; top: 50% !important; margin: 0 !important; padding: 0 !important; display: block !important; width: auto !important; max-width: none !important;
+    line-height: 1 !important; white-space: nowrap !important; pointer-events: none;
+    transform: translate(-50%, -50%) translate(calc(var(--lx, 0) * 1em), calc(var(--ly, 0) * 1em)) !important;
 }
 /* no point values on the tiles (scoring is unchanged) */
 html body.pirate-mode .tile .tile-score { display: none !important; }
