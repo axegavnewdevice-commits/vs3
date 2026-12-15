@@ -4727,8 +4727,8 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         'mp-online-button': 'Online multiplayer',
         'support-button': 'Support the developer'
       };
-      const THEMES = ['academic', 'emerald', 'girly', 'light', 'horror', 'pop', 'andalus', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
-      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000', andalus: '#ffc6da', emerald: '#0a2e24' };
+      const THEMES = ['academic', 'emerald', 'sky', 'pirate', 'girly', 'light', 'horror', 'pop', 'andalus', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
+      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000', andalus: '#ffc6da', emerald: '#0a2e24', sky: '#4a9fe6', pirate: '#0c2a36' };
       const setTheme = (name) => {
         if (!THEMES.includes(name)) name = 'academic';
         document.body.classList.toggle('girly-mode', name === 'girly');
@@ -4739,6 +4739,8 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         document.body.classList.toggle('circle-mode', name === 'circle');
         document.body.classList.toggle('andalus-mode', name === 'andalus');
         document.body.classList.toggle('emerald-mode', name === 'emerald');
+        document.body.classList.toggle('sky-mode', name === 'sky');
+        document.body.classList.toggle('pirate-mode', name === 'pirate');
         const toggle = document.getElementById('theme-toggle');
         if (toggle) { toggle.setAttribute('aria-pressed', String(name !== 'academic')); toggle.dataset.theme = name; }
         const meta = document.querySelector('meta[name="theme-color"]');
@@ -4770,7 +4772,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       document.addEventListener('click', (event) => {
         const toggle = event.target instanceof Element ? event.target.closest('#theme-toggle') : null;
         if (!toggle) return;
-        const cur = document.body.classList.contains('andalus-mode') ? 'andalus' : document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('emerald-mode') ? 'emerald' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
+        const cur = document.body.classList.contains('andalus-mode') ? 'andalus' : document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('pirate-mode') ? 'pirate' : document.body.classList.contains('sky-mode') ? 'sky' : document.body.classList.contains('emerald-mode') ? 'emerald' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
         const next = cur === 'circle' ? backTheme() : CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];   // the circle theme is hidden: the button only ever leaves it, never offers it
         setTheme(next);
         try { localStorage.setItem(themeKey, next); } catch (_) {}
@@ -4781,7 +4783,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       const prevKey = 'arabic-scrabble-theme-prev';
       const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
       const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
-      const curTheme = () => { const c = document.body.classList; return c.contains('andalus-mode') ? 'andalus' : c.contains('circle-mode') ? 'circle' : c.contains('emerald-mode') ? 'emerald' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
+      const curTheme = () => { const c = document.body.classList; return c.contains('andalus-mode') ? 'andalus' : c.contains('circle-mode') ? 'circle' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
       const backTheme = () => { const p = lsGet(prevKey); return CYCLE.includes(p) ? p : 'academic'; };
       const sha256 = (() => {
         const K = [], H0 = [];
@@ -5457,6 +5459,8 @@ html body.girly-mode .sq-star {
         if (b.contains('girly-mode'))    return { c: '#fff4f6', o: '#a82255', g: 'rgba(240,120,170,.55)' };
         if (b.contains('pop-mode'))      return { c: '#6b2a38', o: '#22d3c5', g: 'rgba(34,211,197,.6)' };   // water: the letter colour of the tiles
         if (b.contains('horror-mode'))   return { c: '#ff6a4a', o: '#120807', g: 'rgba(200,30,30,.55)' };
+        if (b.contains('pirate-mode'))   return { c: '#f2d98d', o: '#1d1108', g: 'rgba(240,190,80,.6)' };
+        if (b.contains('sky-mode'))      return { c: '#fff8e1', o: '#18214a', g: 'rgba(255,208,110,.6)' };
         if (b.contains('emerald-mode'))  return { c: '#f7f0da', o: '#0a2a21', g: 'rgba(212,175,95,.55)' };
         if (b.contains('academic-mode')) return { c: '#f7efd9', o: '#12264a', g: 'rgba(90,150,220,.5)' };
         if (b.contains('circle-mode'))   return { c: '#1cc0d3', o: '#021f24', g: 'rgba(28,192,211,.6)' };
@@ -5844,6 +5848,8 @@ html body.girly-mode .sq-star {
         unlock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
         dollar: '<line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
         drop: '<path d="M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z"/><path d="M9 15A3 3 0 0 0 11.5 17.7"/>',
+        anchor: '<path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/>',
+        cloudsun: '<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
         gem: '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
         heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
         book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
@@ -5905,7 +5911,7 @@ html body.girly-mode .sq-star {
         if (o.k === 'pause') return /استئناف|متابعة/.test(t) ? 'play' : 'pause';
         if (o.k === 'vol') return o.real.classList.contains('sound-off') ? 'volx' : 'vol';
         if (o.k === 'shield') return (window.validationOn && !window.validationOn()) ? 'shieldx' : 'shield';
-        if (o.k === 'moon') { const c = document.body.classList; return c.contains('circle-mode') || c.contains('andalus-mode') ? 'cap' : c.contains('pop-mode') ? 'star8' : c.contains('academic-mode') ? 'gem' : c.contains('emerald-mode') ? 'heart' : c.contains('girly-mode') ? 'sun' : c.contains('horror-mode') ? 'drop' : 'skull'; }   // the theme circle shows the NEXT theme: academic > girly (heart), girly > olive (sun), olive > horror (skull), horror > academic (cap)
+        if (o.k === 'moon') { const c = document.body.classList; return c.contains('circle-mode') || c.contains('andalus-mode') ? 'cap' : c.contains('pop-mode') ? 'star8' : c.contains('academic-mode') ? 'gem' : c.contains('emerald-mode') ? 'cloudsun' : c.contains('sky-mode') ? 'anchor' : c.contains('pirate-mode') ? 'heart' : c.contains('girly-mode') ? 'sun' : c.contains('horror-mode') ? 'drop' : 'skull'; }   // the theme circle shows the NEXT theme: academic > girly (heart), girly > olive (sun), olive > horror (skull), horror > academic (cap)
         if (o.k === 'lock') return document.body.classList.contains('layout-locked') ? 'lock' : 'unlock';
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
@@ -9513,7 +9519,7 @@ html body.emerald-mode #game-controls button#menu-fab-button { background: linea
 html body.emerald-mode #fab-layer { --fab-bg: rgba(14,70,54,.50); --fab-bg2: rgba(10,50,38,.94); --fab-bd: rgba(212,175,95,.7); --fab-ic: #f1e6c4; }
 html body.emerald-mode #cr-overlay { --cr-bg: rgba(14,70,54,.50); --cr-bg2: rgba(10,50,38,.94); --cr-bd: rgba(212,175,95,.7); --cr-ic: #f1e6c4; }
 html body.emerald-mode .hint-chip { background: linear-gradient(145deg, rgba(22,100,76,.94), rgba(10,52,40,.94)); }
-html body.emerald-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3C/svg%3E") !important; }
+html body.emerald-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v2'/%3E%3Cpath d='m4.93 4.93 1.41 1.41'/%3E%3Cpath d='M20 12h2'/%3E%3Cpath d='m19.07 4.93-1.41 1.41'/%3E%3Cpath d='M15.947 12.65a4 4 0 0 0-5.925-4.128'/%3E%3Cpath d='M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v2'/%3E%3Cpath d='m4.93 4.93 1.41 1.41'/%3E%3Cpath d='M20 12h2'/%3E%3Cpath d='m19.07 4.93-1.41 1.41'/%3E%3Cpath d='M15.947 12.65a4 4 0 0 0-5.925-4.128'/%3E%3Cpath d='M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z'/%3E%3C/svg%3E") !important; }
 /* dialogs: deep emerald cards, ivory text, gold edge */
 html body.emerald-mode .modal-overlay { background-color: rgba(2,14,10,.74) !important; }
 html body.emerald-mode .modal-overlay > div { background: linear-gradient(145deg, #17604a, #0a2c22) !important; color: #f1ead2 !important; border: 1px solid #cfa95a !important; }
@@ -9540,5 +9546,262 @@ html body.emerald-mode #mp-card .mp-error { color: #9b1c1c !important; }
 html body.emerald-mode #mp-card .mp-code-display { background: rgba(14,64,48,.1) !important; }
 html body.emerald-mode #mp-toast { background: rgba(10,43,33,.96) !important; color: #f1ead2 !important; border-color: #cfa95a !important; }
 </style>
+<style id="sky-theme">
+/* ===== SKY THEME: the board follows the real sky above you. Colours drift with your local time (dawn, blue noon, golden dusk, starry night),
+   the centre square shows the sun by day and the moon by night. Nothing animates: a tiny script re-colours once a minute. Class: body.sky-mode ===== */
+html body.sky-mode {
+    --primary-color: #2b4596; --board-color: #3f7fb5; --tile-bg: #f7f2e3; --text-color: #1e2a5a; --accent-color: #f0b429;
+    /* time-driven (set by the script; these are the midday fallbacks) */
+    --sk-top: #4a9fe6; --sk-bot: #bfe3f5; --sk-sq: #78a2c8; --sk-board: #3f7fb5; --sk-gx: 50%; --sk-gy: 90%; --sk-core: #fff3b8; --sk-halo: rgba(255,214,120,.5); --sk-stars: 0;
+    /* day look of the interface */
+    --k-panel1: #f6f3ea; --k-panel2: #e3e8f1; --k-line: rgba(29,42,82,.30); --k-ink: #1d2a52; --k-gold: #8a5a10; --k-rack: #c9d3e6; --k-slot: #aebbd6; --k-dot: #9aa7c4;
+    --k-btn1: #ffffff; --k-btn2: #d3dbec; --k-btnink: #1d2a52; --k-card1: #fbf9f2; --k-card2: #e4e8f1; --k-cardink: #1d2a52; --k-red: #b3281d;
+    --k-fabbg: rgba(255,255,255,.42); --k-fabbg2: rgba(244,246,252,.96); --k-fabbd: rgba(29,42,82,.45); --k-fabic: #1d2a52;
+    --k-tl: #2b4596; --k-dl: #2a97a3; --k-tw: #c4453a; --k-dw: #e0993a; --k-starbg: #f6cf5a; --k-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke='%23e8801c' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M50 12v10M50 78v10M12 50h10M78 50h10M23 23l7 7M70 70l7 7M77 23l-7 7M30 70l-7 7'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='17' fill='%23ff9d2e' stroke='%23b95c0c' stroke-width='3'/%3E%3C/svg%3E");
+    --mpc-sheet: rgba(247,245,238,.98); --mpc-solid: #f7f5ee; --mpc-ink: #1d2a52; --mpc-muted: #5a6788; --mpc-own: #2b5db0; --mpc-own-ink: #fff; --mpc-peer: rgba(29,42,82,.08); --mpc-soft: rgba(29,42,82,.10); --mpc-accent: #2b5db0; --mpc-on-accent: #fff; --mpc-av2: #c9892b; --mpc-line: rgba(29,42,82,.3);
+    --hint-rgb: 255, 214, 120;
+    background: radial-gradient(circle at var(--sk-gx) var(--sk-gy), var(--sk-core) 0, var(--sk-core) 3.2vmin, var(--sk-halo) 3.6vmin, rgba(255,255,255,0) 34vmin), linear-gradient(180deg, var(--sk-top) 0%, var(--sk-bot) 100%) !important;
+    background-repeat: no-repeat !important; background-size: auto !important;
+    color: var(--k-ink) !important; color-scheme: light;
+}
+html body.sky-mode.sky-night {
+    --k-panel1: #222c61; --k-panel2: #121940; --k-line: rgba(190,200,255,.28); --k-ink: #e9ecff; --k-gold: #f0d58a; --k-rack: #0a0f2e; --k-slot: #2b366e; --k-dot: #3a4684;
+    --k-btn1: #404c8c; --k-btn2: #232c5e; --k-btnink: #eef0ff; --k-card1: #27326b; --k-card2: #121940; --k-cardink: #e9ecff; --k-red: #ff9d92;
+    --k-fabbg: rgba(30,38,85,.55); --k-fabbg2: rgba(19,26,64,.95); --k-fabbd: rgba(190,200,255,.6); --k-fabic: #e9ecff;
+    --k-tl: #3b68d6; --k-dl: #42b0c6; --k-tw: #c9475d; --k-dw: #e2a040; --k-starbg: #d5dcff; --k-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M60 16A35 35 0 1 0 84 64A29 29 0 0 1 60 16Z' fill='%233b4796' stroke='%231b2260' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='74' cy='28' r='3.2' fill='%233b4796'/%3E%3Ccircle cx='83' cy='40' r='2' fill='%233b4796'/%3E%3C/svg%3E");
+    --mpc-sheet: rgba(14,19,50,.97); --mpc-solid: #0e1332; --mpc-ink: #e9ecff; --mpc-muted: #9aa3d0; --mpc-own: #3b68d6; --mpc-peer: rgba(255,255,255,.09); --mpc-soft: rgba(255,255,255,.11); --mpc-accent: #f0d58a; --mpc-on-accent: #141a3c; --mpc-line: rgba(190,200,255,.4);
+    --hint-rgb: 240, 213, 138; color-scheme: dark;
+}
+/* the stars: one fixed pattern layer, faded in and out by the script */
+html body.sky-mode::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='12' cy='20' r='1.3' fill-opacity='.9'/%3E%3Ccircle cx='47' cy='9' r='.8' fill-opacity='.6'/%3E%3Ccircle cx='83' cy='33' r='1.6'/%3E%3Ccircle cx='121' cy='14' r='.9' fill-opacity='.7'/%3E%3Ccircle cx='162' cy='41' r='1.2' fill-opacity='.85'/%3E%3Ccircle cx='28' cy='66' r='.8' fill-opacity='.55'/%3E%3Ccircle cx='66' cy='84' r='1.1' fill-opacity='.8'/%3E%3Ccircle cx='104' cy='72' r='.8' fill-opacity='.6'/%3E%3Ccircle cx='143' cy='92' r='1.5'/%3E%3Ccircle cx='9' cy='118' r='1' fill-opacity='.75'/%3E%3Ccircle cx='52' cy='134' r='1.5'/%3E%3Ccircle cx='93' cy='121' r='.8' fill-opacity='.55'/%3E%3Ccircle cx='131' cy='149' r='1.1' fill-opacity='.8'/%3E%3Ccircle cx='171' cy='128' r='.8' fill-opacity='.6'/%3E%3Ccircle cx='33' cy='168' r='.9' fill-opacity='.65'/%3E%3Ccircle cx='110' cy='171' r='1.3' fill-opacity='.9'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='1' stroke-opacity='.7'%3E%3Cpath d='M83 27v12M77 33h12'/%3E%3Cpath d='M52 128v12M46 134h12'/%3E%3C/g%3E%3C/svg%3E"); background-size: 180px 180px; opacity: var(--sk-stars); }
+html body.sky-mode.sky-stars-off::before { display: none; }
+/* board */
+html body.sky-mode .board { background-color: var(--sk-board) !important; border-color: var(--sk-board) !important; box-shadow: 0 14px 34px rgba(5,10,40,.4) !important; }
+html body.sky-mode .sq-normal { background-color: var(--sk-sq) !important; box-shadow: inset 0 0 0 1px rgba(8,14,44,.28), inset 0 1px 0 rgba(255,255,255,.12) !important; }
+html body.sky-mode .sq-tl { background-color: var(--k-tl) !important; }
+html body.sky-mode .sq-dl { background-color: var(--k-dl) !important; }
+html body.sky-mode .sq-tw { background-color: var(--k-tw) !important; }
+html body.sky-mode .sq-dw { background-color: var(--k-dw) !important; }
+html body.sky-mode .sq-star { background-color: var(--k-starbg) !important; background-image: var(--k-star) !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 80% !important; }
+/* players and racks */
+html body.sky-mode .player-area { background: linear-gradient(160deg, var(--k-panel1), var(--k-panel2)) !important; border: 1px solid var(--k-line) !important; box-shadow: 0 8px 20px rgba(5,10,40,.28), inset 0 1px 0 rgba(255,255,255,.18) !important; }
+html body.sky-mode .rack { background-color: var(--k-rack) !important; border: 1px solid var(--k-line) !important; box-shadow: inset 0 3px 9px rgba(5,10,40,.4) !important; }
+html body.sky-mode .rack-slot { background-color: var(--k-slot) !important; }
+html body.sky-mode .player-area .text-gray-300 { color: var(--k-ink) !important; }
+html body.sky-mode .player-area .text-yellow-400 { color: var(--k-gold) !important; }
+html body.sky-mode .player-name-input { color: var(--k-ink) !important; }
+html body.sky-mode .player-name-input[readonly]:hover { border-bottom-color: var(--k-line) !important; }
+html body.sky-mode .shuffle-btn { color: var(--k-ink) !important; background: rgba(29,42,82,.10) !important; border-color: var(--k-line) !important; }
+html body.sky-mode.sky-night .shuffle-btn { background: rgba(255,255,255,.12) !important; }
+html body.sky-mode .shuffle-btn:hover:not(:disabled) { background: rgba(29,42,82,.22) !important; }
+html body.sky-mode.sky-night .shuffle-btn:hover:not(:disabled) { background: rgba(255,255,255,.26) !important; }
+html body.sky-mode .turn-dot { background: var(--k-dot) !important; }
+html body.sky-mode .player-turn .turn-dot { background: #f0b429 !important; box-shadow: 0 0 8px 2px rgba(240,180,41,.6) !important; }
+html body.sky-mode .float-resize-handle::before { border-color: #fff !important; background-color: var(--k-ink) !important; }
+/* the back of a tile */
+html body.sky-mode .rack .tile.tile-hidden .tile-content, html body.sky-mode.tiles-down #game-board > .square.has-tile > .tile > .tile-content {
+    background-color: #29366f !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23e7dca8' stroke-width='3.2' stroke-linejoin='round' stroke-opacity='.85'%3E%3Ccircle cx='50' cy='50' r='24'/%3E%3Cpath d='M50 22v8M50 70v8M22 50h8M70 50h8M30 30l6 6M64 64l6 6M70 30l-6 6M36 64l-6 6'/%3E%3Ccircle cx='50' cy='50' r='7'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 78% 78% !important;
+    border: 1px solid #cdb96e !important; border-width: max(1px, 2.2cqw) !important; border-radius: 8.7cqw !important;
+    border-bottom-width: calc(max(1px, 2.2cqw) + var(--th)) !important; border-bottom-color: #6c5f2c !important;
+    box-shadow: inset 0 0 0 6.5cqw rgba(8,12,42,.4), inset 0 0 0 8.7cqw rgba(205,185,110,.5), 0 4.3cqw 6.5cqw rgba(0,0,0,.45) !important; }
+/* toolbar */
+html body.sky-mode #game-controls button#reset-move, html body.sky-mode #game-controls button#swap-tiles, html body.sky-mode #game-controls button#pass-turn, html body.sky-mode #game-controls button#undo-last-move,
+html body.sky-mode #game-controls button#pause-game, html body.sky-mode #game-controls button#theme-toggle, html body.sky-mode #game-controls button#bag-count-button {
+    background: linear-gradient(145deg, var(--k-btn1), var(--k-btn2)) !important; color: var(--k-btnink) !important;
+    border: 1px solid var(--k-line) !important; box-shadow: 0 3px 9px rgba(5,10,40,.3), inset 0 1px 0 rgba(255,255,255,.35) !important; }
+html body.sky-mode #game-controls button#submit-move { background: linear-gradient(145deg, #34a47a, #17614a) !important; color: #effff6 !important; border: 1px solid rgba(2,25,16,.55) !important; box-shadow: 0 3px 9px rgba(5,10,40,.35), inset 0 1px 0 rgba(255,255,255,.3) !important; }
+html body.sky-mode #game-controls button#new-game { background: linear-gradient(145deg, #c24457, #721e32) !important; color: #fff0f1 !important; border: 1px solid rgba(40,6,12,.55) !important; box-shadow: 0 3px 9px rgba(5,10,40,.35), inset 0 1px 0 rgba(255,255,255,.22) !important; }
+html body.sky-mode #game-controls button#surrender-game { background: linear-gradient(145deg, #7388bd, #3b4a80) !important; color: #f0f3ff !important; border: 1px solid rgba(8,12,44,.5) !important; box-shadow: 0 3px 9px rgba(5,10,40,.35), inset 0 1px 0 rgba(255,255,255,.25) !important; }
+html body.sky-mode #game-controls button#fullscreen-app-button { background: linear-gradient(145deg, #4c97d0, #245f92) !important; color: #f2faff !important; box-shadow: 0 3px 9px rgba(5,10,40,.35), inset 0 1px 0 rgba(255,255,255,.3) !important; }
+html body.sky-mode #game-controls button#install-app-button { background: linear-gradient(145deg, #f0cf78, #a67c2a) !important; color: #2a1c04 !important; box-shadow: 0 3px 9px rgba(5,10,40,.35), inset 0 1px 0 rgba(255,255,255,.4) !important; }
+html body.sky-mode #game-controls button#mp-online-button { background: linear-gradient(145deg, #4a8cc6, #24558a) !important; color: #eef8ff !important; }
+html body.sky-mode.mp-online #game-controls button#mp-online-button { background: linear-gradient(145deg, #6fd0a0, #2f8a5e) !important; color: #05261a !important; }
+html body.sky-mode #game-controls button#support-button { background: linear-gradient(145deg, #e5503f, #a1201a) !important; color: #fff !important; }
+html body.sky-mode #game-controls button#vs-computer-button { background: linear-gradient(145deg, #9cc3ea, #4a78ab) !important; color: #071a36 !important; }
+html body.sky-mode.cpu-mode #game-controls button#vs-computer-button { background: linear-gradient(145deg, #6fd0a0, #2f8a5e) !important; color: #05261a !important; }
+html body.sky-mode #game-controls button#sound-toggle-button { background: linear-gradient(145deg, #a6cdee, #4a78ab) !important; color: #071a36 !important; }
+html body.sky-mode #game-controls button#menu-fab-button { background: linear-gradient(145deg, var(--k-btn1), var(--k-btn2)) !important; color: var(--k-btnink) !important; border-color: var(--k-fabbd) !important; }
+html body.sky-mode #fab-layer { --fab-bg: var(--k-fabbg); --fab-bg2: var(--k-fabbg2); --fab-bd: var(--k-fabbd); --fab-ic: var(--k-fabic); }
+html body.sky-mode #cr-overlay { --cr-bg: var(--k-fabbg); --cr-bg2: var(--k-fabbg2); --cr-bd: var(--k-fabbd); --cr-ic: var(--k-fabic); }
+html body.sky-mode .hint-chip { background: linear-gradient(145deg, var(--k-card1), var(--k-card2)); color: var(--k-cardink); }
+html body.sky-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22V8'/%3E%3Cpath d='M5 12H2a10 10 0 0 0 20 0h-3'/%3E%3Ccircle cx='12' cy='5' r='3'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22V8'/%3E%3Cpath d='M5 12H2a10 10 0 0 0 20 0h-3'/%3E%3Ccircle cx='12' cy='5' r='3'/%3E%3C/svg%3E") !important; }
+/* dialogs */
+html body.sky-mode .modal-overlay { background-color: rgba(8,14,44,.62) !important; }
+html body.sky-mode .modal-overlay > div { background: linear-gradient(145deg, var(--k-card1), var(--k-card2)) !important; color: var(--k-cardink) !important; border: 1px solid var(--k-line) !important; }
+html body.sky-mode .modal-overlay .text-red-400 { color: var(--k-red) !important; }
+html body.sky-mode .modal-overlay .text-yellow-300, html body.sky-mode .modal-overlay .text-yellow-400 { color: var(--k-gold) !important; }
+html body.sky-mode .modal-overlay .text-gray-200, html body.sky-mode .modal-overlay .text-gray-400 { color: var(--k-cardink) !important; }
+html body.sky-mode .modal-overlay .bg-green-600 { background-color: #2f8a66 !important; } html body.sky-mode .modal-overlay .bg-green-600:hover { background-color: #277455 !important; }
+html body.sky-mode .modal-overlay .bg-gray-500, html body.sky-mode .modal-overlay .bg-gray-600, html body.sky-mode .modal-overlay .bg-gray-700 { background-color: #5f73a8 !important; }
+html body.sky-mode .modal-overlay .bg-red-600 { background-color: #a82a3b !important; } html body.sky-mode .modal-overlay .bg-red-600:hover { background-color: #8a2230 !important; }
+html body.sky-mode .modal-overlay .bg-yellow-600 { background-color: #b8892f !important; }
+html body.sky-mode .modal-overlay input, html body.sky-mode .modal-overlay select, html body.sky-mode .modal-overlay textarea { background: #fbf9f2 !important; color: #1d2a52 !important; border-color: #8b97bd !important; }
+html body.sky-mode #result-new-btn { background: #2f8a66 !important; } html body.sky-mode #result-new-btn:hover { background: #277455 !important; }
+html body.sky-mode #result-close-btn { background: #5f73a8 !important; } html body.sky-mode #result-close-btn:hover { background: #4d6094 !important; }
+html body.sky-mode #install-help-card { background: linear-gradient(145deg, #fbf9f2, #e4e8f1) !important; color: #1d2a52 !important; border-color: #8b97bd !important; }
+html body.sky-mode #install-help-close { background: #2b4596 !important; color: #fff !important; }
+/* online room window */
+html body.sky-mode #mp-chip { background: linear-gradient(145deg, var(--k-card1), var(--k-card2)) !important; color: var(--k-cardink) !important; border-color: var(--k-line) !important; }
+html body.sky-mode #mp-modal, html body.sky-mode #mp-undo-modal { background: rgba(8,14,44,.64) !important; }
+html body.sky-mode #mp-card { background: linear-gradient(145deg, var(--k-card1), var(--k-card2)) !important; color: var(--k-cardink) !important; border-color: var(--k-line) !important; }
+html body.sky-mode #mp-card button.mp-btn { background: #2b4596 !important; color: #fff !important; }
+html body.sky-mode #mp-card button.mp-btn.mp-alt { background: #3a82b8 !important; }
+html body.sky-mode #mp-card button.mp-btn.mp-danger { background: #a82a3b !important; }
+html body.sky-mode #mp-card .mp-error { color: var(--k-red) !important; }
+html body.sky-mode #mp-card .mp-code-display { background: rgba(29,42,82,.10) !important; }
+html body.sky-mode #mp-toast { background: rgba(19,26,64,.96) !important; color: #e9ecff !important; border-color: rgba(190,200,255,.5) !important; }
+</style>
+<script id="sky-time">
+/* Sky theme clock: once a minute (and when the theme is switched on) it blends the palette for the current local time and moves the sun / moon along a low arc over the horizon. No timers run while another theme is active. */
+(function () {
+  var KF = [   /* hour, sky top, sky bottom (horizon), plain squares, board frame */
+    [0, '#070b24', '#1a2150', '#34407a', '#121a45'], [5, '#1c1f4d', '#5a4a86', '#46508c', '#1e2358'], [6.5, '#5b6fb0', '#f4a778', '#7480b4', '#3b4585'],
+    [9, '#6fb3e8', '#f6e7c9', '#7ea6cc', '#4a77a8'], [12.5, '#4a9fe6', '#bfe3f5', '#78a2c8', '#3f7fb5'], [16.5, '#5aa0dc', '#f5dfb0', '#7ba3c6', '#46749f'],
+    [18.5, '#3e4a8f', '#f0805f', '#7378b0', '#353b7a'], [20, '#1b1f55', '#7a3f7c', '#444c8a', '#1f2459'], [22, '#070b24', '#1a2150', '#34407a', '#121a45'], [24, '#070b24', '#1a2150', '#34407a', '#121a45']
+  ];
+  function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function mix(a, b, t) { var x = rgb(a), y = rgb(b); return '#' + [0, 1, 2].map(function (i) { var v = Math.round(x[i] + (y[i] - x[i]) * t); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function at(h) {
+    for (var i = 1; i < KF.length; i++) if (h <= KF[i][0]) {
+      var a = KF[i - 1], b = KF[i], t = (h - a[0]) / (b[0] - a[0]);
+      return [mix(a[1], b[1], t), mix(a[2], b[2], t), mix(a[3], b[3], t), mix(a[4], b[4], t)];
+    }
+    return KF[KF.length - 1].slice(1);
+  }
+  function apply() {
+    var b = document.body; if (!b || !b.classList.contains('sky-mode')) return;
+    var d = new Date(), h = (typeof window.__skyHour === 'number') ? window.__skyHour : d.getHours() + d.getMinutes() / 60;
+    var c = at(h), day = h >= 6 && h < 18;
+    var p = day ? (h - 6) / 12 : ((h >= 18 ? h - 18 : h + 6) / 12), alt = Math.sin(Math.PI * p);
+    var stars = (h < 4.5 || h >= 20.5) ? 1 : h < 6.5 ? (6.5 - h) / 2 : h >= 18.5 ? (h - 18.5) / 2 : 0;
+    var s = b.style;
+    s.setProperty('--sk-top', c[0]); s.setProperty('--sk-bot', c[1]); s.setProperty('--sk-sq', c[2]); s.setProperty('--sk-board', c[3]);
+    s.setProperty('--sk-gx', (8 + 84 * p).toFixed(1) + '%'); s.setProperty('--sk-gy', (97 - 15 * alt).toFixed(1) + '%');
+    s.setProperty('--sk-core', day ? mix('#ffad63', '#fff3b8', alt) : '#eaf0ff');
+    s.setProperty('--sk-halo', day ? 'rgba(255,200,110,.5)' : 'rgba(190,205,255,.32)');
+    s.setProperty('--sk-stars', stars.toFixed(2));
+    b.classList.toggle('sky-stars-off', stars <= 0);
+    b.classList.toggle('sky-day', day); b.classList.toggle('sky-night', !day);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c[0];
+  }
+  var timer = 0;
+  function sync() {
+    var on = document.body && document.body.classList.contains('sky-mode');
+    if (on && !timer) timer = setInterval(function () { if (!document.hidden) apply(); }, 60000);
+    if (!on && timer) { clearInterval(timer); timer = 0; }
+    if (on) apply();
+  }
+  function start() {
+    sync();
+    if (window.MutationObserver) new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) apply(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})();
+</script>
+<style id="pirate-theme">
+/* ===== PIRATE THEME: a buccaneer's chart table. Night sea, mahogany panels and tiles with gold letters, a weathered treasure map for a board, "X marks the spot" in the middle.
+   Original artwork and colours only. Flat colours and static art, no animation. Class: body.pirate-mode ===== */
+@font-face { font-family: 'PirataTile'; src: url('pirata-latin.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+html body.pirate-mode {
+    --primary-color: #4b2f1b; --board-color: #3a2414; --tile-bg: #4b2c17; --text-color: #f0d78a; --accent-color: #e8b84f; --t3-edge: #25130a;
+    --a-rq: 1.15; --hint-rgb: 240, 200, 110;
+    --mpc-sheet: rgba(32,19,10,.97); --mpc-solid: #20130a; --mpc-ink: #f1dfb0; --mpc-muted: #b79d6e; --mpc-own: #8f5a1f; --mpc-own-ink: #fff3d0; --mpc-peer: rgba(255,255,255,.08); --mpc-soft: rgba(255,255,255,.1); --mpc-accent: #e8b84f; --mpc-on-accent: #2a1708; --mpc-av2: #2b9d98; --mpc-line: rgba(232,184,79,.45);
+    background: radial-gradient(ellipse 80% 45% at 50% 105%, rgba(255,160,50,.17), rgba(255,160,50,0) 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44'%3E%3Cg fill='none' stroke='%237fd0cc' stroke-opacity='.07' stroke-width='1.4'%3E%3Cpath d='M0 12Q15 2 30 12T60 12T90 12T120 12'/%3E%3Cpath d='M-15 34Q0 24 15 34T45 34T75 34T105 34T135 34'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(180deg, #0c2a36 0%, #09202b 50%, #04121a 100%) !important;
+    background-size: auto, 120px 44px, auto !important; background-repeat: no-repeat, repeat, no-repeat !important;
+    color: #f1dfb0 !important; color-scheme: dark;
+}
+/* the chart: parchment squares, sea-coloured and blood-coloured bonuses, X in the middle */
+html body.pirate-mode .board { background-color: #3a2414 !important; border-color: #6b4424 !important; box-shadow: 0 14px 34px rgba(0,0,0,.55) !important; }
+html body.pirate-mode .sq-normal { background-color: #d9c593 !important; box-shadow: inset 0 0 0 1px rgba(80,48,14,.34), inset 0 1px 0 rgba(255,246,214,.4) !important; }
+html body.pirate-mode .sq-tl { background-color: #16506f !important; }
+html body.pirate-mode .sq-dl { background-color: #2b9d98 !important; }
+html body.pirate-mode .sq-tw { background-color: #9a1d1d !important; }
+html body.pirate-mode .sq-dw { background-color: #c4651f !important; }
+html body.pirate-mode .sq-star { background-color: #e6d3a2 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M25 25L75 75M75 25L25 75' stroke='%237e1414' stroke-width='15'/%3E%3Cpath d='M25 25L75 75M75 25L25 75' stroke='%23c22a2a' stroke-width='9'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 74% !important; }
+/* tiles: dark mahogany chips with gold letters, no glassy sheen */
+html body.pirate-mode .tile .tile-content { background-image: radial-gradient(var(--t3-sheen), rgba(255,220,150,.20) 0%, rgba(255,220,150,0) 62%), linear-gradient(180deg, rgba(255,230,170,.10) 0%, rgba(255,230,170,0) 46%, rgba(0,0,0,.30) 100%), repeating-linear-gradient(96deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.08) 5px 6px); }
+html body.pirate-mode .tile .tile-letter, html body.pirate-mode #blank-options .tile-letter, html body.pirate-mode .hint-ghost > .hint-ghost-l { font-family: 'RuqahTile', 'Amiri', 'Traditional Arabic', serif !important; font-weight: 700 !important; }
+html body.pirate-mode #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * var(--a-rq)) !important; }
+html body.pirate-mode .rack-slot .tile-letter { font-size: clamp(7px, calc(56cqw * var(--a-rq)), 400px) !important; }
+html body.pirate-mode #blank-options .tile-letter { font-size: calc(56cqw * var(--a-rq)) !important; }
+html body.pirate-mode .hint-ghost { font-size: calc(var(--board-tile-letter-size, clamp(5px, 56cqw, 400px)) * var(--a-rq)); }
+/* players and racks: ship's planking, leather rack, brass trim */
+html body.pirate-mode .player-area { background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 33px, rgba(0,0,0,.20) 33px 35px), linear-gradient(160deg, #4d311c, #2a190d) !important; border: 1px solid #b98b3e !important; box-shadow: 0 8px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,225,160,.14) !important; font-family: 'PirataTile', 'Traditional Arabic', 'Amiri', serif; letter-spacing: .03em; }
+html body.pirate-mode .rack { background-color: #1a1008 !important; border: 1px solid rgba(185,139,62,.55) !important; box-shadow: inset 0 3px 10px rgba(0,0,0,.7) !important; }
+html body.pirate-mode .rack-slot { background-color: #3c2615 !important; }
+html body.pirate-mode .player-area .text-gray-300 { color: #f1dfb0 !important; }
+html body.pirate-mode .player-area .text-yellow-400 { color: #e8b84f !important; }
+html body.pirate-mode .turn-dot { background: #5b4128 !important; }
+html body.pirate-mode .player-turn .turn-dot { background: #f0c050 !important; box-shadow: 0 0 8px 2px rgba(240,192,80,.55) !important; }
+html body.pirate-mode .float-resize-handle::before { border-color: #f1dfb0 !important; background-color: #b98b3e !important; }
+html body.pirate-mode .shuffle-btn { color: #f1dfb0 !important; background: rgba(255,225,160,.10) !important; border-color: rgba(232,184,79,.5) !important; }
+/* the back of a tile: a gold anchor on dark wood */
+html body.pirate-mode .rack .tile.tile-hidden .tile-content, html body.pirate-mode.tiles-down #game-board > .square.has-tile > .tile > .tile-content {
+    background-color: #3a2414 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23e8c878' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='.9'%3E%3Ccircle cx='50' cy='24' r='7'/%3E%3Cpath d='M50 31V78M37 42H63M24 60Q28 80 50 80Q72 80 76 60M24 60l-5 6M24 60l7 3M76 60l5 6M76 60l-7 3'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 74% 74% !important;
+    border: 1px solid #b98b3e !important; border-width: max(1px, 2.2cqw) !important; border-radius: 8.7cqw !important;
+    border-bottom-width: calc(max(1px, 2.2cqw) + var(--th)) !important; border-bottom-color: #1a0f07 !important;
+    box-shadow: inset 0 0 0 6.5cqw rgba(0,0,0,.35), inset 0 0 0 8.7cqw rgba(185,139,62,.45), 0 4.3cqw 6.5cqw rgba(0,0,0,.5) !important; }
+/* toolbar: brass */
+html body.pirate-mode #game-controls button#reset-move, html body.pirate-mode #game-controls button#swap-tiles, html body.pirate-mode #game-controls button#pass-turn, html body.pirate-mode #game-controls button#undo-last-move,
+html body.pirate-mode #game-controls button#pause-game, html body.pirate-mode #game-controls button#theme-toggle, html body.pirate-mode #game-controls button#bag-count-button {
+    background: linear-gradient(145deg, #efd48e, #a97c2f) !important; color: #2a1708 !important;
+    border: 1px solid rgba(40,24,8,.6) !important; box-shadow: 0 3px 9px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,246,210,.55) !important; }
+html body.pirate-mode #game-controls button#submit-move { background: linear-gradient(145deg, #34a47a, #17614a) !important; color: #effff6 !important; border: 1px solid rgba(2,25,16,.6) !important; box-shadow: 0 3px 9px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.28) !important; }
+html body.pirate-mode #game-controls button#new-game { background: linear-gradient(145deg, #b82e2e, #611313) !important; color: #ffecea !important; border: 1px solid rgba(35,5,5,.6) !important; box-shadow: 0 3px 9px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2) !important; }
+html body.pirate-mode #game-controls button#surrender-game { background: linear-gradient(145deg, #62818d, #324b55) !important; color: #eef8fb !important; border: 1px solid rgba(5,25,30,.6) !important; box-shadow: 0 3px 9px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.22) !important; }
+html body.pirate-mode #game-controls button#fullscreen-app-button { background: linear-gradient(145deg, #338bad, #175671) !important; color: #effbff !important; box-shadow: 0 3px 9px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.28) !important; }
+html body.pirate-mode #game-controls button#install-app-button { background: linear-gradient(145deg, #f2d27c, #a67c2a) !important; color: #2a1c04 !important; box-shadow: 0 3px 9px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4) !important; }
+html body.pirate-mode #game-controls button#mp-online-button { background: linear-gradient(145deg, #228f8f, #0f5560) !important; color: #e8fbfb !important; }
+html body.pirate-mode.mp-online #game-controls button#mp-online-button { background: linear-gradient(145deg, #6fd0a0, #2f8a5e) !important; color: #05261a !important; }
+html body.pirate-mode #game-controls button#support-button { background: linear-gradient(145deg, #d9483b, #9c1f18) !important; color: #fff !important; }
+html body.pirate-mode #game-controls button#vs-computer-button { background: linear-gradient(145deg, #93d3c3, #3f8a7a) !important; color: #052a1f !important; }
+html body.pirate-mode.cpu-mode #game-controls button#vs-computer-button { background: linear-gradient(145deg, #6fd0a0, #2f8a5e) !important; color: #05261a !important; }
+html body.pirate-mode #game-controls button#sound-toggle-button { background: linear-gradient(145deg, #e0cb94, #8b6a2a) !important; color: #2a1708 !important; }
+html body.pirate-mode #game-controls button#menu-fab-button { background: linear-gradient(145deg, rgba(96,62,34,.96), rgba(40,25,13,.96)) !important; color: #f1dfb0 !important; border-color: rgba(232,184,79,.75) !important; }
+html body.pirate-mode #fab-layer { --fab-bg: rgba(60,38,20,.55); --fab-bg2: rgba(38,24,12,.95); --fab-bd: rgba(232,184,79,.7); --fab-ic: #f1dfb0; }
+html body.pirate-mode #cr-overlay { --cr-bg: rgba(60,38,20,.55); --cr-bg2: rgba(38,24,12,.95); --cr-bd: rgba(232,184,79,.7); --cr-ic: #f1dfb0; }
+html body.pirate-mode .hint-chip { background: linear-gradient(145deg, rgba(96,62,34,.96), rgba(40,25,13,.96)); }
+html body.pirate-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3C/svg%3E") !important; }
+/* dialogs: dark wood, brass edge, parchment ink */
+html body.pirate-mode .modal-overlay { background-color: rgba(4,12,16,.76) !important; }
+html body.pirate-mode .modal-overlay > div { background: linear-gradient(145deg, #54351f, #26160b) !important; color: #f1dfb0 !important; border: 1px solid #b98b3e !important; }
+html body.pirate-mode .modal-overlay h2, html body.pirate-mode .modal-overlay h3, html body.pirate-mode #mp-card h2, html body.pirate-mode #mp-card h3 { font-family: 'PirataTile', 'Traditional Arabic', serif; letter-spacing: .04em; }
+html body.pirate-mode .modal-overlay .text-red-400 { color: #ff9f93 !important; }
+html body.pirate-mode .modal-overlay .text-yellow-300, html body.pirate-mode .modal-overlay .text-yellow-400 { color: #e8b84f !important; }
+html body.pirate-mode .modal-overlay .text-gray-200, html body.pirate-mode .modal-overlay .text-gray-400 { color: #efe0b8 !important; }
+html body.pirate-mode .modal-overlay .bg-green-600 { background-color: #2f8a66 !important; } html body.pirate-mode .modal-overlay .bg-green-600:hover { background-color: #277455 !important; }
+html body.pirate-mode .modal-overlay .bg-gray-500, html body.pirate-mode .modal-overlay .bg-gray-600, html body.pirate-mode .modal-overlay .bg-gray-700 { background-color: #6d5436 !important; }
+html body.pirate-mode .modal-overlay .bg-red-600 { background-color: #8f2323 !important; } html body.pirate-mode .modal-overlay .bg-red-600:hover { background-color: #751b1b !important; }
+html body.pirate-mode .modal-overlay .bg-yellow-600 { background-color: #b8892f !important; }
+html body.pirate-mode .modal-overlay input, html body.pirate-mode .modal-overlay select, html body.pirate-mode .modal-overlay textarea { background: #ecdcb2 !important; color: #3a2414 !important; border-color: #b98b3e !important; }
+html body.pirate-mode #result-new-btn { background: #2f8a66 !important; } html body.pirate-mode #result-new-btn:hover { background: #277455 !important; }
+html body.pirate-mode #result-close-btn { background: #6d5436 !important; } html body.pirate-mode #result-close-btn:hover { background: #5a4529 !important; }
+html body.pirate-mode #install-help-card { background: linear-gradient(145deg, #ecdcb2, #d3bc88) !important; color: #3a2414 !important; border-color: #8b6a2a !important; }
+html body.pirate-mode #install-help-close { background: #4b2f1b !important; color: #f1dfb0 !important; }
+/* online room window: a parchment scroll */
+html body.pirate-mode #mp-chip { background: rgba(38,24,12,.95) !important; color: #f1dfb0 !important; border-color: #b98b3e !important; }
+html body.pirate-mode #mp-modal, html body.pirate-mode #mp-undo-modal { background: rgba(4,12,16,.78) !important; }
+html body.pirate-mode #mp-card { background: linear-gradient(145deg, #ecdcb2, #d3bc88) !important; color: #3a2414 !important; border-color: #8b6a2a !important; }
+html body.pirate-mode #mp-card button.mp-btn { background: #4b2f1b !important; color: #f1dfb0 !important; }
+html body.pirate-mode #mp-card button.mp-btn.mp-alt { background: #1f7a86 !important; color: #effbff !important; }
+html body.pirate-mode #mp-card button.mp-btn.mp-danger { background: #8f2323 !important; color: #fff !important; }
+html body.pirate-mode #mp-card .mp-error { color: #9b1c1c !important; }
+html body.pirate-mode #mp-card .mp-code-display { background: rgba(75,47,27,.12) !important; }
+html body.pirate-mode #mp-toast { background: rgba(38,24,12,.96) !important; color: #f1dfb0 !important; border-color: #b98b3e !important; }
+</style>
+<script id="pirate-js">
+/* Pirate theme: make sure the two fonts it uses are loaded, then re-centre the gold letters in the tiles. Does nothing while another theme is active. */
+(function () {
+  function recenter() { try { if (window.recenterTileLetters) window.recenterTileLetters(); } catch (_) {} }
+  function sync() {
+    if (!document.body.classList.contains('pirate-mode') || !document.fonts || !document.fonts.load) return;
+    Promise.all([document.fonts.load('700 56px RuqahTile', '\u0627\u0628\u062A\u0626\u0640'), document.fonts.load('400 16px PirataTile', 'Player 1')]).then(recenter, recenter);
+    recenter();
+  }
+  function start() { sync(); if (window.MutationObserver) new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})();
+</script>
 </body>
 </html>
