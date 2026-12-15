@@ -9714,10 +9714,10 @@ html body.pirate-mode {
 /* the chart: parchment squares, sea-coloured and blood-coloured bonuses, X in the middle */
 html body.pirate-mode .board { background-color: #3a2414 !important; border-color: #6b4424 !important; box-shadow: 0 14px 34px rgba(0,0,0,.55) !important; }
 html body.pirate-mode .sq-normal { background-color: #d9c593 !important; box-shadow: inset 0 0 0 1px rgba(80,48,14,.34), inset 0 1px 0 rgba(255,246,214,.4) !important; }
-html body.pirate-mode .sq-tl { background-color: #16506f !important; }
-html body.pirate-mode .sq-dl { background-color: #2b9d98 !important; }
-html body.pirate-mode .sq-tw { background-color: #9a1d1d !important; }
-html body.pirate-mode .sq-dw { background-color: #c4651f !important; }
+html body.pirate-mode .sq-tl { background-color: #d9c593 !important; box-shadow: inset 0 0 0 1px rgba(80,48,14,.34), inset 0 1px 0 rgba(255,246,214,.4) !important; }   /* bonus squares are plain sand like the others; their colour lives in the TW / DW / TL / DL text */
+html body.pirate-mode .sq-dl { background-color: #d9c593 !important; box-shadow: inset 0 0 0 1px rgba(80,48,14,.34), inset 0 1px 0 rgba(255,246,214,.4) !important; }
+html body.pirate-mode .sq-tw { background-color: #d9c593 !important; box-shadow: inset 0 0 0 1px rgba(80,48,14,.34), inset 0 1px 0 rgba(255,246,214,.4) !important; }
+html body.pirate-mode .sq-dw { background-color: #d9c593 !important; box-shadow: inset 0 0 0 1px rgba(80,48,14,.34), inset 0 1px 0 rgba(255,246,214,.4) !important; }
 html body.pirate-mode .sq-star { background-color: #e6d3a2 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M25 25L75 75M75 25L25 75' stroke='%237e1414' stroke-width='15'/%3E%3Cpath d='M25 25L75 75M75 25L25 75' stroke='%23c22a2a' stroke-width='9'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 74% !important; }
 /* tiles: FLAT dark mahogany chips (no sheen, no bevel, no thickness, no shadow, no glare). Only the gold letter is raised; point values are hidden. Face-down tiles keep their own back (rule further down). */
 html body.pirate-mode .tile:not(.tile-hidden) > .tile-content,
@@ -9777,13 +9777,13 @@ html body.pirate-mode #game-board > .square.sq-tl:not(.has-tile)::after, html bo
     position: absolute; left: 50%; top: 50%; display: block; margin: 0; padding: 0;
     font-family: 'PirataTile', 'Traditional Arabic', 'Amiri', serif; font-weight: 400; font-style: normal;
     font-size: var(--pb-fs, 36cqw); line-height: 1; letter-spacing: .02em; white-space: nowrap; text-align: center; pointer-events: none; z-index: 1;
-    color: #f6e8be; text-shadow: 0 .045em 0 rgba(20,9,3,.55);
+    color: #16506f; text-shadow: none;
     transform: translate(-50%, -50%) translate(var(--bx, 0em), var(--by, 0em));
 }
-html body.pirate-mode #game-board > .square.sq-tw:not(.has-tile)::after { content: "TW"; --bx: var(--pb-bx-tw, 0em); --by: var(--pb-by, 0em); }
-html body.pirate-mode #game-board > .square.sq-dw:not(.has-tile)::after { content: "DW"; --bx: var(--pb-bx-dw, 0em); --by: var(--pb-by, 0em); }
-html body.pirate-mode #game-board > .square.sq-tl:not(.has-tile)::after { content: "TL"; --bx: var(--pb-bx-tl, 0em); --by: var(--pb-by, 0em); }
-html body.pirate-mode #game-board > .square.sq-dl:not(.has-tile)::after { content: "DL"; --bx: var(--pb-bx-dl, 0em); --by: var(--pb-by, 0em); }
+html body.pirate-mode #game-board > .square.sq-tw:not(.has-tile)::after { content: "TW"; color: #9a1d1d; --bx: var(--pb-bx-tw, 0em); --by: var(--pb-by, 0em); }
+html body.pirate-mode #game-board > .square.sq-dw:not(.has-tile)::after { content: "DW"; color: #c4651f; --bx: var(--pb-bx-dw, 0em); --by: var(--pb-by, 0em); }
+html body.pirate-mode #game-board > .square.sq-tl:not(.has-tile)::after { content: "TL"; color: #16506f; --bx: var(--pb-bx-tl, 0em); --by: var(--pb-by, 0em); }
+html body.pirate-mode #game-board > .square.sq-dl:not(.has-tile)::after { content: "DL"; color: #2b9d98; --bx: var(--pb-bx-dl, 0em); --by: var(--pb-by, 0em); }
 html body.pirate-mode .tile .tile-letter, html body.pirate-mode #blank-options .tile-letter, html body.pirate-mode .hint-ghost > .hint-ghost-l { font-family: 'RuqahTile', 'Amiri', 'Traditional Arabic', serif !important; font-weight: 700 !important; }
 html body.pirate-mode #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * var(--a-rq)) !important; }
 html body.pirate-mode .rack-slot .tile-letter { font-size: clamp(7px, calc(56cqw * var(--a-rq)), 400px) !important; }
