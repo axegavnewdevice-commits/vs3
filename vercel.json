@@ -18,6 +18,7 @@
     { "src": "ruqaa-tiles.woff2", "use": "@vercel/static" },
     { "src": "kufi-tiles.woff2", "use": "@vercel/static" },
     { "src": "katibeh-tiles.woff2", "use": "@vercel/static" },
+    { "src": "messiri-tiles.woff2", "use": "@vercel/static" },
     { "src": "sw.js", "use": "@vercel/static" },
     { "src": "manifest.webmanifest", "use": "@vercel/static" },
     { "src": "favicon.ico", "use": "@vercel/static" },
