@@ -9405,11 +9405,12 @@ body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 0; }
 })();
 </script>
 <style id="andalus-font">
-/* ===== ANDALUSIAN TILE FONT: Ruq'ah (default, Aref Ruqaa), Kufi (Reem Kufi), Katibeh (calligraphic), El Messiri (modern elegant) or Naskh (original). All SIL OFL, letters-only subsets. Only the Andalusian theme reads it. ===== */
+/* ===== ANDALUSIAN TILE FONT: Ruq'ah (default, Aref Ruqaa), Kufi (Reem Kufi), Katibeh (calligraphic), El Messiri (modern elegant), Mirza (flowing calligraphic) or Naskh (original). All SIL OFL, letters-only subsets. Only the Andalusian theme reads it. ===== */
 @font-face { font-family: 'RuqahTile'; src: url('ruqaa-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'KufiTile'; src: url('kufi-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'KatibehTile'; src: url('katibeh-tiles.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }   /* regular only: the 700 the tiles ask for is drawn emboldened */
 @font-face { font-family: 'MessiriTile'; src: url('messiri-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'MirzaTile'; src: url('mirza-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 #andalus-font-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
 body:not(.andalus-mode) #andalus-font-button { display: none !important; }
 /* body.andalus-tf = "a non-Naskh tile font is on"; the second class says which one. --a-rq = size boost for that font. */
@@ -9417,6 +9418,7 @@ html body.andalus-mode.andalus-ruqah   { --a-rq: 1.15; --a-ff: 'RuqahTile'; }   
 html body.andalus-mode.andalus-kufi    { --a-rq: 1.15; --a-ff: 'KufiTile'; }      /* Kufi: round letters small, wide ones full size */
 html body.andalus-mode.andalus-katibeh { --a-rq: 1.25; --a-ff: 'KatibehTile'; }   /* Katibeh ink is ~0.8x Naskh */
 html body.andalus-mode.andalus-messiri { --a-rq: .95;  --a-ff: 'MessiriTile'; }   /* El Messiri ink is ~1.07x Naskh, widest letters (س ش) 1.24 */
+html body.andalus-mode.andalus-mirza   { --a-rq: 1.15; --a-ff: 'MirzaTile'; }      /* Mirza ink is ~0.87x Naskh */
 html body.andalus-mode.andalus-tf .tile .tile-letter,
 html body.andalus-mode.andalus-tf #blank-options .tile-letter,
 html body.andalus-mode.andalus-tf .hint-ghost > .hint-ghost-l { font-family: var(--a-ff), 'Amiri', 'Traditional Arabic', serif !important; font-weight: 700 !important; }
@@ -9426,11 +9428,11 @@ html body.andalus-mode.andalus-tf #blank-options .tile-letter { font-size: calc(
 html body.andalus-mode.andalus-tf .hint-ghost { font-size: calc(var(--board-tile-letter-size, clamp(5px, 56cqw, 400px)) * var(--a-rq)); }
 </style>
 <script id="andalus-font-js">
-/* Tile font choice: a hidden button that the round menu shows (as an "A" circle) only while the Andalusian theme is on. Each press cycles Ruq'ah -> Kufi -> Katibeh -> El Messiri -> Naskh. Remembered on this device. */
+/* Tile font choice: a hidden button that the round menu shows (as an "A" circle) only while the Andalusian theme is on. Each press cycles Ruq'ah -> Kufi -> Katibeh -> El Messiri -> Mirza -> Naskh. Remembered on this device. */
 (function () {
-  var KEY = 'arabic-scrabble-andalus-font-v1', MODES = ['ruqah', 'kufi', 'katibeh', 'messiri', 'naskh'];
-  var NAMES = { ruqah: "Ruq'ah", kufi: 'Kufi', katibeh: 'Katibeh', messiri: 'El Messiri', naskh: 'Naskh' };
-  var FAM = { ruqah: 'RuqahTile', kufi: 'KufiTile', katibeh: 'KatibehTile', messiri: 'MessiriTile' };
+  var KEY = 'arabic-scrabble-andalus-font-v1', MODES = ['ruqah', 'kufi', 'katibeh', 'messiri', 'mirza', 'naskh'];
+  var NAMES = { ruqah: "Ruq'ah", kufi: 'Kufi', katibeh: 'Katibeh', messiri: 'El Messiri', mirza: 'Mirza', naskh: 'Naskh' };
+  var FAM = { ruqah: 'RuqahTile', kufi: 'KufiTile', katibeh: 'KatibehTile', messiri: 'MessiriTile', mirza: 'MirzaTile' };
   var mode = 'ruqah';   // default; a saved choice overrides it
   try { var sv = localStorage.getItem(KEY); if (MODES.indexOf(sv) >= 0) mode = sv; } catch (_) {}
   var btn = document.createElement('button');
