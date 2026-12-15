@@ -9734,13 +9734,35 @@ html body.pirate-mode .tile:not(.tile-hidden) .tile-letter, html body.pirate-mod
     color: #e2bf6a !important;
     text-shadow: 0 .022em 0 #170b04, 0 .044em 0 #170b04, 0 .07em .05em rgba(0,0,0,.55), 0 -.012em 0 rgba(255,228,160,.22) !important;
 }
-/* the "choose a letter for the blank tile" picker: the same flat tile and the same raised gold letter as everywhere else */
-html body.pirate-mode #blank-options { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: .5rem !important; }
-html body.pirate-mode #blank-options > button {
-    position: relative; container-type: inline-size; aspect-ratio: 1 / 1; width: 100% !important; height: auto !important; min-width: 0 !important; padding: 0 !important; overflow: hidden;
+/* the "choose a letter for the blank tile" picker: the water theme's fixed centred box (all letters at once, no scrolling, no explanation line), letters as pirate tiles (flat mahogany, raised gold letter) */
+html body.pirate-mode #blank-select-modal { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); box-sizing: border-box; overflow: hidden !important; }
+html body.pirate-mode #blank-select-modal > div {
+    --bcols: 7; --brows: 5;
+    box-sizing: border-box !important; display: flex !important; flex-direction: column !important; overflow: hidden !important;
+    width: min(65%, max(286px, 46.8vmin)) !important; max-width: none !important; height: min(65%, max(390px, 63.7vmin)) !important; max-height: none !important;
+    padding: clamp(7px, 1.95vmin, max(13px, 1.43vmin)) !important; gap: clamp(3px, .9vmin, max(6.5px, .65vmin));
+}
+html body.pirate-mode #blank-select-modal > div > h2 { flex: 0 0 auto; margin: 0 !important; font-size: clamp(11px, 3vmin, max(14.3px, 1.7vmin)) !important; line-height: 1.2 !important; }
+html body.pirate-mode #blank-select-modal > div > p { display: none !important; }   /* no "the blank still has 0 points" line */
+html body.pirate-mode #blank-options {
+    flex: 1 1 0 !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow: hidden !important;
+    container-type: size; display: grid !important; gap: 0 !important;
+    grid-template-columns: repeat(var(--bcols), 1fr) !important; grid-template-rows: repeat(var(--brows), 1fr) !important; place-items: center;
+}
+html body.pirate-mode #blank-select-modal > div > div:last-child { flex: 0 0 auto; margin: 0 !important; justify-content: center !important; }
+html body.pirate-mode #cancel-blank-btn { padding: clamp(4px, 1.17vmin, max(6.5px, .78vmin)) clamp(12px, 3.9vmin, max(21px, 2.34vmin)) !important; font-size: clamp(10px, 2.34vmin, max(10.4px, 1.3vmin)) !important; }
+@media (orientation: landscape) {
+    html body.pirate-mode #blank-select-modal > div { --bcols: 11; --brows: 3; width: min(65%, max(507px, 70.2vh)) !important; height: min(65%, max(299px, 41.6vh)) !important; }
+    html body.pirate-mode #blank-select-modal > div > h2 { font-size: clamp(10px, 2.86vh, max(14.3px, 1.69vh)) !important; }
+}
+@media (orientation: portrait) {
+    html body.pirate-mode #blank-options > button:nth-child(29) { grid-column-start: 2; }   /* last row has 5 letters in 7 columns: start in column 2 = dead centre */
+}
+html body.pirate-mode.pirate-mode #blank-options > button {
+    position: relative; --bc: min(calc(100cqw / var(--bcols)), calc(100cqh / var(--brows))); width: calc(var(--bc) * .9) !important; height: calc(var(--bc) * .9) !important; min-width: 0 !important; flex: none; justify-self: center; align-self: center; container-type: inline-size; padding: 0 !important; overflow: hidden;
     background-color: #4b2c17 !important; background-image: none !important; border: 0 !important; border-radius: 8.7% !important; box-shadow: none !important; color: #e2bf6a !important;
 }
-html body.pirate-mode #blank-options > button:hover, html body.pirate-mode #blank-options > button:focus-visible { background-color: #5e3a20 !important; outline: none; }
+html body.pirate-mode.pirate-mode #blank-options > button:hover, html body.pirate-mode.pirate-mode #blank-options > button:focus-visible { background-color: #5e3a20 !important; outline: none; }
 html body.pirate-mode #blank-options .tile-letter {
     position: absolute !important; left: 50% !important; top: 50% !important; margin: 0 !important; padding: 0 !important; display: block !important; width: auto !important; max-width: none !important;
     line-height: 1 !important; white-space: nowrap !important; pointer-events: none;
