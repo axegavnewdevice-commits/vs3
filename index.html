@@ -9855,27 +9855,6 @@ html body.pirate-mode #mp-card .mp-error { color: #9b1c1c !important; }
 html body.pirate-mode #mp-card .mp-code-display { background: rgba(75,47,27,.12) !important; }
 html body.pirate-mode #mp-toast { background: rgba(38,24,12,.96) !important; color: #f1dfb0 !important; border-color: #b98b3e !important; }
 
-/* ===== LAST-WORD MARKER (pirate): the word just played is lashed with a twisted hemp rope, and a gold doubloon (skull stamped) is pinned on the corner where the word begins.
-   The rope and coin scale with the squares (--lw-u is set by the last-word script); the tiles themselves are never covered, only the corner of the neighbouring square. ===== */
-html body.pirate-mode .last-word-outline {
-    --lw-w: max(2px, calc(var(--lw-u, 26px) * .075));
-    border: 0 !important; border-radius: calc(var(--lw-u, 26px) * .3) !important; box-shadow: none !important; background: none !important;
-    filter: drop-shadow(0 calc(var(--lw-u, 26px) * .03) calc(var(--lw-u, 26px) * .035) rgba(0,0,0,.65));
-}
-html body.pirate-mode .last-word-outline::before {
-    content: ''; position: absolute; inset: calc(var(--lw-w) * -.45); border-radius: inherit; padding: var(--lw-w); box-sizing: border-box;
-    background: repeating-linear-gradient(118deg, #f0cd7a 0 calc(var(--lw-w) * .5), #b4822f calc(var(--lw-w) * .5) calc(var(--lw-w) * .9), #3b2410 calc(var(--lw-w) * .9) calc(var(--lw-w) * 1.1));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-html body.pirate-mode .last-word-outline::after {
-    content: ''; position: absolute; width: calc(var(--lw-u, 26px) * .42); height: calc(var(--lw-u, 26px) * .42);
-    top: calc(var(--lw-u, 26px) * -.22); right: calc(var(--lw-u, 26px) * -.22);
-    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='g' cx='38%' cy='32%' r='80%'><stop offset='0' stop-color='%23fff0b8'/><stop offset='.45' stop-color='%23e4b850'/><stop offset='1' stop-color='%238a5a16'/></radialGradient></defs><circle cx='50' cy='50' r='47' fill='%23241206'/><circle cx='50' cy='50' r='43' fill='url(%23g)'/><circle cx='50' cy='50' r='34' fill='none' stroke='%236b430f' stroke-width='3' stroke-dasharray='5 4'/><path d='M50 24c-12 0-19 8-19 18 0 7 3 11 7 14v8h24v-8c4-3 7-7 7-14 0-10-7-18-19-18z' fill='%232a1608'/><circle cx='41' cy='44' r='5.5' fill='%23e8b84f'/><circle cx='59' cy='44' r='5.5' fill='%23e8b84f'/><path d='M50 50l-3 7h6z' fill='%23e8b84f'/><path d='M44 64v6M50 64v6M56 64v6' stroke='%23e8b84f' stroke-width='2.4' stroke-linecap='round'/></svg>") center / 100% 100% no-repeat; transform: rotate(-14deg);
-}
-html body.pirate-mode .last-word-outline.lw-fresh::after { animation: lwCoin .6s cubic-bezier(.2,.8,.3,1.25) both; animation-delay: inherit; }
-@keyframes lwCoin { from { transform: rotate(-14deg) scaleX(0); } 60% { transform: rotate(-14deg) scaleX(1.12); } to { transform: rotate(-14deg) scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { html body.pirate-mode .last-word-outline.lw-fresh::after { animation: none; } }
 /* the letters of the last word glow a little warmer gold than the rest of the board */
 html body.pirate-mode #game-board > .square.lw-tile .tile:not(.tile-hidden) .tile-letter { color: #f7dc8e !important; }
 </style>
