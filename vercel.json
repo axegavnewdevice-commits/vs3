@@ -16,6 +16,7 @@
     { "src": "fire-border.js", "use": "@vercel/static" },
     { "src": "words.bin", "use": "@vercel/static" },
     { "src": "ruqaa-tiles.woff2", "use": "@vercel/static" },
+    { "src": "ruqaa-tiles-regular.woff2", "use": "@vercel/static" },
     { "src": "kufi-tiles.woff2", "use": "@vercel/static" },
     { "src": "katibeh-tiles.woff2", "use": "@vercel/static" },
     { "src": "messiri-tiles.woff2", "use": "@vercel/static" },

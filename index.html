@@ -9416,6 +9416,7 @@ body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 0; }
 <style id="andalus-font">
 /* ===== ANDALUSIAN TILE FONT: Ruq'ah (default, Aref Ruqaa), Kufi (Reem Kufi), Katibeh (calligraphic), El Messiri (modern elegant), Mirza (flowing calligraphic) or Naskh (original). All SIL OFL, letters-only subsets. Only the Andalusian theme reads it. ===== */
 @font-face { font-family: 'RuqahTile'; src: url('ruqaa-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'RuqahTileReg'; src: url('ruqaa-tiles-regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }   /* regular (non-bold) Ruq'ah, pirate theme only */
 @font-face { font-family: 'KufiTile'; src: url('kufi-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'KatibehTile'; src: url('katibeh-tiles.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }   /* regular only: the 700 the tiles ask for is drawn emboldened */
 @font-face { font-family: 'MessiriTile'; src: url('messiri-tiles.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
@@ -9784,7 +9785,7 @@ html body.pirate-mode #game-board > .square.sq-tw:not(.has-tile)::after { conten
 html body.pirate-mode #game-board > .square.sq-dw:not(.has-tile)::after { content: "DW"; color: #c4651f; --bx: var(--pb-bx-dw, 0em); --by: var(--pb-by, 0em); }
 html body.pirate-mode #game-board > .square.sq-tl:not(.has-tile)::after { content: "TL"; color: #16506f; --bx: var(--pb-bx-tl, 0em); --by: var(--pb-by, 0em); }
 html body.pirate-mode #game-board > .square.sq-dl:not(.has-tile)::after { content: "DL"; color: #2b9d98; --bx: var(--pb-bx-dl, 0em); --by: var(--pb-by, 0em); }
-html body.pirate-mode .tile .tile-letter, html body.pirate-mode #blank-options .tile-letter, html body.pirate-mode .hint-ghost > .hint-ghost-l { font-family: 'RuqahTile', 'Amiri', 'Traditional Arabic', serif !important; font-weight: 700 !important; }
+html body.pirate-mode .tile .tile-letter, html body.pirate-mode #blank-options .tile-letter, html body.pirate-mode .hint-ghost > .hint-ghost-l { font-family: 'RuqahTileReg', 'RuqahTile', 'Amiri', 'Traditional Arabic', serif !important; font-weight: 400 !important; }
 html body.pirate-mode #game-board .square .tile-letter { font-size: calc(var(--board-tile-letter-size, 56cqw) * var(--a-rq)) !important; }
 html body.pirate-mode .rack-slot .tile-letter { font-size: clamp(7px, calc(56cqw * var(--a-rq)), 400px) !important; }
 html body.pirate-mode #blank-options .tile-letter { font-size: calc(56cqw * var(--a-rq)) !important; }
@@ -9878,7 +9879,7 @@ html body.pirate-mode #mp-toast { background: rgba(38,24,12,.96) !important; col
   function sync() {
     if (!document.body.classList.contains('pirate-mode') || !document.fonts || !document.fonts.load) return;
     var done = function () { measure(); recenter(); };
-    Promise.all([document.fonts.load('700 56px RuqahTile', '\u0627\u0628\u062A\u0626\u0640'), document.fonts.load('400 16px PirataTile', 'Player 1TWDL')]).then(done, done);
+    Promise.all([document.fonts.load('400 56px RuqahTileReg', '\u0627\u0628\u062A\u0626\u0640'), document.fonts.load('400 16px PirataTile', 'Player 1TWDL')]).then(done, done);
     measure(); recenter();
   }
   function start() { sync(); if (window.MutationObserver) new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
