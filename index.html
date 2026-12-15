@@ -9799,11 +9799,11 @@ html body.pirate-mode .turn-dot { background: #5b4128 !important; }
 html body.pirate-mode .player-turn .turn-dot { background: #f0c050 !important; box-shadow: 0 0 8px 2px rgba(240,192,80,.55) !important; }
 html body.pirate-mode .float-resize-handle::before { border-color: #f1dfb0 !important; background-color: #b98b3e !important; }
 html body.pirate-mode .shuffle-btn { color: #f1dfb0 !important; background: rgba(255,225,160,.10) !important; border-color: rgba(232,184,79,.5) !important; }
-/* the back of a tile: a gold anchor on dark wood */
+/* the back of a tile: a gold anchor on dark wood, flat with no outline (same as the open tiles) */
 html body.pirate-mode .rack .tile.tile-hidden .tile-content, html body.pirate-mode.tiles-down #game-board > .square.has-tile > .tile > .tile-content {
     background-color: #3a2414 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23e8c878' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='.9'%3E%3Ccircle cx='50' cy='24' r='7'/%3E%3Cpath d='M50 31V78M37 42H63M24 60Q28 80 50 80Q72 80 76 60M24 60l-5 6M24 60l7 3M76 60l5 6M76 60l-7 3'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 74% 74% !important;
-    border: 1px solid #b98b3e !important; border-width: max(1px, 2.2cqw) !important; border-radius: 8.7cqw !important;
-    border-bottom-width: max(1px, 2.2cqw) !important; border-bottom-color: #b98b3e !important;
+    border: 0 !important; border-width: 0 !important; border-radius: 8.7cqw !important;
+    border-bottom-width: 0 !important; border-bottom-color: transparent !important;
     box-shadow: none !important; }
 /* toolbar: brass */
 html body.pirate-mode #game-controls button#reset-move, html body.pirate-mode #game-controls button#swap-tiles, html body.pirate-mode #game-controls button#pass-turn, html body.pirate-mode #game-controls button#undo-last-move,
