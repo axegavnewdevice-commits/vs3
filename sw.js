@@ -1,5 +1,5 @@
 /* Arabic Scrabble service worker — bump CACHE_VERSION on every deploy. */
-const CACHE_VERSION = 'v357';
+const CACHE_VERSION = 'v358';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const SCOPE = self.registration.scope; // works at the domain root or in a sub-folder
@@ -12,7 +12,8 @@ const SHELL_FILES = [
   'chat.js?v=c3', 'chat.css?v=c3',   // live chat (loaded by multiplayer.js)
   'wordcheck.js?v=q12', 'words.bin',   // word list: every move is checked against it (also offline)
   'ruqaa-tiles.woff2',                 // Ruq'ah tile font (Andalusian theme, default)
-  'kufi-tiles.woff2'                   // Kufi tile font (Andalusian theme option)
+  'kufi-tiles.woff2',                  // Kufi tile font (Andalusian theme option)
+  'katibeh-tiles.woff2'                // Katibeh tile font (Andalusian theme option)
 ].map((p) => new URL(p, SCOPE).href);
 
 self.addEventListener('install', (event) => {
