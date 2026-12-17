@@ -28,9 +28,9 @@
 
   // look of each theme: plate (the shape), word colour, ornament (small symbol each side), rotation, extra glow / drips
   var LOOK = {
-    /* chalkboard: a slate with a rough double chalk frame, highlighter-yellow word; it is written on right to left and leaves chalk dust */
+    /* chalkboard: a slate with a rough double chalk frame, white word; it is written on right to left and leaves chalk dust */
     chalk:    { rot: -4, ornament: '★', plate: 'background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M3%206L30%203L62%205L97%204L96%2040L98%2070L96%2095L60%2097L34%2094L4%2096L5%2062L2%2034Z%27%20fill%3D%27%23141414%27/%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%20vector-effect%3D%27non-scaling-stroke%27%3E%3Cpath%20d%3D%27M3%206L30%203L62%205L97%204L96%2040L98%2070L96%2095L60%2097L34%2094L4%2096L5%2062L2%2034Z%27%20stroke-width%3D%273%27%20vector-effect%3D%27non-scaling-stroke%27/%3E%3Cpath%20d%3D%27M6%2010L50%208L94%209L93%2052L94%2091L48%2090L7%2092L8%2048L5%207%27%20stroke-width%3D%271.2%27%20opacity%3D%27.6%27%20vector-effect%3D%27non-scaling-stroke%27/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(0 .08em .2em rgba(0,0,0,.6));',
-                color: '#e6ff00', shadow: '0 0 .02em #e6ff00,.02em .02em 0 rgba(255,255,255,.35)', glow: '255,255,255', ring: '255,255,255', weight: 700 },
+                color: '#fff', shadow: '0 0 .02em #fff,.02em .02em 0 rgba(255,255,255,.35)', glow: '255,255,255', ring: '255,255,255', weight: 700 },
     academic: { rot: -8, ornament: '✦', plate: 'background:rgba(247,236,208,.95);border:.045em double #b3261e;border-radius:.18em;box-shadow:0 .08em .3em rgba(0,0,0,.45),inset 0 0 0 .02em rgba(179,38,30,.35);',
                 color: '#b3261e', shadow: '0 0 .01em #b3261e,.02em .02em 0 rgba(120,20,14,.35)', glow: '179,38,30', ring: '179,38,30', weight: 700 },
     girly:    { rot: -6, ornament: '♥', plate: 'background:linear-gradient(160deg,#ff9fcb,#e2548f);border:.04em solid #fff;border-radius:.5em;box-shadow:0 .08em .3em rgba(150,30,90,.5),0 0 .5em rgba(255,176,212,.7);',
