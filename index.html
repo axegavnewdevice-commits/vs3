@@ -3854,7 +3854,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 btn.type = 'button';
                 btn.className = 'px-2 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded shadow-sm';
                 // Show only the letter for blank selection (no points)
-                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode') || document.body.classList.contains('andalus-mode') || document.body.classList.contains('pirate-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
+                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode') || document.body.classList.contains('andalus-mode') || document.body.classList.contains('pirate-mode') || document.body.classList.contains('scratch-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
                 btn.dataset.letter = t.letter;
                 btn.onclick = () => {
                     // Assign chosen letter to the blank tile instance (value remains 0)
@@ -9948,6 +9948,46 @@ html body.scratch-mode.scratch-mode #game-board > .square.has-tile > .tile > .ti
 html body.scratch-mode.scratch-mode #game-board > .square.has-tile > .tile.tile-selected-border > .tile-content { transform:none !important; }
 html body.scratch-mode.scratch-mode #game-board > .square.has-tile > .tile.tile-hidden:not(.tile-selected-border) > .tile-content { background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3CclipPath%20id%3D%27c%27%3E%3Cpath%20d%3D%27M6%209L20%204L38%207L57%203L76%206L94%205L96%2024L93%2043L97%2062L94%2080L95%2094L77%2092L58%2097L40%2093L21%2096L5%2093L7%2074L3%2055L6%2037L4%2020Z%27/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath%20d%3D%27M6%209L20%204L38%207L57%203L76%206L94%205L96%2024L93%2043L97%2062L94%2080L95%2094L77%2092L58%2097L40%2093L21%2096L5%2093L7%2074L3%2055L6%2037L4%2020Z%27%20fill%3D%27%23222%27/%3E%3Cg%20clip-path%3D%27url%28%23c%29%27%20stroke%3D%27%23fff%27%20opacity%3D%27.6%27%3E%3Cpath%20d%3D%27M-30%20100L4%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M-21%20100L20%200%27%20stroke-width%3D%271.8%27/%3E%3Cpath%20d%3D%27M-12%20100L23%200%27%20stroke-width%3D%271.8%27/%3E%3Cpath%20d%3D%27M-3%20100L40%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M6%20100L48%200%27%20stroke-width%3D%271.8%27/%3E%3Cpath%20d%3D%27M15%20100L62%200%27%20stroke-width%3D%271.8%27/%3E%3Cpath%20d%3D%27M24%20100L61%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M33%20100L69%200%27%20stroke-width%3D%271.2%27/%3E%3Cpath%20d%3D%27M42%20100L92%200%27%20stroke-width%3D%271.8%27/%3E%3Cpath%20d%3D%27M51%20100L91%200%27%20stroke-width%3D%271.2%27/%3E%3Cpath%20d%3D%27M60%20100L102%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M69%20100L103%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M78%20100L129%200%27%20stroke-width%3D%271.2%27/%3E%3Cpath%20d%3D%27M87%20100L135%200%27%20stroke-width%3D%271.2%27/%3E%3C/g%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209L20%204L38%207L57%203L76%206L94%205L96%2024L93%2043L97%2062L94%2080L95%2094L77%2092L58%2097L40%2093L21%2096L5%2093L7%2074L3%2055L6%2037L4%2020Z%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M8%207L50%206L93%208L95%2050L93%2093L50%2095L7%2092L5%2050Z%27%20stroke-width%3D%271%27%20opacity%3D%27.6%27/%3E%3C/g%3E%3C/svg%3E") !important; }
 html body.scratch-mode.scratch-mode #game-board > .square.has-tile > .tile.tile-hidden:not(.tile-selected-border) > .tile-content > * { visibility:hidden !important; }
+/* blank-letter picker: pirate picker layout, drawn in chalk */
+html body.scratch-mode #blank-select-modal { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); box-sizing: border-box; overflow: hidden !important; }
+html body.scratch-mode #blank-select-modal > div {
+    --bcols: 7; --brows: 5;
+    box-sizing: border-box !important; display: flex !important; flex-direction: column !important; overflow: hidden !important;
+    width: min(65%, max(286px, 46.8vmin)) !important; max-width: none !important; height: min(65%, max(390px, 63.7vmin)) !important; max-height: none !important;
+    padding: clamp(7px, 1.95vmin, max(13px, 1.43vmin)) !important; gap: clamp(3px, .9vmin, max(6.5px, .65vmin));
+}
+html body.scratch-mode #blank-select-modal > div > h2 { flex: 0 0 auto; margin: 0 !important; font-size: clamp(11px, 3vmin, max(14.3px, 1.7vmin)) !important; line-height: 1.2 !important; }
+html body.scratch-mode #blank-select-modal > div > p { display: none !important; }   /* no "the blank still has 0 points" line */
+html body.scratch-mode #blank-options {
+    flex: 1 1 0 !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow: hidden !important;
+    container-type: size; display: grid !important; gap: 0 !important;
+    grid-template-columns: repeat(var(--bcols), 1fr) !important; grid-template-rows: repeat(var(--brows), 1fr) !important; place-items: center;
+}
+html body.scratch-mode #blank-select-modal > div > div:last-child { flex: 0 0 auto; margin: 0 !important; justify-content: center !important; }
+html body.scratch-mode #cancel-blank-btn { padding: clamp(4px, 1.17vmin, max(6.5px, .78vmin)) clamp(12px, 3.9vmin, max(21px, 2.34vmin)) !important; font-size: clamp(10px, 2.34vmin, max(10.4px, 1.3vmin)) !important; }
+@media (orientation: landscape) {
+    html body.scratch-mode #blank-select-modal > div { --bcols: 11; --brows: 3; width: min(65%, max(507px, 70.2vh)) !important; height: min(65%, max(299px, 41.6vh)) !important; }
+    html body.scratch-mode #blank-select-modal > div > h2 { font-size: clamp(10px, 2.86vh, max(14.3px, 1.69vh)) !important; }
+}
+@media (orientation: portrait) {
+    html body.scratch-mode #blank-options > button:nth-child(29) { grid-column-start: 2; }   /* last row has 5 letters in 7 columns: start in column 2 = dead centre */
+}
+html body.scratch-mode.scratch-mode #blank-options > button {
+    position: relative; --bc: min(calc(100cqw / var(--bcols)), calc(100cqh / var(--brows))); width: calc(var(--bc) * .9) !important; height: calc(var(--bc) * .9) !important; min-width: 0 !important; flex: none; justify-self: center; align-self: center; container-type: inline-size; padding: 0 !important; overflow: hidden;
+    background-color: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #fff !important;
+}
+html body.scratch-mode #blank-options .tile-letter {
+    position: absolute !important; left: 50% !important; top: 50% !important; margin: 0 !important; padding: 0 !important; display: block !important; width: auto !important; max-width: none !important;
+    line-height: 1 !important; white-space: nowrap !important; pointer-events: none;
+    transform: translate(-50%, -50%) translate(calc(var(--lx, 0) * 1em), calc(var(--ly, 0) * 1em)) !important;
+}
+
+html body.scratch-mode.scratch-mode #blank-select-modal > div { background:#141414 !important; border:3px solid #fff !important; outline:1px solid rgba(255,255,255,.6); outline-offset:-8px; border-radius:6px !important; box-shadow:0 10px 30px #000 !important; }
+html body.scratch-mode.scratch-mode #blank-select-modal h2 { color:#fff !important; font-family:'Chalkboard SE','Comic Sans MS',cursive; }
+html body.scratch-mode.scratch-mode #blank-options > button { background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3CclipPath%20id%3D%27c%27%3E%3Cpath%20d%3D%27M6%209L20%204L38%207L57%203L76%206L94%205L96%2024L93%2043L97%2062L94%2080L95%2094L77%2092L58%2097L40%2093L21%2096L5%2093L7%2074L3%2055L6%2037L4%2020Z%27/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath%20d%3D%27M6%209L20%204L38%207L57%203L76%206L94%205L96%2024L93%2043L97%2062L94%2080L95%2094L77%2092L58%2097L40%2093L21%2096L5%2093L7%2074L3%2055L6%2037L4%2020Z%27%20fill%3D%27%23141414%27/%3E%3Cg%20clip-path%3D%27url%28%23c%29%27%20stroke%3D%27%23fff%27%20opacity%3D%27.14%27%3E%3Cpath%20d%3D%27M-30%20100L9%200%27%20stroke-width%3D%271.8%27/%3E%3Cpath%20d%3D%27M-21%20100L18%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M-12%20100L28%200%27%20stroke-width%3D%271.8%27/%3E%3Cpath%20d%3D%27M-3%20100L46%200%27%20stroke-width%3D%271.8%27/%3E%3Cpath%20d%3D%27M6%20100L47%200%27%20stroke-width%3D%271.2%27/%3E%3Cpath%20d%3D%27M15%20100L59%200%27%20stroke-width%3D%271.2%27/%3E%3Cpath%20d%3D%27M24%20100L71%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M33%20100L84%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M42%20100L83%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M51%20100L90%200%27%20stroke-width%3D%271.2%27/%3E%3Cpath%20d%3D%27M60%20100L111%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M69%20100L113%200%27%20stroke-width%3D%270.7%27/%3E%3Cpath%20d%3D%27M78%20100L123%200%27%20stroke-width%3D%271.2%27/%3E%3Cpath%20d%3D%27M87%20100L139%200%27%20stroke-width%3D%270.7%27/%3E%3C/g%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209L20%204L38%207L57%203L76%206L94%205L96%2024L93%2043L97%2062L94%2080L95%2094L77%2092L58%2097L40%2093L21%2096L5%2093L7%2074L3%2055L6%2037L4%2020Z%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M8%207L50%206L93%208L95%2050L93%2093L50%2095L7%2092L5%2050Z%27%20stroke-width%3D%271%27%20opacity%3D%27.6%27/%3E%3C/g%3E%3C/svg%3E") !important; background-size:100% 100% !important; background-repeat:no-repeat !important; }
+html body.scratch-mode.scratch-mode #blank-options > button:hover, html body.scratch-mode.scratch-mode #blank-options > button:focus-visible { background-color:#555 !important; outline:none; }
+html body.scratch-mode.scratch-mode #blank-options .tile-letter { color:#fff !important; text-shadow:none !important; font-size:calc(56cqw * var(--a-rq, 1)) !important; font-weight:800; }
+html body.scratch-mode.scratch-mode #cancel-blank-btn { background:#141414 !important; color:#fff !important; border:2px dashed #fff !important; border-radius:8px !important; font-family:'Chalkboard SE','Comic Sans MS',cursive; }
 </style>
 <script id="pirate-js">
 /* Pirate theme: make sure the two fonts it uses are loaded, then re-centre the gold letters in the tiles. Does nothing while another theme is active. */
