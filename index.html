@@ -4786,6 +4786,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
       const curTheme = () => { const c = document.body.classList; return c.contains('scratch-mode') ? 'scratch' : c.contains('andalus-mode') ? 'andalus' : c.contains('circle-mode') ? 'circle' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
       const backTheme = () => { const p = lsGet(prevKey); return CYCLE.includes(p) ? p : 'academic'; };
+      window.__themePick = { list: CYCLE.slice(), colors: THEME_COLORS, cur: curTheme, set: (n) => { if (CYCLE.indexOf(n) < 0) return; setTheme(n); lsSet(themeKey, n); } };   // used by the menu ring's theme picker
       const sha256 = (() => {
         const K = [], H0 = [];
         for (let c = 2, n = 0; n < 64; c++) {
@@ -5693,6 +5694,9 @@ html body.girly-mode .sq-star {
       transition: opacity .16s ease; will-change: transform, opacity; touch-action: none; -webkit-tap-highlight-color: transparent; }
     #fab-layer .fab-item.fab-enter { transition: opacity .16s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
     #fab-layer .fab-item svg { width: 52%; height: 52%; pointer-events: none; }
+    #fab-layer .fab-panel { position: absolute; border-radius: 22px; background: var(--fab-bg2); border: 1px solid var(--fab-bd); box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+    #fab-layer .fab-item.fab-theme { border: 2px solid var(--fab-bd); }
+    #fab-layer .fab-item.fab-theme.fab-on { box-shadow: 0 0 0 3px var(--fab-ic), 0 2px 8px rgba(0, 0, 0, .3); }
     #fab-layer .fab-item:disabled { opacity: .35 !important; cursor: default; }
     #fab-layer .fab-item.fab-on { box-shadow: 0 0 0 2px var(--fab-ic), 0 2px 8px rgba(0, 0, 0, .25); }
     #fab-layer .fab-item:focus-visible { outline: 2px solid var(--fab-ic); outline-offset: 3px; }
@@ -5867,6 +5871,9 @@ html body.girly-mode .sq-star {
       };
       const svg = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ICON[k] + '</svg>';
       const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      /* theme picker: [theme, its own icon, its name]. Icons are the ones the old cycle button already used. */
+      const TH = [['academic', 'cap', 'academic'], ['emerald', 'gem', 'emerald'], ['sky', 'cloudsun', 'sky'], ['pirate', 'anchor', 'pirate'], ['girly', 'heart', 'girly'], ['light', 'sun', 'army'], ['horror', 'skull', 'horror'], ['pop', 'drop', 'water'], ['andalus', 'star8', 'andalusian'], ['scratch', 'blocks', 'scratch']];
+      let themeMode = false;
 
       /* Chooses which way the arc opens: every 15 degrees is tried, an arc that stays on the screen and avoids the board and racks wins. */
       function fabPick(cx, cy, R, D, sp, N, W, H, rects) {
@@ -5914,7 +5921,7 @@ html body.girly-mode .sq-star {
         if (o.k === 'pause') return /استئناف|متابعة/.test(t) ? 'play' : 'pause';
         if (o.k === 'vol') return o.real.classList.contains('sound-off') ? 'volx' : 'vol';
         if (o.k === 'shield') return (window.validationOn && !window.validationOn()) ? 'shieldx' : 'shield';
-        if (o.k === 'moon') { const c = document.body.classList; return c.contains('andalus-mode') ? 'blocks' : c.contains('circle-mode') || c.contains('scratch-mode') ? 'cap' : c.contains('pop-mode') ? 'star8' : c.contains('academic-mode') ? 'gem' : c.contains('emerald-mode') ? 'cloudsun' : c.contains('sky-mode') ? 'anchor' : c.contains('pirate-mode') ? 'heart' : c.contains('girly-mode') ? 'sun' : c.contains('horror-mode') ? 'drop' : 'skull'; }   // the theme circle shows the NEXT theme: academic > girly (heart), girly > olive (sun), olive > horror (skull), horror > academic (cap)
+        if (o.k === 'moon') { const P = window.__themePick, c = P ? P.cur() : 'academic'; const t = TH.filter((x) => x[0] === c)[0]; return t ? t[1] : 'circle'; }   // the theme circle shows the theme you are on now; tapping it opens the picker
         if (o.k === 'lock') return document.body.classList.contains('layout-locked') ? 'lock' : 'unlock';
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
@@ -5951,6 +5958,11 @@ html body.girly-mode .sq-star {
 
       function showTip(item) {
         hideTip();
+        if (themeMode) {
+          const r = item.getBoundingClientRect();
+          tipEl = document.createElement('div'); tipEl.className = 'fab-tip'; tipEl.textContent = item.getAttribute('aria-label') || '';
+          tipEl.style.left = clamp(r.left + r.width / 2, 60, window.innerWidth - 60) + 'px'; tipEl.style.top = clamp(r.top - 20, 24, window.innerHeight - 24) + 'px'; layer.appendChild(tipEl); tipShown = true; return;
+        }
         const i = +item.dataset.i, w = i - offset, a = (mid - ((N - 1) / 2 - w) * sp) * Math.PI / 180;
         const ix = cx + R * Math.cos(a), iy = cy - R * Math.sin(a), len = D * 0.5 + 26;
         const tx = clamp(ix + Math.cos(a) * len, 60, window.innerWidth - 60), ty = clamp(iy - Math.sin(a) * len, 24, window.innerHeight - 24);
@@ -5990,11 +6002,16 @@ html body.girly-mode .sq-star {
         const item = e.target.closest('.fab-item'); if (!item) return;
         e.preventDefault();
         if (tipShown) { tipShown = false; return; }               // a long press only shows the name
+        if (themeMode) {                                           // theme picker: a tap applies that theme, the picker stays open
+          const t = item.dataset.t, P = window.__themePick; if (!t || !P) return;
+          P.set(t); items.forEach((b) => b.classList.toggle('fab-on', b.dataset.t === t)); return;
+        }
         if (Date.now() - dragEnd < 250) return;                    // the end of a swipe is not a tap
         const i = +item.dataset.i, w = i - offset;
         if (w < -0.4 || w > N - 0.6) { step(w < 0 ? -1 : 1); return; }   // tapping a faded edge circle turns the ring one step
         const real = list[i].real;
         if (real.disabled) return;
+        if (list[i].id === 'theme-toggle' && window.__themePick) { openThemes(); return; }
         real.click(); close(false);
       }
       function onWheel(e) { e.preventDefault(); const now = Date.now(); if (total <= N || now - wheelAt < 140) return; wheelAt = now; step(e.deltaY > 0 ? 1 : -1); }
@@ -6003,6 +6020,51 @@ html body.girly-mode .sq-star {
         if (e.key === 'Escape') { e.preventDefault(); close(true); }
         else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
         else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+      }
+      /* The theme picker: every theme at once as round swatches (5 x 2) beside the menu button, on the side with room (away from the board and racks). */
+      function openThemes() {
+        const P = window.__themePick; if (!P || !layer) return;
+        const th = TH.filter((t) => P.list.indexOf(t[0]) >= 0); if (!th.length) return;
+        hideTip(); clearTimeout(tipTimer); drag = null; endEnter(); cancelAnimationFrame(anim); anim = 0;
+        themeMode = true; total = 0; N = 5;
+        const W = window.innerWidth, H = window.innerHeight, pad = 10, cols = 5, rows = Math.ceil(th.length / cols);
+        const gap = Math.max(6, Math.round(D * 0.2));
+        const d = Math.max(28, Math.min(D, Math.floor((W - 2 * pad - 2 * 4 - (cols - 1) * gap) / cols)));
+        const pw = cols * d + (cols - 1) * gap, ph = rows * d + (rows - 1) * gap;
+        const rects = ['game-board', 'player-1-area', 'player-2-area'].map($).filter(Boolean).map((e) => e.getBoundingClientRect());
+        const link = D / 2 + 10 + pad;
+        const cand = [[cx + link, cy - ph / 2], [cx - link - pw, cy - ph / 2], [cx - pw / 2, cy + link], [cx - pw / 2, cy - link - ph]];
+        let best = null;
+        cand.forEach((c) => {
+          const x = clamp(c[0], pad + 4, W - pw - pad - 4), y = clamp(c[1], pad + 4, H - ph - pad - 4);
+          const ax = Math.max(0, Math.min(x + pw, cx + D / 2) - Math.max(x, cx - D / 2)), ay = Math.max(0, Math.min(y + ph, cy + D / 2) - Math.max(y, cy - D / 2));
+          let pen = ax * ay * 4 + (Math.abs(x - c[0]) + Math.abs(y - c[1])) * 20;
+          rects.forEach((r) => { pen += Math.max(0, Math.min(x + pw, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + ph, r.bottom) - Math.max(y, r.top)); });
+          if (!best || pen < best.pen) best = { x, y, pen };
+        });
+        layer.innerHTML = '';
+        const back = document.createElement('div'); back.className = 'fab-back'; layer.appendChild(back);
+        const panel = document.createElement('div'); panel.className = 'fab-panel';
+        panel.style.cssText = 'left:' + (best.x - pad) + 'px;top:' + (best.y - pad) + 'px;width:' + (pw + 2 * pad) + 'px;height:' + (ph + 2 * pad) + 'px';
+        layer.appendChild(panel);
+        const now = P.cur();
+        items = th.map((t, n) => {
+          const col = n % cols, row = Math.floor(n / cols), x = best.x + col * (d + gap), y = best.y + row * (d + gap);
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'fab-item fab-theme'; b.dataset.t = t[0]; b.dataset.i = String(n);
+          b.style.width = b.style.height = d + 'px';
+          const hex = (P.colors && P.colors[t[0]]) || '#444', v = parseInt(hex.slice(1), 16), lum = (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255;
+          b.style.background = hex; b.style.color = lum > 0.62 ? '#1c1c1c' : '#ffffff';
+          b.innerHTML = svg(t[1]); b.setAttribute('aria-label', t[2]); b.title = t[2];
+          if (t[0] === now) b.classList.add('fab-on');
+          b.dataset.x = x; b.dataset.y = y; b.dataset.d = d;
+          layer.appendChild(b); return b;
+        });
+        const place = (it) => { it.style.transform = 'translate(' + it.dataset.x + 'px,' + it.dataset.y + 'px)'; it.style.opacity = '1'; it.style.visibility = 'visible'; };
+        if (!reduced()) {
+          items.forEach((it) => { it.style.transition = 'none'; it.style.opacity = '0'; it.style.transform = 'translate(' + (cx - d / 2) + 'px,' + (cy - d / 2) + 'px) scale(.3)'; });
+          void layer.offsetWidth; items.forEach((it) => { it.style.transition = ''; it.classList.add('fab-enter'); place(it); });
+          const mine = items; enterTimer = setTimeout(() => mine.forEach((it) => it.classList.remove('fab-enter')), 320);
+        } else items.forEach(place);
       }
       function ensureLayer() {
         if (layer) return;
@@ -6062,7 +6124,7 @@ html body.girly-mode .sq-star {
       function close(refocus) {
         if (!isOpen) return;
         isOpen = false; cancelAnimationFrame(anim); anim = 0; clearTimeout(enterTimer); clearTimeout(tipTimer); hideTip(); drag = null;
-        layer.classList.remove('fab-open'); layer.innerHTML = ''; items = [];
+        layer.classList.remove('fab-open'); layer.innerHTML = ''; items = []; themeMode = false;
         justClosed = Date.now();
         const btn = $('menu-fab-button'); if (btn) { btn.setAttribute('aria-expanded', 'false'); if (refocus) btn.focus({ preventScroll: true }); }
       }
