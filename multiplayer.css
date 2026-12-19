@@ -210,8 +210,8 @@ html body #mp-watch #game-board {
 #mp-watch .mw-info { margin: 0 0 8px; padding: 0 10px 8px; border-radius: 0 0 10px 10px; background: var(--mw-back); font-size: .8rem; text-align: center; color: var(--mw-soft); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 body.circle-mode #mp-watch #game-board .mw-ring, body.andalus-mode #mp-watch #game-board .mw-ring { border-radius: 50%; }
 #mp-watch .mw-note { margin: 6px 0 0; padding: 6px; border-radius: 8px; background: var(--mw-card); font-size: .8rem; text-align: center; color: var(--mw-soft); }
-#mp-watch .mw-foot { display: flex; gap: 8px; margin-top: 12px; }
-#mp-watch .mw-foot button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--mw-line); background: var(--mw-card); color: inherit; font: 700 .9rem system-ui, sans-serif; cursor: pointer; }
+#mp-watch .mw-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#mp-watch .mw-foot button { flex: 1 1 calc(50% - 4px); min-height: 44px; border-radius: 10px; border: 1px solid var(--mw-line); background: var(--mw-card); color: inherit; font: 700 .9rem system-ui, sans-serif; cursor: pointer; }
 
 /* ---- landscape / laptop: board on the left at full screen height, everything else beside it, nothing to scroll ---- */
 @media (min-aspect-ratio: 5/4) {
@@ -246,3 +246,6 @@ body.circle-mode #mp-watch #game-board .mw-ring, body.andalus-mode #mp-watch #ga
   #mp-watch .mw-info, #mp-watch .mw-note { font-size: clamp(.8rem, 2vh, 1.05rem); }
   #mp-watch .mw-foot button { min-height: clamp(44px, 6vh, 64px); font-size: clamp(.9rem, 2.2vh, 1.15rem); }
 }
+
+/* the pond (animation) is drawn above the watch screen too, so a watcher who switches it on actually sees it (the game puts it under the screen's own cover) */
+html.mp-watching #water-layer, html.mp-watching #water-koi { z-index: 2147483001; }

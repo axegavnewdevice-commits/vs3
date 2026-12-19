@@ -826,7 +826,7 @@
           <p class="mw-info" id="mw-info"></p>
           <div class="mw-note">${T.watchOnly}</div>
         </div>
-        <div class="mw-foot"><button id="mw-sound" type="button"></button><button id="mw-leave" type="button">${T.watchLeave}</button></div>
+        <div class="mw-foot"><button id="mw-theme" type="button"></button><button id="mw-water" type="button"></button><button id="mw-sound" type="button"></button><button id="mw-leave" type="button">${T.watchLeave}</button></div>
       </div>`;
     document.body.appendChild(root);
     const q = (id) => document.getElementById(id);
@@ -1020,6 +1020,19 @@
     q('mw-sound').onclick = () => { const b = $('sound-toggle-button'); if (b) b.click(); paintSound(); };
     q('mw-leave').onclick = () => { location.href = location.pathname; };
     paintSound();
+
+    // a watcher picks the theme and switches the pond (animation + its water sound) on or off, right here; the choice is kept on this device like in the game
+    const THEME_NAMES = { light: 'army', pop: 'water', andalus: 'andalusian' };
+    const paintTheme = () => { const P = window.__themePick; q('mw-theme').textContent = 'theme: ' + (P ? (THEME_NAMES[P.cur()] || P.cur()) : '–'); };
+    const paintWater = () => { q('mw-water').textContent = 'pond: ' + (document.body.classList.contains('water-on') ? 'on' : 'off'); };
+    q('mw-theme').onclick = () => {
+      const P = window.__themePick; if (!P || !P.list.length) return;
+      P.set(P.list[(P.list.indexOf(P.cur()) + 1) % P.list.length]);     // next theme; leaving the hidden circle theme starts again at the first one
+      paintTheme(); setTimeout(() => { paintTheme(); syncTheme(); }, 60);
+    };
+    q('mw-water').onclick = () => { const b = $('water-toggle-button'); if (b) b.click(); setTimeout(paintWater, 80); };
+    paintTheme(); paintWater();
+    try { new MutationObserver(() => { paintTheme(); paintWater(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
 
     if (code.length !== 6) { setMsg(T.watchBadLink, T.notFound); W.stopped = true; return; }
     poll();
