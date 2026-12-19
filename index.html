@@ -5618,6 +5618,512 @@ html body.girly-mode .sq-star {
     html body.layout-locked #player-1-area > div:first-child, html body.layout-locked #player-2-area > div:first-child,
     html body.layout-locked #player-1-area .rack, html body.layout-locked #player-2-area .rack { cursor: default !important; }
     </style>
+    <script id="water-effect">
+    /* "ماء" Water: a menu-ring circle. When on, the screen is a calm pond: two slow sources send soft ripple rings across it all the time (no drops), and touching the screen sends a wave train out from
+       your finger (a dragging finger leaves a wake). The same wave field is drawn as soft light and shade over the game AND gently moves the letter tiles (on the racks and on the board), like tiles
+       floating on the water; the board, racks, buttons and menu stay still. A few koi swim slowly beneath the surface and dart away from a touch. Only the independent CSS translate / rotate / scale properties are used, never the layout, so saved layouts, dragging and scoring
+       are untouched, and the tiles are put back the moment water is turned off. Touches are only watched, never blocked. Off by default, remembered on this device.
+       Stops with "reduce motion", graphics "light" or a hidden page. WebGL draws the film; without WebGL simple rings are shown. */
+    (() => {
+      const KEY = 'arabicScrabble.water.v1';
+      const SCALE = 0.4, MAXR = 12, BUSY_MS = 33, LIFE = 6, TAU = 6.2831853;   // 0.4 of the screen size, twelve touch waves, 30 frames a second; a touch wave lasts 6 seconds
+      const SPEED = 0.42;                                                       // how fast a touch wave travels (screen heights per second)
+      // idle pond: four slow sources, each sends a steady ring wave (wave number K, speed W radians/second, strength AM) and drifts on a slow loop (FX/FY radians/second, PX/PY start angles)
+      const NS = 2, K = [44, 48], W = [5.8, 6.3], AM = [0.0140, 0.0130], DECAY = 2.0;   // DECAY: how fast a source's rings fade with distance (high = clearer separate rings)
+      const FX = [0.071, 0.093], FY = [0.062, 0.080], PX = [0, 2.1], PY = [1.0, 3.3], YC = [0.27, 0.73];   // each source keeps to its own half of the screen
+      const TOUCH = 0.07;                                                       // touch wave strength against the pond
+      let on = false;
+      try { on = localStorage.getItem(KEY) === '1'; } catch (_) {}
+      let kc = null, kx = null, koi = [], lastK = 0, sdt = 0;
+      const SARR = new Float32Array(NS * 4), PHARR = new Float32Array(NS), RARR = new Float32Array(MAXR * 4);   // reused every frame, so the garbage collector never causes a hitch
+      let lastF = 0, fEma = 17, fCnt = 0, half = false, halfT = 0, halfWait = 20000, lastStepT = 0;   // frame pacing
+      const KSC = 0.8;                                                          // koi canvas size against the screen
+      let cv = null, gl = null, prog = null, U = null, ctx2 = null, raf = 0, lastDraw = 0, rip = [], lastSpawn = 0, lastX = -99, lastY = -99, T0 = performance.now(), force2d = false;
+      const reduced = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+      const blocked = () => reduced() || (window.gfxMode && window.gfxMode() === 'light');
+      const canMove = (() => { try { return !!(window.CSS && CSS.supports && CSS.supports('translate', '1px 1px') && CSS.supports('rotate', '1deg') && CSS.supports('scale', '1')); } catch (_) { return false; } })();
+      const toast = (msg) => {
+        const old = document.getElementById('qm-toast'); if (old) old.remove();
+        const t = document.createElement('div'); t.id = 'qm-toast'; t.textContent = msg; document.body.appendChild(t);
+        setTimeout(() => { if (t.parentNode) t.remove(); }, 2600);
+      };
+      const btn = document.createElement('button');
+      btn.id = 'water-toggle-button'; btn.type = 'button'; btn.tabIndex = -1;
+      const paint = () => {
+        const txt = 'water: ' + (on ? 'on' : 'off');
+        btn.textContent = txt; btn.title = txt; btn.setAttribute('aria-label', txt); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      };
+      window.waterOn = () => on;
+
+      // ---- the wave field: the same formulas run in the shader (the light film) and in JS (the things that move) ----
+      const VS = 'attribute vec2 a;varying vec2 v;void main(){v=a*0.5+0.5;gl_Position=vec4(a,0.0,1.0);}';
+      const f1 = (n) => n.toFixed(4);
+      const FS = [
+        '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
+        'varying vec2 v;uniform float uA;uniform float uPh[' + NS + '];uniform vec4 uS[' + NS + '];uniform vec4 uR[' + MAXR + '];',
+        // one pond source: a steady ring wave that is calm right at the source, fades gently with distance
+        'float src(vec2 p,vec4 s,float k,float ph){vec2 q=p-s.xy;float d=sqrt(dot(q,q)+0.0004);return s.z*smoothstep(0.02,0.2,d)*sin(d*k-ph)*exp(-d*' + DECAY.toFixed(2) + ')*inversesqrt(1.0+d*3.0);}',
+        'float amb(vec2 p){float h=0.0;',
+        K.map((k, i) => 'h+=src(p,uS[' + i + '],' + f1(k) + ',uPh[' + i + ']);').join(''),
+        'return h;}',
+        // touch wave: a smooth wave train (a wide soft front with several crests trailing behind it), no sharp drop at the centre
+        'float rip(vec2 p){float h=0.0;for(int i=0;i<' + MAXR + ';i++){vec4 r=uR[i];if(r.w>0.0){vec2 q=p-r.xy;float d=sqrt(dot(q,q)+0.0009);float x=d-r.z*' + SPEED.toFixed(3) + ';',
+        'h+=r.w*smoothstep(0.0,0.3,r.z)*sin(x*30.0)*exp(-x*x*(x>0.0?40.0:6.0))*exp(-r.z*0.7)*inversesqrt(1.0+d*6.0);}}return h;}',
+        'float H(vec2 p){return amb(p)+rip(p)*' + f1(TOUCH) + ';}',
+        'void main(){vec2 p=vec2(v.x*uA,v.y);float e=0.004;vec2 L=vec2(-0.55,0.83);float h0=H(p);',
+        'float s=dot(vec2(H(p+vec2(e,0.0))-h0,H(p+vec2(0.0,e))-h0)/e,L)*1.5;float q=s/(0.5+abs(s));float hi=0.14*max(q,0.0);float lo=0.17*max(-q,0.0);',
+        'vec3 col=vec3(0.70,0.84,0.95);vec3 sh=vec3(0.0,0.07,0.16);gl_FragColor=vec4(col*hi+sh*lo,hi+lo);}'
+      ].join('\n');
+
+      // per-frame state for JS sampling (sources, phases, touch waves, all in the shader's coordinates: x 0..A, y 0..1 upwards)
+      const S = { A: 0.5, x: new Array(NS).fill(0), y: new Array(NS).fill(0), ph: new Array(NS).fill(0), r: [] };
+      const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const field = (px, py) => {
+        let h = 0;
+        for (let i = 0; i < NS; i++) {
+          const dx = px - S.x[i], dy = py - S.y[i], d = Math.sqrt(dx * dx + dy * dy + 0.0004);
+          h += AM[i] * smooth(0.02, 0.2, d) * Math.sin(d * K[i] - S.ph[i]) * Math.exp(-d * DECAY) / Math.sqrt(1 + d * 3);
+        }
+        let t = 0;
+        for (let j = 0; j < S.r.length; j++) {
+          const r = S.r[j], dx = px - r.x, dy = py - r.y, d = Math.sqrt(dx * dx + dy * dy + 0.0009), x = d - r.z * SPEED;
+          t += r.w * smooth(0, 0.3, r.z) * Math.sin(x * 30) * Math.exp(-x * x * (x > 0 ? 40 : 6)) * Math.exp(-r.z * 0.7) / Math.sqrt(1 + d * 6);
+        }
+        return h + t * TOUCH;
+      };
+
+      // ---- things that move with the water ----
+      // only the letter tiles (on the racks and on the board) move; the board, racks, buttons and menu stay still
+      // [selector, max shift px, max turn deg, max grow, per-square (unused)]
+      const GROUPS = [
+        ['.rack .tile, #game-board .tile', 3, 2, 0.06, false]
+      ];
+      let items = [], lastScan = 0;
+      const soft = (u) => u / (1 + Math.abs(u));
+      const clear = (el) => { try { el.style.removeProperty('translate'); el.style.removeProperty('rotate'); el.style.removeProperty('scale'); } catch (_) {} };
+      const clearAll = () => { items.forEach((it) => clear(it.el)); items = []; };
+      const scan = (now) => {
+        lastScan = now;
+        if (!canMove) return;
+        const lite = !!(window.gfxLite && window.gfxLite());
+        const seen = new Set(), next = [], iw = window.innerWidth, ih = window.innerHeight;
+        GROUPS.forEach((g) => {
+          if (g[4] && lite) return;
+          let list; try { list = document.querySelectorAll(g[0]); } catch (_) { return; }
+          for (let i = 0; i < list.length; i++) {
+            const el = list[i]; if (seen.has(el)) continue; seen.add(el);
+            const b = el.getBoundingClientRect();
+            if (b.width < 6 || b.height < 6 || b.right < -40 || b.left > iw + 40 || b.bottom < -40 || b.top > ih + 40) continue;   // hidden or off screen
+            next.push({ el, cx: (b.left + b.width / 2) / iw, cy: (b.top + b.height / 2) / ih, t: g[1], r: g[2], s: g[3] });
+          }
+        });
+        const keep = new Set(next.map((n) => n.el));
+        items.forEach((it) => { if (!keep.has(it.el)) clear(it.el); });
+        items = next;
+      };
+      const busyEl = (el) => { const c = el.classList; return c.contains('is-dragged') || c.contains('float-move-dragging') || c.contains('float-size-resizing'); };
+      const move = () => {
+        if (!canMove) return;
+        const dragging = document.body.classList.contains('float-layout-dragging');
+        const e = 0.006, G0 = 0.25, H0 = 0.012;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i], el = it.el;
+          if (dragging || busyEl(el)) { clear(el); continue; }
+          const px = it.cx * S.A, py = 1 - it.cy;
+          const h0 = field(px, py), gx = (field(px + e, py) - h0) / e, gy = (field(px, py + e) - h0) / e;
+          const tx = it.t * soft(gx / G0), ty = -it.t * soft(gy / G0);
+          el.style.translate = tx.toFixed(2) + 'px ' + ty.toFixed(2) + 'px';
+          if (it.r) {
+            el.style.rotate = (it.r * soft((gx - gy) / G0)).toFixed(3) + 'deg';
+            el.style.scale = (1 + it.s * soft(h0 / H0)).toFixed(4);
+          }
+        }
+      };
+
+      const sizeIt = () => {
+        if (!cv) return;
+        const w = Math.max(160, Math.round(window.innerWidth * SCALE)), h = Math.max(120, Math.round(window.innerHeight * SCALE));
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; if (gl) gl.viewport(0, 0, w, h); }
+        if (kc) { const kw = Math.max(160, Math.round(window.innerWidth * KSC)), kh = Math.max(120, Math.round(window.innerHeight * KSC)); if (kc.width !== kw || kc.height !== kh) { kc.width = kw; kc.height = kh; } }
+      };
+      const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+      const initGL = () => {
+        try {
+          gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+          if (!gl) return false;
+          const vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, FS); if (!vs || !fs) { gl = null; return false; }
+          prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return false; }
+          gl.useProgram(prog);
+          const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+          U = { ph: gl.getUniformLocation(prog, 'uPh'), s: gl.getUniformLocation(prog, 'uS'), a: gl.getUniformLocation(prog, 'uA'), r: gl.getUniformLocation(prog, 'uR') };
+          gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+          cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); force2d = true; rebuild(); }, false);
+          return true;
+        } catch (_) { gl = null; return false; }
+      };
+      const build = () => {
+        cv = document.createElement('canvas'); cv.id = 'water-layer'; cv.setAttribute('aria-hidden', 'true');
+        document.body.insertBefore(cv, document.body.firstChild);
+        kc = document.createElement('canvas'); kc.id = 'water-koi'; kc.setAttribute('aria-hidden', 'true');   // the koi sit just beneath the light film
+        document.body.insertBefore(kc, cv); kx = kc.getContext('2d'); initKoi();
+        gl = null; ctx2 = null;
+        if (force2d || !initGL()) { gl = null; ctx2 = cv.getContext('2d'); }
+        sizeIt();
+      };
+      const rebuild = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (cv && cv.parentNode) cv.remove(); cv = null; dropKoi(); if (on) { build(); kick(); } };
+
+      // ---- koi: a few real-looking koi, all the same size, swim slowly under the water (own canvas just beneath the light film, so the water shades them) ----
+      // ten koi with the patterns of show-quality koi: clean white skin, deep red, crisp black, sharp edges
+      const KOI_KINDS = ['kohaku', 'sanke', 'showa', 'tancho', 'shusui', 'utsuri', 'kohaku', 'sanke', 'showa', 'bekko'];
+      const KOI_BASE = { kohaku: '#f8f6f0', sanke: '#f8f6f0', showa: '#15151b', tancho: '#f8f6f0', shusui: '#a9bdd2', utsuri: '#15151b', bekko: '#f8f6f0' };
+      const KOI_FIN = { kohaku: '#f5eee4', sanke: '#f5eee4', showa: '#b9b6bf', tancho: '#f5eee4', shusui: '#c9d5e2', utsuri: '#8d8d96', bekko: '#f1ece4' };
+      const DARK_BASE = { showa: 1, utsuri: 1 };
+      const KOI_PROF = [[0, 0.36], [0.03, 0.62], [0.1, 0.86], [0.25, 1], [0.42, 1], [0.58, 0.9], [0.76, 0.54], [0.9, 0.32], [1, 0.25]];   // slim torpedo body: thickness from snout (0) to tail root (1)
+      const KN = 16;                                                            // spine points per fish
+      const SEG = 0.052;                                                        // spacing of the spine points (x koi length)
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+      const prof = (t) => {
+        for (let i = 1; i < KOI_PROF.length; i++) {
+          if (t <= KOI_PROF[i][0]) { const a = KOI_PROF[i - 1], b = KOI_PROF[i], u = (t - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * u * u * (3 - 2 * u); }
+        }
+        return KOI_PROF[KOI_PROF.length - 1][1];
+      };
+      const koiL = () => 0.2 * Math.min(window.innerWidth, window.innerHeight);   // every koi is the same length; the landscape size (20% of the short side) is used in portrait too
+      const blobShape = () => {                                                 // an irregular, natural-looking patch outline
+        const p1 = rnd(0, TAU), p2 = rnd(0, TAU), p3 = rnd(0, TAU), a2 = rnd(0.1, 0.22), a3 = rnd(0.06, 0.14), a5 = rnd(0.04, 0.09), pts = [];
+        for (let k = 0; k < 16; k++) { const an = k / 16 * TAU, r = 1 + a2 * Math.sin(2 * an + p1) + a3 * Math.sin(3 * an + p2) + a5 * Math.sin(5 * an + p3); pts.push([Math.cos(an) * r, Math.sin(an) * r]); }
+        return pts;
+      };
+      const makeKoi = (kind) => {
+        const iw = window.innerWidth, ih = window.innerHeight;
+        const f = { kind, L: koiL(), x: rnd(0.1, 0.9) * iw, y: rnd(0.1, 0.9) * ih, hd: rnd(0, TAU), om: 0, ph: rnd(0, TAU), fear: 0, fa: 0, sp: rnd(0.6, 0.8), pts: [] };
+        for (let i = 0; i < KN; i++) f.pts.push({ x: f.x - Math.cos(f.hd) * f.L * SEG * i, y: f.y - Math.sin(f.hd) * f.L * SEG * i });
+        // patterns live in body coordinates (t along the body 0..1, u across it -1..1, beyond +-1 runs over the side), so they bend with the fish
+        const HI = '#e2371a', SUMI = '#15151b', SHIRO = '#f8f6f0', pa = f.patches = [];
+        const add = (c, pts) => pa.push({ c, pts });
+        const wob = (a) => { const p1 = rnd(0, TAU), p2 = rnd(0, TAU), k1 = rnd(6, 10), k2 = rnd(13, 19); return (t) => a * (0.7 * Math.sin(t * k1 + p1) + 0.3 * Math.sin(t * k2 + p2)); };
+        const band = (t0, t1, uL, uR, w) => {                                    // one patch: a crisp-edged band over the back with a wavy outline
+          const n = 14, A = wob(w), B = wob(w), mid = (uL + uR) / 2, half = (uR - uL) / 2, sh = rnd(-0.06, 0.06), top = [], bot = [];   // sh slants the patch, so its ends are never square
+          for (let i = 0; i <= n; i++) { const k = i / n, t = t0 + (t1 - t0) * k, env = Math.sqrt(Math.max(0.02, 1 - Math.pow(2 * k - 1, 4))), ut = mid + half * env + A(t), ub = mid - half * env + B(t); top.push([t + sh * (ut - mid) / half, ut]); bot.push([t + sh * (ub - mid) / half, ub]); }
+          return top.concat(bot.reverse());
+        };
+        const steps = (n, t0, t1, col, gap, uL, uR) => { const span = (t1 - t0) / n; for (let i = 0; i < n; i++) { const lean = rnd(-0.6, 0.6); add(col, band(t0 + span * i + rnd(0, gap), t0 + span * (i + 1) - rnd(gap * 0.6, gap * 1.3), uL + lean + rnd(-0.3, 0.2), uR + lean + rnd(-0.2, 0.3), 0.2)); } };
+        const spots = (n, t0, t1, col, len, uLo, uHi) => { for (let i = 0; i < n; i++) { const a = t0 + (t1 - t0) * (i + rnd(0.05, 0.6)) / n, u = rnd(uLo, uHi), wd = rnd(0.5, 0.95); add(col, band(a, a + rnd(len * 0.9, len * 1.5), u, u + wd, 0.1)); } };
+        if (kind === 'kohaku') { if (Math.random() < 0.5) add(HI, band(0.04, 0.17, -0.72, 0.72, 0.06)); steps(2 + Math.floor(rnd(0, 1.99)), 0.2, 0.9, HI, 0.05, -1.1, 1.1); }
+        else if (kind === 'sanke') { steps(2 + Math.floor(rnd(0, 1.99)), 0.18, 0.88, HI, 0.05, -1.1, 1.1); spots(3 + Math.floor(rnd(0, 2)), 0.3, 0.86, SUMI, 0.085, -1.0, 0.3); }
+        else if (kind === 'showa') { steps(3, 0.08, 0.88, HI, 0.04, -1.2, 1.2); add(SHIRO, band(0.52, 0.7, -0.55, 0.65, 0.09)); spots(2, 0.4, 0.9, SUMI, 0.07, -0.9, 0.2); }
+        else if (kind === 'tancho') { const pts = [], c0 = rnd(0.075, 0.09), cu = rnd(-0.08, 0.08); for (let k = 0; k < 20; k++) { const an = k / 20 * TAU; pts.push([c0 + 0.056 * Math.cos(an), cu + 0.6 * Math.sin(an)]); } add(HI, pts); }
+        else if (kind === 'shusui') {
+          add('#4a6b93', band(0.03, 0.98, -0.34, 0.34, 0.05));                    // the dark blue scale row along the back
+          for (let sd = -1; sd <= 1; sd += 2) { const t0 = rnd(0.18, 0.26); steps(2 + Math.floor(rnd(0, 2)), t0, rnd(0.8, 0.92), '#e4501f', 0.05, sd < 0 ? -1.5 : 0.55, sd < 0 ? -0.55 : 1.5); }
+        }
+        else if (kind === 'utsuri') { const col = Math.random() < 0.5 ? HI : '#ecebe4'; steps(3, 0.08, 0.88, col, 0.05, -1.0, 1.0); }
+        else if (kind === 'bekko') { spots(4 + Math.floor(rnd(0, 2)), 0.2, 0.88, SUMI, 0.1, -1.0, 0.1); add(SUMI, band(0.05, 0.14, -0.5, 0.5, 0.05)); }
+        return f;
+      };
+      const initKoi = () => {
+        const lite = !!(window.gfxLite && window.gfxLite());
+        koi = []; for (let i = 0; i < (lite ? 4 : 10); i++) koi.push(makeKoi(KOI_KINDS[i]));
+        lastK = 0; sdt = 0;
+      };
+      const dropKoi = () => { if (kc && kc.parentNode) kc.remove(); kc = null; kx = null; koi = []; };
+      const scareKoi = (px, py, strong) => {                                    // a touch startles the koi near it: they dart away
+        const R = window.innerHeight * (strong ? 0.42 : 0.26);
+        koi.forEach((f) => {
+          const d = Math.hypot(f.x - px, f.y - py);
+          if (d < R) { f.fear = Math.max(f.fear, Math.min(1, (1 - d / R) * (strong ? 1 : 0.5) + (strong ? 0.25 : 0))); f.fa = Math.atan2(f.y - py, f.x - px); }
+        });
+      };
+      const updKoi = (f, dt) => {
+        const iw = window.innerWidth, ih = window.innerHeight; f.L = koiL(); const L = f.L;
+        f.fear = Math.max(0, f.fear - dt * 0.45);
+        f.om += (Math.random() - 0.5) * 0.822 * Math.sqrt(dt); f.om *= Math.exp(-dt * 1.2);      // brisk wandering
+        const m = L * 0.8, out = Math.min(1, Math.max(0, m - f.x, f.x - (iw - m), m - f.y, f.y - (ih - m)) / m);
+        if (out > 0) f.om += angDiff(f.hd, Math.atan2(ih / 2 - f.y, iw / 2 - f.x)) * dt * (1.2 + 3 * out);   // turn back before the edge
+        for (let j = 0; j < koi.length; j++) {                                                                  // keep a little room between fish
+          const o = koi[j]; if (o === f) continue;
+          const dx = f.x - o.x, dy = f.y - o.y, d = Math.hypot(dx, dy), lim = L * 0.85;
+          if (d < lim && d > 1) f.om += angDiff(f.hd, Math.atan2(dy, dx)) * dt * 2.2 * (1 - d / lim);
+        }
+        if (f.fear > 0) f.om += angDiff(f.hd, f.fa) * dt * 6 * Math.min(1, f.fear * 1.6);
+        const cap = 0.8 + 2.4 * f.fear; f.om = Math.max(-cap, Math.min(cap, f.om));
+        f.hd += f.om * dt;
+        const sp = L * f.sp * (0.85 + 0.15 * Math.sin(f.ph * 0.5)) * (1 + 2.2 * f.fear);   // quick, with a little surge between tail strokes
+        f.x = Math.max(-L * 0.3, Math.min(iw + L * 0.3, f.x + Math.cos(f.hd) * sp * dt));
+        f.y = Math.max(-L * 0.3, Math.min(ih + L * 0.3, f.y + Math.sin(f.hd) * sp * dt));
+        f.ph += dt * (3.4 + sp / L * 8);                                         // faster tail beat to match
+        const seg = L * SEG, p = f.pts; p[0].x = f.x; p[0].y = f.y;
+        for (let i = 1; i < p.length; i++) {                                    // every body point follows the one before it
+          const dx = p[i].x - p[i - 1].x, dy = p[i].y - p[i - 1].y, d = Math.hypot(dx, dy) || 1;
+          p[i].x = p[i - 1].x + dx / d * seg; p[i].y = p[i - 1].y + dy / d * seg;
+        }
+      };
+      const smoothClosed = (c, r) => {
+        const n = r.length, mid = (a, b) => [(a.x + b.x) / 2, (a.y + b.y) / 2];
+        const m0 = mid(r[n - 1], r[0]); c.beginPath(); c.moveTo(m0[0], m0[1]);
+        for (let i = 0; i < n; i++) { const m = mid(r[i], r[(i + 1) % n]); c.quadraticCurveTo(r[i].x, r[i].y, m[0], m[1]); }
+        c.closePath();
+      };
+      const finPath = (c, bs, fx, fy, gx, gy, Lf, W, flow) => {                 // broad tail fin, softly forked, trailing edge rippling
+        const P = (a, b) => [bs.x + (fx * a + gx * b) * Lf, bs.y + (fy * a + gy * b) * Lf];
+        c.beginPath(); c.moveTo(bs.x + gx * W * 0.22, bs.y + gy * W * 0.22);
+        let q = P(0.4, 0.15), q2 = P(0.82 + flow, 0.56), q3 = P(1.0, 0.42); c.bezierCurveTo(q[0], q[1], q2[0], q2[1], q3[0], q3[1]);
+        q = P(0.93, 0.24); q2 = P(0.82 + flow * 0.5, 0.0); c.quadraticCurveTo(q[0], q[1], q2[0], q2[1]);
+        q = P(0.93, -0.24); q2 = P(1.0, -0.42); c.quadraticCurveTo(q[0], q[1], q2[0], q2[1]);
+        q = P(0.82 - flow, -0.56); q2 = P(0.4, -0.15); c.bezierCurveTo(q[0], q[1], q2[0], q2[1], bs.x - gx * W * 0.22, bs.y - gy * W * 0.22);
+        c.closePath();
+        return P;
+      };
+      const drawKoi = (c, f) => {
+        const L = f.L, W = L * 0.102, N = f.pts.length, fin = KOI_FIN[f.kind], kind = f.kind;
+        // spine with the tail-beat wave added, then thickness and direction at each point
+        const rp = [];
+        for (let i = 0; i < N; i++) {
+          const p = f.pts[i], a = f.pts[Math.max(0, i - 1)], b = f.pts[Math.min(N - 1, i + 1)];
+          let tx = a.x - b.x, ty = a.y - b.y; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+          const t = i / (N - 1), wag = L * 0.05 * Math.pow(t, 1.6) * (1 + f.fear * 0.8) * Math.sin(f.ph - t * 2.6);
+          rp.push({ x: p.x - ty * wag, y: p.y + tx * wag });
+        }
+        for (let i = 0; i < N; i++) {
+          const a = rp[Math.max(0, i - 1)], b = rp[Math.min(N - 1, i + 1)];
+          let tx = a.x - b.x, ty = a.y - b.y; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+          const r = rp[i]; r.tx = tx; r.ty = ty; r.nx = -ty; r.ny = tx; r.w = W * prof(i / (N - 1));
+        }
+        const at = (t) => {                                                     // a point along the body, t = 0 snout .. 1 tail root
+          const k = Math.min(N - 1.001, Math.max(0, t * (N - 1))), i0 = Math.floor(k), fr = k - i0, A0 = rp[i0], B0 = rp[i0 + 1], m = (u, v) => u + (v - u) * fr;
+          return { x: m(A0.x, B0.x), y: m(A0.y, B0.y), tx: m(A0.tx, B0.tx), ty: m(A0.ty, B0.ty), nx: m(A0.nx, B0.nx), ny: m(A0.ny, B0.ny), w: m(A0.w, B0.w) };
+        };
+        const ring = [{ x: rp[0].x + rp[0].tx * L * 0.022, y: rp[0].y + rp[0].ty * L * 0.022 }];
+        for (let i = 0; i < N; i++) ring.push({ x: rp[i].x + rp[i].nx * rp[i].w, y: rp[i].y + rp[i].ny * rp[i].w });
+        for (let i = N - 1; i >= 0; i--) ring.push({ x: rp[i].x - rp[i].nx * rp[i].w, y: rp[i].y - rp[i].ny * rp[i].w });
+        // tail fin geometry
+        const bs = rp[N - 1]; let dx = bs.x - rp[N - 2].x, dy = bs.y - rp[N - 2].y; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+        const sw = Math.sin(f.ph - 3.0) * (0.28 + 0.35 * f.fear), cs = Math.cos(sw), sn = Math.sin(sw);
+        const fx = dx * cs - dy * sn, fy = dx * sn + dy * cs, gx = -fy, gy = fx, Lf = L * 0.36 * (1 + 0.12 * f.fear), flow = 0.06 * Math.sin(f.ph - 1.2);
+        // soft shadow on the pond floor
+        c.save(); c.translate(L * 0.035, L * 0.05); c.globalAlpha = 0.16; c.fillStyle = '#000';
+        smoothClosed(c, ring); c.fill(); finPath(c, bs, fx, fy, gx, gy, Lf, W, flow); c.fill(); c.restore();
+        // tail fin: thin, see-through, with fine rays
+        c.globalAlpha = 0.92; c.fillStyle = fin; const P = finPath(c, bs, fx, fy, gx, gy, Lf, W, flow); c.fill();
+        c.globalAlpha = 0.35; c.strokeStyle = 'rgba(105,80,60,1)'; c.lineWidth = Math.max(0.6, L * 0.003); c.stroke();
+        c.globalAlpha = 0.3; c.strokeStyle = DARK_BASE[kind] ? '#6e6b75' : 'rgba(120,95,75,1)'; c.lineWidth = Math.max(0.5, L * 0.0028);
+        for (let u = -1; u <= 1.01; u += 0.2) { const e = P(0.98 - Math.abs(u) * 0.22, u * 0.4), s0 = P(0.04, u * 0.04); c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(e[0], e[1]); c.stroke(); }
+        // pectoral fins: a big, rounded, see-through fin on each side just behind the gill, sticking out from the body and paddling; two smaller pelvic fins further back
+        for (let s = -1; s <= 1; s += 2) {
+          const r = at(0.2), ax = r.x + r.nx * s * r.w * 0.72, ay = r.y + r.ny * s * r.w * 0.72, len = L * 0.24, wd = L * 0.056;
+          const ang = Math.atan2(-r.ty, -r.tx) - s * (0.5 + 0.22 * Math.sin(f.ph * 0.8 + s * 1.3));
+          c.save(); c.translate(ax, ay); c.rotate(ang);
+          c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(len * 0.25, -wd * 0.9, len * 0.8, -wd * 0.8, len, 0); c.bezierCurveTo(len * 0.8, wd * 0.7, len * 0.25, wd * 0.7, 0, 0);
+          c.globalAlpha = 0.95; c.fillStyle = fin; c.fill();
+          c.globalAlpha = 0.4; c.strokeStyle = 'rgba(105,80,60,1)'; c.lineWidth = Math.max(0.6, L * 0.003); c.stroke();
+          c.globalAlpha = 0.32; c.lineWidth = Math.max(0.5, L * 0.0025);
+          for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(len * 0.94, k * wd * 0.34); c.stroke(); }
+          c.restore();
+          const r2 = at(0.56), bx = r2.x + r2.nx * s * r2.w * 0.8, by = r2.y + r2.ny * s * r2.w * 0.8, a2 = Math.atan2(-r2.ty, -r2.tx) - s * 0.6, pl = L * 0.09;
+          c.save(); c.translate(bx, by); c.rotate(a2); c.globalAlpha = 0.92; c.fillStyle = fin;
+          c.beginPath(); c.ellipse(pl / 2, 0, pl / 2, L * 0.019, 0, 0, TAU); c.fill();
+          c.globalAlpha = 0.35; c.strokeStyle = 'rgba(105,80,60,1)'; c.lineWidth = Math.max(0.5, L * 0.0025); c.stroke(); c.restore();
+        }
+        c.globalAlpha = 1;
+        // body: base skin colour, then patches, then roundness (dark edges, light back), then scales
+        c.save(); smoothClosed(c, ring); c.fillStyle = KOI_BASE[kind]; c.fill(); c.clip();
+        f.patches.forEach((pa) => {                                              // the pattern, painted onto the skin
+          const pts = pa.pts.map((q) => { const p = at(q[0]); return { x: p.x + p.nx * q[1] * p.w, y: p.y + p.ny * q[1] * p.w }; });
+          c.globalAlpha = 1; c.fillStyle = pa.c; smoothClosed(c, pts); c.fill();
+        });
+        // then a smooth, even roundness over everything (darker sides, lighter back)
+        c.globalAlpha = 1; smoothClosed(c, ring); c.lineJoin = 'round';
+        c.globalCompositeOperation = 'multiply'; c.strokeStyle = 'rgba(120,110,110,0.30)'; c.lineWidth = W * 0.55; c.stroke();                          // the sides fall into shade
+        c.strokeStyle = 'rgba(170,160,160,0.25)'; c.lineWidth = W * 0.28; c.stroke(); c.globalCompositeOperation = 'source-over';
+        const dark = !!DARK_BASE[kind];
+        c.strokeStyle = '#ffffff'; c.lineCap = 'round'; c.lineJoin = 'round';
+        [[1.4, 0.04], [0.9, 0.05], [0.4, 0.06]].forEach((sl) => {                                          // the back catches the light
+          c.globalAlpha = sl[1] * (dark ? 1.6 : 1); c.lineWidth = W * sl[0];
+          c.beginPath(); c.moveTo(rp[0].x, rp[0].y); for (let i = 1; i < N; i++) c.lineTo(rp[i].x, rp[i].y); c.stroke();
+        });
+        c.globalAlpha = 1; c.lineWidth = Math.max(0.5, L * 0.003);                                         // very faint overlapping scales, same hue
+        c.strokeStyle = dark ? 'rgba(255,255,255,0.05)' : 'rgba(40,25,15,0.07)';
+        c.beginPath();
+        const sr = L * 0.016; let row = 0;
+        for (let t = 0.1; t < 0.88; t += 0.026, row++) {
+          const p = at(t), back = Math.atan2(-p.ty, -p.tx);
+          for (let o = -0.9 + (row % 2) * 0.22; o <= 0.95; o += 0.44) {
+            const sx = p.x + p.nx * o * p.w, sy = p.y + p.ny * o * p.w;
+            c.moveTo(sx + Math.cos(back - 1.1) * sr, sy + Math.sin(back - 1.1) * sr); c.arc(sx, sy, sr, back - 1.1, back + 1.1);
+          }
+        }
+        c.stroke();
+        c.restore();
+        // gill cover, thin dorsal fin along the back, snout
+        c.globalAlpha = 1;
+        const g = at(0.13), gb = Math.atan2(-g.ty, -g.tx);
+        c.strokeStyle = 'rgba(20,15,10,0.28)'; c.lineWidth = Math.max(0.6, L * 0.004); c.beginPath();
+        c.moveTo(g.x + g.nx * g.w * 0.93, g.y + g.ny * g.w * 0.93); c.quadraticCurveTo(g.x + Math.cos(gb) * L * 0.035, g.y + Math.sin(gb) * L * 0.035, g.x - g.nx * g.w * 0.93, g.y - g.ny * g.w * 0.93); c.stroke();
+        const d0 = at(0.34), d1 = at(0.62); c.globalAlpha = 0.42; c.strokeStyle = fin; c.lineWidth = Math.max(1, W * 0.2); c.lineCap = 'round';
+        c.beginPath(); c.moveTo(d0.x, d0.y); const dm = at(0.48); c.lineTo(dm.x + dm.nx * W * 0.05, dm.y + dm.ny * W * 0.05); c.lineTo(d1.x, d1.y); c.stroke();
+        c.globalAlpha = 1; c.strokeStyle = 'rgba(0,0,0,0.12)'; c.lineWidth = 0.8; smoothClosed(c, ring); c.stroke();     // hairline edge
+        // barbels: two short whiskers at each corner of the mouth
+        const mo = at(0.015); c.globalAlpha = 0.75; c.strokeStyle = DARK_BASE[kind] ? '#6a6a72' : 'rgba(110,80,50,1)'; c.lineWidth = Math.max(0.6, L * 0.0035); c.lineCap = 'round';
+        for (let s = -1; s <= 1; s += 2) {
+          c.beginPath(); c.moveTo(mo.x + mo.nx * s * mo.w * 0.7, mo.y + mo.ny * s * mo.w * 0.7);
+          c.quadraticCurveTo(mo.x + mo.tx * L * 0.025 + mo.nx * s * L * 0.03, mo.y + mo.ty * L * 0.025 + mo.ny * s * L * 0.03, mo.x + mo.tx * L * 0.006 + mo.nx * s * L * 0.05, mo.y + mo.ty * L * 0.006 + mo.ny * s * L * 0.05); c.stroke();
+        }
+        // eyes: koi eyes sit on the SIDES of the head, so from above you only see a small dark oval bulging out past the head outline, gold on its outer rim, with a tiny glint
+        const e = at(0.088), er = L * 0.0125, ea = Math.atan2(e.ty, e.tx);
+        for (let s = -1; s <= 1; s += 2) {
+          const ex = e.x + e.nx * s * e.w * 0.97, ey = e.y + e.ny * s * e.w * 0.97;
+          c.save(); c.translate(ex, ey); c.rotate(ea);                           // local x runs along the head, local y across it (outwards = s)
+          c.globalAlpha = 0.22; c.fillStyle = '#000'; c.beginPath(); c.ellipse(0, -s * er * 0.1, er * 1.35, er * 0.95, 0, 0, TAU); c.fill();   // shade where it meets the head
+          c.globalAlpha = 1; c.fillStyle = '#b98b2e'; c.beginPath(); c.ellipse(0, 0, er * 1.1, er * 0.78, 0, 0, TAU); c.fill();                  // gold rim
+          c.fillStyle = '#060608'; c.beginPath(); c.ellipse(er * 0.05, -s * er * 0.16, er * 0.92, er * 0.56, 0, 0, TAU); c.fill();                // dark eye, rim showing on the outside
+          c.fillStyle = '#ffffff'; c.globalAlpha = 0.85; c.beginPath(); c.ellipse(-er * 0.3, -s * er * 0.02, er * 0.2, er * 0.1, 0, 0, TAU); c.fill();   // glint
+          c.restore(); c.globalAlpha = 1;
+        }
+      };
+      const stepKoi = (now) => {
+        if (!kc || !kx) return;
+        if (window.gfxLite && window.gfxLite() && lastK && now - lastK < 30) return;   // weak devices: about 30 frames a second
+        const dt = Math.min(0.1, Math.max(0.001, (now - (lastK || now)) / 1000)); lastK = now;   // real elapsed time: a late frame moves the fish exactly as far as the time that passed
+        koi.forEach((f) => updKoi(f, dt));
+        const iw = window.innerWidth, ih = window.innerHeight;
+        kx.setTransform(kc.width / iw, 0, 0, kc.height / ih, 0, 0); kx.clearRect(0, 0, iw, ih);
+        koi.forEach((f) => drawKoi(kx, f));
+      };
+
+      const liveState = (now) => {                                                // the pond state at this very moment (the same numbers the shader gets), for the things that move
+        const sec = (now - T0) / 1000;
+        S.A = cv.width / cv.height;
+        for (let i = 0; i < NS; i++) {
+          S.x[i] = S.A * (0.5 + 0.32 * Math.sin(FX[i] * sec + PX[i])); S.y[i] = YC[i] + 0.10 * Math.sin(FY[i] * sec + PY[i]);
+          S.ph[i] = (W[i] * sec) % TAU;
+        }
+        S.r = rip.slice(-MAXR).map((r) => ({ x: r.x * S.A, y: 1 - r.y, z: (now - r.t) / 1000, w: r.a }));
+      };
+      const frame = (now) => {
+        raf = 0;
+        if (!on || !cv) return;
+        if (document.hidden) return;                                              // visibilitychange restarts it
+        if (blocked()) { cv.style.visibility = 'hidden'; if (kc) kc.style.visibility = 'hidden'; clearAll(); return; }    // graphics light / reduced motion: nothing runs
+        cv.style.visibility = ''; if (kc) kc.style.visibility = '';
+        rip = rip.filter((r) => (now - r.t) / 1000 < LIFE);
+        if (lastF && now - lastF < 100) {                                         // how fast do frames really come?
+          fEma += (now - lastF - fEma) * 0.06; fCnt++;
+          if (!half && fCnt > 90 && fEma > 22) { half = true; halfT = now; fEma = 17; fCnt = 0; }              // cannot hold 45+ fps: an even 30 looks smoother than an uneven 40
+          else if (half && now - halfT > halfWait) { half = false; fEma = 17; fCnt = 0; halfT = now; halfWait = Math.min(120000, halfWait * 2); }   // try full speed again now and then
+        }
+        lastF = now;
+        if (half && now - lastStepT < 25) { raf = requestAnimationFrame(frame); return; }
+        lastStepT = now;
+        stepKoi(now);                                                             // the fish move at the screen's full refresh rate, the water stays at 30 frames a second
+        if (now - lastDraw < ((window.gfxLite && window.gfxLite()) ? BUSY_MS - 2 : 0)) {   // full refresh rate everywhere; only weak devices (graphics lite) keep 30 frames a second; between two water drawings the tiles still move, at the screen's full refresh rate
+          if (items.length && !(window.gfxLite && window.gfxLite())) { liveState(now); move(); }
+          raf = requestAnimationFrame(frame); return;
+        }
+        lastDraw = now;
+        sizeIt();
+        const A = cv.width / cv.height, sec = (now - T0) / 1000;
+        // the pond state for this frame (phases kept small on the page side so the waves never jitter)
+        S.A = A;
+        const sArr = SARR, phArr = PHARR;
+        for (let i = 0; i < NS; i++) {
+          S.x[i] = A * (0.5 + 0.32 * Math.sin(FX[i] * sec + PX[i])); S.y[i] = YC[i] + 0.10 * Math.sin(FY[i] * sec + PY[i]);
+          S.ph[i] = (W[i] * sec) % TAU; phArr[i] = S.ph[i];
+          sArr[i * 4] = S.x[i]; sArr[i * 4 + 1] = S.y[i]; sArr[i * 4 + 2] = AM[i];
+        }
+        const live = rip.slice(-MAXR), arr = RARR; arr.fill(0);
+        S.r = live.map((r) => ({ x: r.x * A, y: 1 - r.y, z: (now - r.t) / 1000, w: r.a }));
+        S.r.forEach((r, i) => { arr[i * 4] = r.x; arr[i * 4 + 1] = r.y; arr[i * 4 + 2] = r.z; arr[i * 4 + 3] = r.w; });
+        if (gl) {
+          gl.uniform1fv(U.ph, phArr); gl.uniform4fv(U.s, sArr); gl.uniform1f(U.a, A); gl.uniform4fv(U.r, arr);
+          gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        } else if (ctx2) {
+          const Wd = cv.width, Hh = cv.height;
+          ctx2.clearRect(0, 0, Wd, Hh);
+          ctx2.lineWidth = Math.max(1, Wd * 0.005);
+          for (let i = 0; i < NS; i++) {                                          // idle: soft rings drifting out of each source
+            const cx = S.x[i] / A * Wd, cy = (1 - S.y[i]) * Hh;
+            for (let j = 0; j < 6; j++) {
+              const rad = (((S.ph[i] / TAU) + j) / 6 * 0.9) * Hh; if (rad < 4) continue;
+              ctx2.beginPath(); ctx2.arc(cx, cy, rad, 0, TAU);
+              ctx2.strokeStyle = 'rgba(180,212,236,' + (0.09 * Math.exp(-rad / Hh * 1.6)).toFixed(3) + ')'; ctx2.stroke();
+            }
+          }
+          rip.forEach((r) => {
+            const age = (now - r.t) / 1000, k = 1 - age / LIFE;
+            for (let j = 0; j < 3; j++) {
+              const rad = (age * SPEED - j * 0.06) * Wd; if (rad <= 0) continue;
+              ctx2.beginPath(); ctx2.arc(r.x * Wd, r.y * Hh, rad, 0, TAU);
+              ctx2.strokeStyle = 'rgba(180,212,236,' + (Math.max(0, k) * k * 0.14 * r.a / (1 + j)).toFixed(3) + ')'; ctx2.lineWidth = Math.max(1, Wd * 0.006); ctx2.stroke();
+            }
+          });
+        }
+        if (now - lastScan > 1500) scan(now);
+        move();                                                                    // the same field, moving the board, tiles, racks and buttons
+        raf = requestAnimationFrame(frame);
+      };
+      const kick = () => { if (on && cv && !raf && !document.hidden) raf = requestAnimationFrame(frame); };
+      const rescan = () => { lastScan = 0; };                                      // something may have opened, closed or moved: look again at the next frame
+
+      const spawn = (e, amp) => {
+        if (!on || !cv) return;
+        const now = performance.now();
+        scareKoi(e.clientX, e.clientY, amp > 0.5);
+        rip.push({ x: e.clientX / Math.max(1, window.innerWidth), y: e.clientY / Math.max(1, window.innerHeight), t: now, a: amp });
+        if (rip.length > MAXR) rip.shift();
+        lastSpawn = now; lastX = e.clientX; lastY = e.clientY; kick();
+      };
+      const onDown = (e) => { if (!blocked()) spawn(e, 0.7); };
+      const onMove = (e) => {
+        if (blocked()) return;
+        if (e.pointerType === 'mouse' && !e.buttons) return;                       // a mouse ripples only while pressed
+        const now = performance.now();
+        if (now - lastSpawn < 140 || Math.hypot(e.clientX - lastX, e.clientY - lastY) < 28) return;
+        spawn(e, 0.4);                                                             // a dragging finger leaves a soft wake
+      };
+      const onVis = () => { if (!document.hidden) kick(); };
+      const onSize = () => { sizeIt(); rescan(); };
+      const onClick = () => { rescan(); setTimeout(rescan, 250); };
+
+      const attach = () => {
+        if (cv) return;
+        build();
+        window.addEventListener('pointerdown', onDown, { passive: true, capture: true });
+        window.addEventListener('pointermove', onMove, { passive: true, capture: true });
+        window.addEventListener('pointerup', onClick, { passive: true, capture: true });
+        window.addEventListener('click', onClick, { passive: true, capture: true });
+        window.addEventListener('resize', onSize); document.addEventListener('visibilitychange', onVis);
+        document.body.classList.add('water-on'); rescan(); kick();
+      };
+      const detach = () => {
+        window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', onClick, true); window.removeEventListener('click', onClick, true);
+        window.removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onVis);
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        clearAll();                                                                // everything goes back exactly where it was
+        if (cv && cv.parentNode) cv.remove(); cv = null; gl = null; ctx2 = null; rip = []; dropKoi();
+        document.body.classList.remove('water-on');
+      };
+      btn.addEventListener('click', () => {
+        if (on) { on = false; try { localStorage.setItem(KEY, '0'); } catch (_) {} paint(); detach(); return; }
+        if (blocked()) { toast(reduced() ? 'water is off: this device asks for reduced motion' : 'water is off: graphics is set to light'); return; }
+        on = true; try { localStorage.setItem(KEY, '1'); } catch (_) {} paint(); attach();
+      });
+      const start = () => {
+        document.body.appendChild(btn); paint();
+        if (on && !blocked()) attach(); else if (on) { on = false; paint(); }
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+    })();
+    </script>
+    <style id="water-effect-css">
+    #water-toggle-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
+    /* a thin film of light over the whole game (below pop-ups, the menu and messages); never takes a touch */
+    #water-layer, #water-koi { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
+    #water-koi { opacity: 1; }
+    </style>
     <script id="layout-lock">
     /* "قفل الواجهة" switch inside the round menu. Locked: the floating board, racks, status area and buttons stay exactly where they are
        (no dragging, no long-press, no resize grips, no keyboard moving). Unlocked: free to move and resize as before. The choice is remembered on this device.
@@ -5828,7 +6334,7 @@ html body.girly-mode .sq-star {
     (() => {
       const $ = (id) => document.getElementById(id);
       const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
-                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['pirate-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
+                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['pirate-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['water-toggle-button', 'waves'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -5851,6 +6357,7 @@ html body.girly-mode .sq-star {
         download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
         shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
         shieldx: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/>',
+        waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
         lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
         unlock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
         dollar: '<line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
@@ -5912,6 +6419,7 @@ html body.girly-mode .sq-star {
         if (o.id === 'validation-toggle-button') return (window.validationOn && !window.validationOn()) ? 'word check: off' : 'word check: on';
         if (o.id === 'watch-link-button') return 'watch link: ' + ((window.MP && MP.active && MP.view && MP.view.watch) ? 'on' : 'off');
         if (o.id === 'quran-toggle-button') return 'quran mode: ' + ((window.quranOn && window.quranOn()) ? 'on' : 'off');
+        if (o.id === 'water-toggle-button') return real.getAttribute('aria-label') || 'water';
         if (o.id === 'layout-lock-button') return document.body.classList.contains('layout-locked') ? 'unlock layout' : 'lock layout';
         if (o.id === 'gfx-toggle-button') return real.getAttribute('aria-label') || 'graphics';
         return NAME[o.id] || ((t.replace(/\s+/g, ' ').trim()) || real.getAttribute('aria-label') || real.title || '');
@@ -5926,7 +6434,7 @@ html body.girly-mode .sq-star {
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
       };
-      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-tf'));
+      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'waves' && window.waterOn && window.waterOn()) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-tf'));
 
       function render() {
         const W = window.innerWidth, H = window.innerHeight, m = D / 2 + 4;
