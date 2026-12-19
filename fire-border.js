@@ -1,5 +1,5 @@
 /* "ممتاز" stamp: when a human move scores 25 or more, a stamp slams down on the middle of the board, once, in the style of the current theme
-   (water = tile-shaped plate that drops in, academic = red teacher's ink stamp on parchment, girly = pink sticker with hearts, olive army = stencil plate with stars, horror = dripping blood).
+   (pirate = wooden plank with gold rope edge and doubloons, sky = night-sky plate with gold glow and sparkles, emerald = green plaque with double gold edge and gems, water = tile-shaped plate that drops in, academic = red teacher's ink stamp on parchment, girly = pink sticker with hearts, olive army = stencil plate with stars, horror = dripping blood).
    One level only: the same stamp for 25, 40, 60 and more. The circle and Andalusian themes have no stamp.
    Self-contained overlay (fixed, no pointer events, sits under the "+N" score popup). It only wraps window.showScorePopup, which the game already
    calls for every scored move (offline, vs computer and online). Any failure is swallowed: the game is never affected. */
@@ -23,7 +23,7 @@
   }
   function themeKey() {
     var c = document.body.classList;
-    return c.contains('scratch-mode') ? 'chalk' : c.contains('girly-mode') ? 'girly' : c.contains('horror-mode') ? 'horror' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'water' : 'army';
+    return c.contains('scratch-mode') ? 'chalk' : c.contains('girly-mode') ? 'girly' : c.contains('horror-mode') ? 'horror' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'water' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : 'army';
   }
 
   // look of each theme: plate (the shape), word colour, ornament (small symbol each side), rotation, extra glow / drips
@@ -40,6 +40,15 @@
     /* water: a tile-shaped plate (tile teal, flat maroon outline + a second ripple ring, tile corners) with a water drop each side; it falls in like a drop */
     water:    { rot: 0, ornament: 'DROP', plate: 'background:#22d3c5;border:.035em solid #6b2a38;border-radius:.16em;box-shadow:0 0 0 .05em #22d3c5,0 0 0 .085em #6b2a38,0 .12em .3em rgba(0,40,40,.4);',
                 color: '#6b2a38', shadow: 'none', glow: '34,211,197', ring: '107,42,56', weight: 800 },
+    /* pirate: a weathered ship's plank (wood grain, nail heads in the corners, gold rope edge) with the word in treasure gold and a doubloon each side; slams like a cannon hit */
+    pirate:   { rot: -3, svg: 'COIN', plate: 'background:radial-gradient(circle at .1em .1em,#cdbb8a 0 .02em,#6a5a3a .024em,transparent .03em),radial-gradient(circle at calc(100% - .1em) .1em,#cdbb8a 0 .02em,#6a5a3a .024em,transparent .03em),radial-gradient(circle at .1em calc(100% - .1em),#cdbb8a 0 .02em,#6a5a3a .024em,transparent .03em),radial-gradient(circle at calc(100% - .1em) calc(100% - .1em),#cdbb8a 0 .02em,#6a5a3a .024em,transparent .03em),repeating-linear-gradient(92deg,rgba(0,0,0,0) 0 .08em,rgba(0,0,0,.2) .08em .092em),linear-gradient(180deg,#85562e,#5a3819 55%,#3f2610);border:.045em solid #e0b24a;border-radius:.1em;box-shadow:0 0 0 .02em #1d1108,0 .09em .32em rgba(0,0,0,.65),0 0 .45em rgba(240,190,80,.4),inset 0 0 0 .02em #1d1108,inset 0 0 .28em rgba(0,0,0,.6);',
+                color: '#f6dc8c', shadow: '.03em .035em 0 #1d1108,0 0 .12em rgba(240,190,80,.55)', glow: '240,190,80', ring: '240,190,80', weight: 800 },
+    /* sky: a night-sky plate (deep blue, soft light on top, golden edge and glow) with a sparkle each side */
+    sky:      { rot: -4, ornament: '✦', plate: 'background:radial-gradient(circle at 22% 18%,rgba(255,255,255,.2),transparent .5em),linear-gradient(160deg,#3a4fa0,#18214a);border:.035em solid #ffd06e;border-radius:.5em;box-shadow:0 .08em .3em rgba(8,12,40,.6),0 0 .55em rgba(255,208,110,.55),inset 0 0 .3em rgba(255,255,255,.14);',
+                color: '#fff8e1', shadow: '0 0 .13em rgba(255,208,110,.95),0 .03em .06em rgba(8,12,40,.7)', glow: '255,208,110', ring: '255,208,110', weight: 700 },
+    /* emerald: a deep green plaque with a double gold edge (like a jeweller's label) and a cut gem each side */
+    emerald:  { rot: 3, svg: 'GEM', plate: 'background:linear-gradient(160deg,#1a6a50,#0b3326);border:.045em double #d4af5f;border-radius:.14em;box-shadow:0 .08em .3em rgba(0,0,0,.55),0 0 .45em rgba(212,175,95,.35),inset 0 0 .3em rgba(0,0,0,.4),inset 0 .02em 0 rgba(255,255,255,.12);',
+                color: '#f7f0da', shadow: '0 0 .01em #d4af5f,.02em .035em 0 rgba(4,24,17,.8)', glow: '212,175,95', ring: '212,175,95', weight: 700 },
     horror:   { rot: -5, ornament: 'SKULL', plate: 'background:rgba(16,3,3,.96);border:.035em solid #c42222;border-radius:.06em;box-shadow:0 0 .5em rgba(220,30,30,.55),inset 0 0 .35em rgba(160,10,10,.55);',
                 color: '#ff4a38', shadow: '0 0 .12em #ff3a2a,0 0 .3em rgba(196,34,34,.8)', glow: '255,60,40', ring: '255,60,40', weight: 700 }
   };
@@ -69,7 +78,9 @@
     plate.style.cssText = L.plate + 'display:flex;align-items:center;gap:.22em;padding:.12em .3em .18em;white-space:nowrap;';
     var SKULL = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C7 2 3.5 5.6 3.5 10.2c0 2.7 1.2 4.7 3 6V20c0 .6.4 1 1 1h9c.6 0 1-.4 1-1v-3.8c1.8-1.3 3-3.3 3-6C20.5 5.6 17 2 12 2zM8.3 8.6a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zm7.4 0a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM12 13.6l1.5 2.9h-3L12 13.6zM9.2 18v2.2h1.2V18H9.2zm2.2 0v2.2h1.2V18h-1.2zm2.2 0v2.2h1.2V18h-1.2z"/></svg>';
     var DROP = '<svg viewBox="0 0 100 100" width="1em" height="1em" aria-hidden="true"><path d="M50 8C50 8 22 42 22 62a28 28 0 0 0 56 0C78 42 50 8 50 8z" fill="currentColor"/><path d="M37 62a13 13 0 0 0 13 13" fill="none" stroke="#22d3c5" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>';
-    var orn = function () { var s = document.createElement('span'); if (L.ornament === 'DROP') { s.innerHTML = DROP; s.style.cssText = 'display:inline-flex;font-size:.5em;color:' + L.color + ';'; return s; } if (L.ornament === 'SKULL') { s.innerHTML = SKULL; s.style.cssText = 'display:inline-flex;font-size:.55em;color:' + L.color + ';opacity:.9;filter:drop-shadow(0 0 .12em ' + L.color + ');'; } else { s.textContent = L.ornament; s.style.cssText = 'font-size:.5em;color:' + L.color + ';opacity:.85;font-family:serif;'; } return s; };
+    var COIN = '<svg viewBox="0 0 100 100" width="1em" height="1em" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e0b24a" stroke="#7a5412" stroke-width="6"/><circle cx="50" cy="50" r="32" fill="none" stroke="#7a5412" stroke-width="4" stroke-dasharray="6 5"/><path d="M50 28l6.5 14 15 1.8-11 10.3 3 15L50 61l-13.5 8.1 3-15-11-10.3 15-1.8z" fill="#7a5412"/></svg>';
+    var GEM = '<svg viewBox="0 0 100 100" width="1em" height="1em" aria-hidden="true"><path d="M26 18h48l20 26-44 42L6 44z" fill="#d4af5f" stroke="#7a5d1c" stroke-width="5" stroke-linejoin="round"/><path d="M6 44h88M36 44l14 42 14-42-10-26M64 44 50 18 36 44" fill="none" stroke="#7a5d1c" stroke-width="4" stroke-linejoin="round"/></svg>';
+    var orn = function () { var s = document.createElement('span'); if (L.svg) { s.innerHTML = L.svg === 'COIN' ? COIN : GEM; s.style.cssText = 'display:inline-flex;font-size:.58em;filter:drop-shadow(0 .03em .05em rgba(0,0,0,.5));'; return s; } if (L.ornament === 'DROP') { s.innerHTML = DROP; s.style.cssText = 'display:inline-flex;font-size:.5em;color:' + L.color + ';'; return s; } if (L.ornament === 'SKULL') { s.innerHTML = SKULL; s.style.cssText = 'display:inline-flex;font-size:.55em;color:' + L.color + ';opacity:.9;filter:drop-shadow(0 0 .12em ' + L.color + ');'; } else { s.textContent = L.ornament; s.style.cssText = 'font-size:.5em;color:' + L.color + ';opacity:.85;font-family:serif;'; } return s; };
     var word = document.createElement('span');
     word.textContent = 'ممتاز';
     word.style.cssText = 'font-family:' + FONT + ';font-weight:' + L.weight + ';color:' + L.color + ';text-shadow:' + L.shadow + ';letter-spacing:0;';
