@@ -6335,7 +6335,7 @@ html body.girly-mode .sq-star {
        swipe along the ring (or use the wheel or arrow keys) to turn it. Each circle simply presses the real, hidden button. */
     (() => {
       const $ = (id) => document.getElementById(id);
-      const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['doodle-toggle-button', 'pen'], ['doodle-mute-button', 'scribble'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
+      const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
                    ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['pirate-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['water-toggle-button', 'waves'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
@@ -6374,9 +6374,6 @@ html body.girly-mode .sq-star {
         gfx: '<path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/>',
         feather: '<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/>',
         bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
-        pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
-        scribble: '<path d="M3 17c3-8 5-8 6-3s3 5 5-1 4-6 7-2"/>',
-        scribblex: '<path d="M3 17c3-8 5-8 6-3s3 5 5-1 4-6 7-2"/><line x1="3" y1="3" x2="21" y2="21"/>',
         eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
         gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
         font: '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>'
@@ -6425,7 +6422,6 @@ html body.girly-mode .sq-star {
         if (o.id === 'watch-link-button') return 'watch link: ' + ((window.MP && MP.active && MP.view && MP.view.watch) ? 'on' : 'off');
         if (o.id === 'quran-toggle-button') return 'quran mode: ' + ((window.quranOn && window.quranOn()) ? 'on' : 'off');
         if (o.id === 'water-toggle-button') return real.getAttribute('aria-label') || 'water';
-        if (o.id === 'doodle-toggle-button' || o.id === 'doodle-mute-button') return real.getAttribute('aria-label') || 'doodle';
         if (o.id === 'layout-lock-button') return document.body.classList.contains('layout-locked') ? 'unlock layout' : 'lock layout';
         if (o.id === 'gfx-toggle-button') return real.getAttribute('aria-label') || 'graphics';
         return NAME[o.id] || ((t.replace(/\s+/g, ' ').trim()) || real.getAttribute('aria-label') || real.title || '');
@@ -6437,11 +6433,10 @@ html body.girly-mode .sq-star {
         if (o.k === 'shield') return (window.validationOn && !window.validationOn()) ? 'shieldx' : 'shield';
         if (o.k === 'moon') { const P = window.__themePick, c = P ? P.cur() : 'academic'; const t = TH.filter((x) => x[0] === c)[0]; return t ? t[1] : 'circle'; }   // the theme circle shows the theme you are on now; tapping it opens the picker
         if (o.k === 'lock') return document.body.classList.contains('layout-locked') ? 'lock' : 'unlock';
-        if (o.k === 'scribble') return document.body.classList.contains('doodle-muted') ? 'scribblex' : 'scribble';
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
       };
-      const isOn = (o) => (o.k === 'pen' && document.body.classList.contains('doodle-on')) || (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'waves' && window.waterOn && window.waterOn()) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-tf'));
+      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'waves' && window.waterOn && window.waterOn()) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-tf'));
 
       function render() {
         const W = window.innerWidth, H = window.innerHeight, m = D / 2 + 4;
