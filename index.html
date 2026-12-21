@@ -6531,7 +6531,7 @@ html body.girly-mode .sq-star {
         if (CLOSERS.has(list[i].id) || document.querySelector('dialog[open]')) { close(false); return; }   // a circle that opens a window closes the ring so it never sits on top of it
         setTimeout(refreshItems, 60);                              // every other circle leaves the ring open, only the X closes it; show the new on/off state
       }
-      const CLOSERS = new Set(['hint-button', 'mp-online-button', 'watch-link-button', 'surrender-game', 'new-game', 'vs-computer-button', 'undo-last-move']);
+      const CLOSERS = new Set(['hint-button', 'support-button', 'copyright-button', 'install-app-button', 'mp-online-button', 'watch-link-button', 'surrender-game', 'new-game', 'vs-computer-button', 'undo-last-move']);
       function refreshItems() {
         if (!isOpen || themeMode) return;
         items.forEach((b, i) => { const o = list[i]; if (!o || !b.isConnected) return;
