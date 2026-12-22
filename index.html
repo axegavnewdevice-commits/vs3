@@ -7497,7 +7497,7 @@ html body.girly-mode .sq-star {
         g.lineWidth = 1.5; g.strokeStyle = GOLD(g, 0, H); g.globalAlpha = .9; g.strokeRect(34, 34, W - 68, H - 68); g.globalAlpha = .4; g.strokeRect(46, 46, W - 92, H - 92); g.globalAlpha = 1;
         g.lineWidth = 4; [[34, 34, 1, 1], [W - 34, 34, -1, 1], [34, H - 34, 1, -1], [W - 34, H - 34, -1, -1]].forEach(([x, y, sx, sy]) => { g.beginPath(); g.moveTo(x, y + sy * 54); g.lineTo(x, y); g.lineTo(x + sx * 54, y); g.stroke(); diamond(g, x + sx * 16, y + sy * 16, 7); g.fillStyle = GOLD(g, y - 8, y + 8); g.fill(); });
         // brand
-        g.fillStyle = 'rgba(236,208,140,.9)'; g.font = '600 22px ' + SANS; spaced(g, 'ARABIC SCRABBLE', W / 2, 92, 22, 11);
+        g.fillStyle = 'rgba(236,208,140,.9)'; g.font = '600 22px ' + SANS; spaced(g, 'arabic scrabble', W / 2, 92, 22, 11);
         g.strokeStyle = 'rgba(226,184,84,.55)'; g.lineWidth = 1.2; [[110, 405], [875, 1170]].forEach(([x0, x1]) => { g.beginPath(); g.moveTo(x0, 85); g.lineTo(x1, 85); g.stroke(); });
         // winner
         const lbl = (t, y) => { g.fillStyle = 'rgba(236,208,140,.92)'; g.font = '600 24px ' + SANS; spaced(g, t, W / 2, y, 24, 14);
@@ -7505,11 +7505,11 @@ html body.girly-mode .sq-star {
           [W / 2 - 340, W / 2 + 340].forEach((x) => { diamond(g, x, y - 8, 7); g.fillStyle = GOLD(g, y - 16, y); g.fill(); }); };
         g.textAlign = 'center';
         if (w) {
-          lbl('WINNER', 160);
+          lbl('winner', 160);
           const nm = low(playerName(w)); fitFont(g, nm, 1020, 112, 700, SER, 44);
           g.save(); g.shadowColor = 'rgba(232,180,60,.5)'; g.shadowBlur = 30; g.fillStyle = GOLD(g, 190, 280); g.fillText(nm, W / 2, 276); g.restore();
         } else {
-          lbl('FINAL', 160);
+          lbl('final', 160);
           g.save(); g.shadowColor = 'rgba(232,180,60,.45)'; g.shadowBlur = 28; g.fillStyle = GOLD(g, 190, 280); g.font = '700 108px ' + SER; g.fillText('a draw', W / 2, 276); g.restore();
         }
         // two columns, one hairline between them
@@ -7525,11 +7525,20 @@ html body.girly-mode .sq-star {
         g.strokeStyle = 'rgba(226,184,84,.55)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(W / 2, TOP - 6); g.lineTo(W / 2, TOP + 222); g.stroke();
         diamond(g, W / 2, TOP + 108, 14); g.fillStyle = GOLD(g, TOP + 94, TOP + 122); g.fill(); g.lineWidth = 3; g.strokeStyle = '#06070b'; g.stroke();
         // how it ended
-        let line = why.toUpperCase(); if (w && diff) line += (line ? '   \u25c6   ' : '') + 'WON BY ' + diff + ' POINT' + (diff === 1 ? '' : 'S');
-        if (line) { g.fillStyle = 'rgba(226,204,150,.85)'; g.font = '500 21px ' + SANS; let s = 21; while (s > 13) { g.font = '500 ' + s + 'px ' + SANS; try { g.letterSpacing = '5px'; } catch (_) {} if (g.measureText(line).width <= 1020) break; s -= 1; } spaced(g, line, W / 2, 600, s, 5); }
+        const L = why, R = (w && diff) ? 'won by ' + diff + ' point' + (diff === 1 ? '' : 's') : '';
+        const setLS = (v) => { try { g.letterSpacing = v + 'px'; } catch (_) {} };
+        g.fillStyle = 'rgba(226,204,150,.85)';
+        if (L && R) {                                              // reason on the left, points on the right, the diamond exactly in the middle of the picture
+          let s = 21; setLS(5); for (; s > 12; s--) { g.font = '500 ' + s + 'px ' + SANS; if (Math.max(g.measureText(L).width, g.measureText(R).width) <= 470) break; }
+          g.textAlign = 'right'; g.fillText(L, W / 2 - 34 + 5, 600); g.textAlign = 'left'; g.fillText(R, W / 2 + 34, 600); setLS(0);
+          diamond(g, W / 2, 594, 9); g.fillStyle = 'rgba(226,204,150,.9)'; g.fill();
+        } else if (L || R) {
+          const T = L || R; let s = 21; setLS(5); for (; s > 12; s--) { g.font = '500 ' + s + 'px ' + SANS; if (g.measureText(T).width <= 1000) break; }
+          setLS(0); spaced(g, T, W / 2, 600, s, 5);
+        }
         // foot
-        let when = ''; try { const d = new Date(); when = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase() + '   \u00b7   ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } catch (_) {}
-        g.fillStyle = 'rgba(200,170,100,.6)'; g.font = '500 17px ' + SANS; spaced(g, when, 118, 644, 17, 4, 'left'); spaced(g, 'ARABICSCRABBLE.VERCEL.APP', W - 118, 644, 17, 4, 'right'); g.textAlign = 'center';
+        let when = ''; try { const d = new Date(); when = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).toLowerCase() + '   \u00b7   ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } catch (_) {}
+        g.fillStyle = 'rgba(200,170,100,.6)'; g.font = '500 17px ' + SANS; spaced(g, when, 118, 644, 17, 4, 'left'); spaced(g, 'arabicscrabble.vercel.app', W - 118, 644, 17, 4, 'right'); g.textAlign = 'center';
         return cv;
       };
       const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
