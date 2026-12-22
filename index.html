@@ -591,6 +591,10 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
             padding: .7em 1.4em; border-radius: 999px; border: 1px solid rgba(79, 227, 255, .7); background: rgba(4, 6, 10, .7);
             color: #d8f8ff; font: 500 14px/1 system-ui, sans-serif; letter-spacing: .12em; }
         .ws-sound[hidden] { display: none; }
+        /* the letter and the blessing are live text in Amiri (the same font as before), placed over the video */
+        .ws-dad, .ws-bless { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; }
+        .ws-bless { white-space: nowrap; line-height: 1.6; color: #d8f8ff; text-shadow: 0 0 14px rgba(79, 227, 255, .8);
+            font-family: 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif; }
 
         @media (prefers-reduced-motion: reduce) {
             .tile, .tile-content, .turn-indicator, .modal-overlay { transition-duration: 0.01ms !important; }
@@ -1483,6 +1487,8 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
 <div id="welcome-splash" role="img" aria-label="arabic scrabble by axegav">
     <video class="ws-video" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
     <div class="ws-frame" aria-hidden="true"></div><span class="ws-corner ws-c1" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c2" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c3" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c4" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span>
+    <canvas class="ws-dad" aria-hidden="true"></canvas>
+    <span class="ws-bless" lang="ar" dir="rtl" aria-hidden="true">اللهم صل على سيدنا محمد وآله وصحبه أجمعين</span>
     <button type="button" class="ws-sound" id="ws-sound" hidden>&#9835; tap for sound</button>
 </div>
 <script>
@@ -1502,6 +1508,48 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
         voiceOn = q ? q !== 'off' : localStorage.getItem('arabicScrabble.voice.v1') !== 'off';
     } catch (_) {}
     let left = false, timer = 0;
+    // Positions are in the video's own pixels (same numbers as the render), then scaled like object-fit: cover.
+    const dad = root.querySelector('.ws-dad'), bless = root.querySelector('.ws-bless');
+    const L = shape === 'portrait' ? { w: 1080, h: 1920, cy: 680, R: 350, by: 1470, fs: 58 } : { w: 1920, h: 1080, cy: 350, R: 235, by: 842, fs: 62 };
+    let ready = false, stillShown = false;
+    const place = () => {
+        const W = video.clientWidth, H = video.clientHeight;
+        if (!W || !H) return;
+        const k = Math.max(W / L.w, H / L.h), mid = (y) => H / 2 + (y - L.h / 2) * k;
+        // the letter is drawn by its real ink box, so it sits dead centre in the circle with any font
+        const size = Math.ceil(L.R * 1.4 * k), dpr = window.devicePixelRatio || 1, g = dad.getContext('2d');
+        dad.width = dad.height = size * dpr; dad.style.width = dad.style.height = size + 'px';
+        dad.style.left = (W / 2 - size / 2) + 'px'; dad.style.top = (mid(L.cy) - size / 2) + 'px';
+        g.scale(dpr, dpr); g.direction = 'rtl'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        const font = (px) => { g.font = px + 'px Amiri, "Noto Naskh Arabic", serif'; return g.measureText('ض'); };
+        let m = font(100);
+        const px = 100 * (L.R * .52 * k) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight || 100);
+        m = font(px);
+        g.fillStyle = '#d8f8ff'; g.shadowColor = '#4fe3ff'; g.shadowBlur = 40 * k * dpr;
+        g.fillText('ض', size / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, size / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+        bless.style.fontSize = (L.fs * k) + 'px';
+        bless.style.left = '0px';
+        if (bless.offsetWidth > W * .86) bless.style.fontSize = (L.fs * k * W * .86 / bless.offsetWidth) + 'px';   // never wider than the screen
+        bless.style.left = (W / 2 - bless.offsetWidth / 2) + 'px'; bless.style.top = (mid(L.by) - bless.offsetHeight / 2) + 'px';
+    };
+    // wait (at most 2.5 s) until Amiri has arrived, so the letters never change shape on screen
+    const asked = Date.now();
+    const waitFont = () => {
+        const done = () => { ready = true; place(); };
+        if (!document.fonts || !document.fonts.load || Date.now() - asked > 2500) return done();
+        document.fonts.load('400 40px Amiri', 'ضاللهم').then((f) => (f.length ? done() : setTimeout(waitFont, 100)), done);
+    };
+    waitFont();
+    window.addEventListener('resize', place);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (ready && !left) place(); });
+    // fade in with the video's clock (also right after "tap for sound" restarts it)
+    const sync = () => {
+        if (!root.isConnected) return;
+        const t = stillShown ? 9 : video.currentTime, show = (a, d) => (ready ? Math.max(0, Math.min(1, (t - a) / d)) : 0);
+        dad.style.opacity = show(.9, .6); bless.style.opacity = show(2.5, .8);
+        requestAnimationFrame(sync);
+    };
+    requestAnimationFrame(sync);
     const leave = () => {
         if (left) return; left = true; clearTimeout(timer);
         document.documentElement.classList.remove('ios-splash');
@@ -1509,7 +1557,7 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
         setTimeout(() => { try { video.pause(); video.removeAttribute('src'); video.load(); } catch (_) {} root.remove(); }, 800);
     };
     const leaveIn = (ms) => { clearTimeout(timer); timer = setTimeout(leave, ms); };
-    const still = () => { video.style.backgroundImage = 'url("' + poster + '")'; pill.hidden = true; leaveIn(2000); };
+    const still = () => { stillShown = true; video.style.backgroundImage = 'url("' + poster + '")'; pill.hidden = true; leaveIn(2000); };
     // the voice script asks this: is the welcome already spoken by the video?
     window.introSpeaks = soundOn && voiceOn;
     const releaseVoice = () => { window.introSpeaks = false; if (window.introVoiceRelease) window.introVoiceRelease(); };
