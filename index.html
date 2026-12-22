@@ -571,7 +571,7 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
         /* ===== Welcome video ===== */
         #welcome-splash {
             position: fixed; inset: 0; z-index: 2147483000; background: #04060a;
-            overflow: hidden; opacity: 1; cursor: pointer; touch-action: none;
+            overflow: hidden; opacity: 1; cursor: default; touch-action: none;
             -webkit-user-select: none; user-select: none;
             transition: opacity 0.7s ease, visibility 0.7s;
         }
@@ -590,7 +590,12 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
         .ws-sound { position: absolute; left: 50%; bottom: max(44px, 9vh); transform: translateX(-50%); white-space: nowrap; cursor: pointer;
             padding: .7em 1.4em; border-radius: 999px; border: 1px solid rgba(79, 227, 255, .7); background: rgba(4, 6, 10, .7);
             color: #d8f8ff; font: 500 14px/1 system-ui, sans-serif; letter-spacing: .12em; }
-        .ws-sound[hidden] { display: none; }
+        .ws-sound[hidden], .ws-live[hidden] { display: none; }
+        /* wide or nearly square screens: the button goes to the top corner, clear of the text */
+        @media (min-aspect-ratio: 3/5) {
+            html .ws-sound, html.ios-standalone .ws-sound { left: auto; right: max(44px, env(safe-area-inset-right)); bottom: auto;
+                top: calc(max(34px, 4vh) + env(safe-area-inset-top)); transform: none; }
+        }
         /* the letter and the blessing are live text in Amiri (the same font as before), placed over the video */
         .ws-dad, .ws-bless { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; }
         .ws-bless { white-space: nowrap; line-height: 1.6; color: #d8f8ff; text-shadow: 0 0 14px rgba(79, 227, 255, .8);
@@ -1487,6 +1492,7 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
 <div id="welcome-splash" role="img" aria-label="arabic scrabble by axegav">
     <video class="ws-video" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
     <div class="ws-frame" aria-hidden="true"></div><span class="ws-corner ws-c1" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c2" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c3" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c4" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span>
+    <canvas class="ws-video ws-live" aria-hidden="true" hidden></canvas>
     <canvas class="ws-dad" aria-hidden="true"></canvas>
     <span class="ws-bless" lang="ar" dir="rtl" aria-hidden="true">اللهم صل على سيدنا محمد وآله وصحبه أجمعين</span>
     <button type="button" class="ws-sound" id="ws-sound" hidden>&#9835; tap for sound</button>
@@ -1511,11 +1517,81 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
     // Positions are in the video's own pixels (same numbers as the render), then scaled like object-fit: cover.
     const dad = root.querySelector('.ws-dad'), bless = root.querySelector('.ws-bless');
     const L = shape === 'portrait' ? { w: 1080, h: 1920, cy: 680, R: 350, by: 1470, fs: 58 } : { w: 1920, h: 1080, cy: 350, R: 235, by: 842, fs: 62 };
-    let ready = false, stillShown = false;
+    let ready = false;
+    // the biggest scale that fills the screen without cutting off the title, the circle or the loading bar
+    const fitScale = (W, H, port) => Math.min(Math.max(W / (port ? 1080 : 1920), H / (port ? 1920 : 1080)), W / (port ? 900 : 1220), H / (port ? 1420 : 940));
+    const liveCanvas = root.querySelector('.ws-live');
+    let liveOn = false, liveStart = 0, liveT = 0;
+    // Live version of the same HUD, drawn by the page itself. Used when the video cannot run
+    // (iPhone Low Power Mode, a video that will not load, unusual screen shapes).
+    const liveHud = (c, port) => {
+const g=c.getContext('2d'),W=port?1080:1920,H=port?1920:1080,TAU=Math.PI*2;
+const CY='#4fe3ff',PALE='#d8f8ff',AMB='#ffb547';
+const cl=x=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-cl(x),3),ph=(t,a,d)=>ease((t-a)/d);
+const rnd=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+const cx=W/2,cy=port?680:350,R=port?350:235;
+function glow(){}
+function arc(r,a0,a1,w,col,al){if(a1<=a0)return;g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(cx,cy,r,a0,a1);g.stroke()}
+function line(x0,y0,x1,y1,w,col,al){g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+function text(s,x,y,font,col,al,sp){g.globalAlpha=al;g.fillStyle=col;g.font=font;g.textAlign='left';g.textBaseline='middle';
+  const ws=[...s].map(ch=>g.measureText(ch).width);let px=x-(ws.reduce((p,q)=>p+q,0)+sp*(ws.length-1))/2;[...s].forEach((ch,i)=>{g.fillText(ch,px,y);px+=ws[i]+sp})}
+function decode(s,t,a,step){const G='ABCDEFGHIKLMNPRSTVXZ0123456789<>/';return [...s].map((ch,i)=>{const d=t-a-i*step;if(ch===' ')return ' ';if(d<0)return ' ';if(d<.28)return G[Math.floor(rnd(i*31+Math.floor(t*30))*G.length)];return ch}).join('')}
+function draw(t){
+  g.shadowBlur=0;g.globalAlpha=1;g.fillStyle='#04060a';g.fillRect(0,0,W,H);
+  let bg=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*.6);bg.addColorStop(0,'rgba(20,110,150,'+.30*ph(t,0,1.2)+')');bg.addColorStop(.45,'rgba(8,45,75,'+.20*ph(t,0,1.2)+')');bg.addColorStop(1,'rgba(4,6,10,0)');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  // hex-less fine grid
+  for(let x=cx%72;x<W;x+=72)line(x,0,x,H,1,CY,.045*ph(t,.1,1));
+  for(let y=cy%72;y<H;y+=72)line(0,y,W,y,1,CY,.045*ph(t,.1,1));
+  g.save();g.globalCompositeOperation='lighter';
+  // opening beam
+  const b=ph(t,0,.45);line(cx-W*.5*b,cy,cx+W*.5*b,cy,3,PALE,.9*(1-ph(t,.45,.5)));
+  glow(CY,18);
+  // cross hairs
+  const q=ph(t,.5,.8);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])line(cx+dx*R*1.04,cy+dy*R*1.04,cx+dx*R*(1.04+.17*q),cy+dy*R*(1.04+.17*q),2,CY,.7*q);
+  // tick ring
+  const n=120,p1=ph(t,.2,1.3);for(let i=0;i<n*p1;i++){const a=i/n*TAU-TAU/4+t*.09,big=i%10===0,r0=R*(big?.925:.955);line(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0,cx+Math.cos(a)*R,cy+Math.sin(a)*R,big?3:1.5,CY,big?.95:.5)}
+  arc(R*1.035,-TAU/4,-TAU/4+TAU*p1,1.5,CY,.45);
+  // thick segmented ring
+  const p2=ph(t,.35,1.2);for(let i=0;i<3;i++){const a=i*TAU/3+t*.55;arc(R*.86,a,a+TAU*.24*p2,R*.05,CY,.34);arc(R*.895,a,a+TAU*.24*p2,2,PALE,.8)}
+  // counter rotating dashes
+  const p3=ph(t,.55,1.1);for(let i=0;i<36*p3;i++){const a=i/36*TAU-t*.8;arc(R*.76,a,a+TAU/36*.55,R*.028,CY,i%9<3?.85:.25)}
+  arc(R*.70,t*1.3,t*1.3+TAU*.3*p3,3,AMB,.95);arc(R*.70,t*1.3+Math.PI,t*1.3+Math.PI+TAU*.08*p3,3,AMB,.95);
+  // inner core
+  const p4=ph(t,.7,.9);arc(R*.60,0,TAU*p4,2,CY,.8);
+  for(let i=0;i<60*p4;i++){const a=i/60*TAU,h=R*(.015+.055*Math.abs(Math.sin(t*5+i*.7)*Math.sin(t*2.3+i*.23)))*(t>2.6&&t<4.7?1.7:.7);line(cx+Math.cos(a)*R*.50,cy+Math.sin(a)*R*.50,cx+Math.cos(a)*(R*.50+h),cy+Math.sin(a)*(R*.50+h),3,CY,.75)}
+  // lock-on pulses
+  for(const s of [1.5,2.75]){const k=(t-s)/.9;if(k>0&&k<1)arc(R*(.45+.85*ease(k)),0,TAU,3*(1-k)+1,PALE,.6*(1-k))}
+  // scan line across the dial
+  const sy=cy-R+((t*.55)%1)*2*R;g.save();g.beginPath();g.arc(cx,cy,R,0,TAU);g.clip();let sg=g.createLinearGradient(0,sy-70,0,sy);sg.addColorStop(0,'rgba(79,227,255,0)');sg.addColorStop(1,'rgba(79,227,255,.22)');g.globalAlpha=ph(t,.8,.5);g.shadowBlur=0;g.fillStyle=sg;g.fillRect(cx-R,sy-70,R*2,70);g.restore();
+  // floating data motes
+  for(let i=0;i<46;i++){const x=rnd(i+1)*W,y=((rnd(i+99)*H-t*(14+40*rnd(i+5)))%H+H)%H;g.globalAlpha=.5*rnd(i+3)*ph(t,.3,1);g.fillStyle=CY;g.fillRect(x,y,3,3)}
+  // title
+  const ty=port?1205:690,fs=port?76:88;glow(CY,22);
+  if(port){text(decode('ARABIC',t,1.45,.06),cx,ty-48,'300 '+104+'px Montserrat,"Avenir Next","Helvetica Neue",sans-serif',PALE,1,30);text(decode('SCRABBLE',t,1.75,.06),cx,ty+66,'300 '+88+'px Montserrat,"Avenir Next","Helvetica Neue",sans-serif',PALE,1,22)}
+  else text(decode('ARABIC SCRABBLE',t,1.45,.055),cx,ty,'300 '+fs+'px Montserrat,"Avenir Next","Helvetica Neue",sans-serif',PALE,1,24);
+  const by=port?1350:763,a=ph(t,2.35,.5),hw=port?190:200;
+  text('BY AXEGAV',cx,by,'500 30px Montserrat,"Avenir Next","Helvetica Neue",sans-serif',CY,a,14);
+  for(const d of [-1,1]){line(cx+d*165,by,cx+d*(165+hw*a),by,2,CY,.8*a);line(cx+d*(165+hw*a),by-9,cx+d*(165+hw*a),by+9,3,AMB,a)}
+  // boot bar
+  const yb=port?1590:915,bw=port?600:640,pr=cl((t-.3)/2.3),cells=40;glow(CY,10);
+  for(let i=0;i<cells;i++){g.globalAlpha=i<pr*cells?.95:.16;g.fillStyle=pr>=1?AMB:CY;g.fillRect(cx-bw/2+i*bw/cells,yb,bw/cells-5,10)}
+  const st=pr<.34?'LOADING LEXICON':pr<.67?'CALIBRATING BOARD':pr<1?'PREPARING TILES':'SYSTEM ONLINE';
+  text(st,cx,yb+42,'500 22px Montserrat,"Avenir Next","Helvetica Neue",sans-serif',pr>=1?AMB:CY,.9*ph(t,.3,.3),9);
+  g.restore();}
+        return (t) => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5), cw = c.clientWidth, ch = c.clientHeight;
+            if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); }
+            g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#04060a'; g.fillRect(0, 0, c.width, c.height);
+            const k = fitScale(cw, ch, port) * dpr;
+            g.setTransform(k, 0, 0, k, c.width / 2 - W / 2 * k, c.height / 2 - H / 2 * k);
+            draw(t);
+        };
+    };
     const place = () => {
-        const W = video.clientWidth, H = video.clientHeight;
+        const el = liveOn ? liveCanvas : video, W = el.clientWidth, H = el.clientHeight;
         if (!W || !H) return;
-        const k = Math.max(W / L.w, H / L.h), mid = (y) => H / 2 + (y - L.h / 2) * k;
+        const k = liveOn ? fitScale(W, H, shape === 'portrait') : Math.max(W / L.w, H / L.h), mid = (y) => H / 2 + (y - L.h / 2) * k;
         // the letter is drawn by its real ink box, so it sits dead centre in the circle with any font
         const size = Math.ceil(L.R * 1.4 * k), dpr = window.devicePixelRatio || 1, g = dad.getContext('2d');
         dad.width = dad.height = size * dpr; dad.style.width = dad.style.height = size + 'px';
@@ -1545,7 +1621,7 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
     // fade in with the video's clock (also right after "tap for sound" restarts it)
     const sync = () => {
         if (!root.isConnected) return;
-        const t = stillShown ? 9 : video.currentTime, show = (a, d) => (ready ? Math.max(0, Math.min(1, (t - a) / d)) : 0);
+        const t = liveOn ? liveT : video.currentTime, show = (a, d) => (ready ? Math.max(0, Math.min(1, (t - a) / d)) : 0);
         dad.style.opacity = show(.9, .6); bless.style.opacity = show(2.5, .8);
         requestAnimationFrame(sync);
     };
@@ -1557,40 +1633,69 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
         setTimeout(() => { try { video.pause(); video.removeAttribute('src'); video.load(); } catch (_) {} root.remove(); }, 800);
     };
     const leaveIn = (ms) => { clearTimeout(timer); timer = setTimeout(leave, ms); };
-    const still = () => { stillShown = true; video.style.backgroundImage = 'url("' + poster + '")'; pill.hidden = true; leaveIn(2000); };
+    // Live drawing of the same animation, used whenever the video cannot run. It continues from where the video stopped,
+    // counts only time that was really on screen, and opens the game only after it has been shown to the end.
+    let hud = null, frame = 0;
+    const live = () => {
+        if (left || liveOn) return;
+        liveOn = true; clearTimeout(timer);
+        liveT = Math.min(video.currentTime || 0, 4);
+        try { video.pause(); } catch (_) {}
+        releaseVoice();
+        video.style.visibility = 'hidden'; liveCanvas.hidden = false;
+        hud = hud || liveHud(liveCanvas, shape === 'portrait');
+        if (ready) place();
+        let last = performance.now();
+        const step = (now) => {
+            if (!liveOn || left) return;
+            liveT += Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+            try { hud(liveT); } catch (_) {}
+            if (liveT >= 5.6) { leave(); return; }
+            frame = requestAnimationFrame(step);
+        };
+        frame = requestAnimationFrame(step);
+        if (soundOn) pill.hidden = false;   // a touch is always allowed to start the video with its sound
+    };
     // the voice script asks this: is the welcome already spoken by the video?
     window.introSpeaks = soundOn && voiceOn;
     const releaseVoice = () => { window.introSpeaks = false; if (window.introVoiceRelease) window.introVoiceRelease(); };
 
-    root.addEventListener('pointerdown', (e) => { if (e.target !== pill) leave(); });
-    root.addEventListener('keydown', (e) => { if (e.target !== pill) leave(); });
-    window.addEventListener('keydown', (e) => { if (e.target !== pill) leave(); }, { once: true });
+    // touches and keys do not skip the video: it always plays to the end
 
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { releaseVoice(); still(); return; }
-
-    video.addEventListener('ended', () => leaveIn(300));
-    video.addEventListener('error', () => { releaseVoice(); still(); });
-    video.addEventListener('playing', () => leaveIn((video.duration || 5) * 1000 + 2500));   // safety net if playback stalls
-    leaveIn(4000);                                                                             // never stuck if it cannot start
+    video.addEventListener('ended', () => { if (!liveOn) leaveIn(300); });
+    video.addEventListener('error', () => live());
+    // watchdog: a video that does not start, or freezes, is taken over by the live drawing
+    let seen = 0, stuck = 0;
+    const watch = setInterval(() => {
+        if (left) { clearInterval(watch); return; }
+        if (liveOn || document.hidden || video.ended) { stuck = 0; return; }
+        if (video.currentTime > seen + 0.05 || video.currentTime < seen) { seen = video.currentTime; stuck = 0; return; }
+        stuck += 1;
+        if (stuck >= (seen ? 6 : 7)) live();
+    }, 250);
     // voice switched off (?voice=off): the version with the music only
-    video.src = 'welcome-' + shape + (soundOn && !voiceOn ? '-music' : '') + '.mp4';
     video.muted = !soundOn;
+    video.src = 'welcome-' + shape + (soundOn && !voiceOn ? '-music' : '') + '.mp4';
     const silently = () => {
-        if (left) return;
+        if (left || liveOn) return;
         releaseVoice();
         video.muted = true;
         const p = video.play();
-        if (p && p.then) p.then(() => { if (!left && soundOn) pill.hidden = false; }, still);
+        if (p && p.then) p.then(() => { if (!left && !liveOn && soundOn) pill.hidden = false; }, live);
     };
-    try { const p = video.play(); if (p && p.then) p.then(null, silently); } catch (_) { silently(); }
+    // nearly square screens (foldables, split windows) would crop the video: draw those live
+    const ratio = window.innerWidth / window.innerHeight;
+    if (ratio > 0.8 && ratio < 1.25) live();
+    else { try { const p = video.play(); if (p && p.then) p.then(null, silently); } catch (_) { silently(); } }
 
     pill.addEventListener('click', () => {
         pill.hidden = true;
-        video.muted = false; video.currentTime = 0;
-        leaveIn(8000);
+        if (liveOn) { liveOn = false; cancelAnimationFrame(frame); liveCanvas.hidden = true; video.style.visibility = ''; place(); }
+        clearTimeout(timer); seen = 0; stuck = -6;
+        video.muted = false; try { video.currentTime = 0; } catch (_) {}
         window.introSpeaks = voiceOn;
         if (voiceOn && window.introVoiceClaim) window.introVoiceClaim();
-        const p = video.play(); if (p && p.then) p.then(null, () => leave());
+        const p = video.play(); if (p && p.then) p.then(null, live);
     });
 })();
 </script>
@@ -7276,7 +7381,7 @@ html body.girly-mode .sq-star {
         const GESTURES = ['touchend', 'click', 'keydown', 'pointerup', 'mouseup', 'dragstart', 'dragend', 'drop'];
         let audioSet = false, iosClipBusy = false;
         const unlock = (e) => {
-          if (e && e.target && e.target.id === 'ws-sound') return;   // that touch belongs to the welcome video
+          if (e && e.target && e.target.closest && e.target.closest('#welcome-splash')) return;   // touches on the welcome video do nothing
           if (!audioSet) { audioSet = true; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} }   // iPhone: speak even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
           try {
             if (!voice) pickVoice();
