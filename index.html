@@ -568,102 +568,29 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
         .layout-position-dragging * { pointer-events: none !important; }
         body.layout-repositioning { user-select: none; -webkit-user-select: none; }
 
-        /* ===== Welcome animation ===== */
+        /* ===== Welcome video ===== */
         #welcome-splash {
-            position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center;
-            background: radial-gradient(ellipse 60% 44% at 50% 46%, rgba(233, 200, 115, .12) 0%, rgba(233, 200, 115, 0) 70%), radial-gradient(ellipse at 50% 45%, #101a2a 0%, #090e17 55%, #04060a 100%);
-            background-size: auto, auto;
+            position: fixed; inset: 0; z-index: 2147483000; background: #04060a;
             overflow: hidden; opacity: 1; cursor: pointer; touch-action: none;
             -webkit-user-select: none; user-select: none;
             transition: opacity 0.7s ease, visibility 0.7s;
         }
         #welcome-splash.ws-out { opacity: 0; visibility: hidden; pointer-events: none; }
-        .ws-inner { position: relative; isolation: isolate; text-align: center; padding: 0 5vw; max-width: 100%; }
-        /* soft dark halo behind the title keeps the brass lettering readable over the camouflage */
-        .ws-inner::before { content: ""; position: absolute; inset: -34% -14%; z-index: -1; pointer-events: none;
-            background: none; }
-        .ws-l1, .ws-l2 {
-            display: block; width: max-content; margin-left: auto; margin-right: auto;
-            direction: ltr; white-space: nowrap; line-height: 1.1; text-transform: lowercase;
-            font-family: 'Cormorant Garamond', 'Cormorant', 'Playfair Display', Georgia, 'Times New Roman', serif;
-            filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .45));
-        }
-        /* --ws-fs is measured by the script so the title always fits the screen (width and height) */
-        .ws-l1 { font-size: var(--ws-fs, clamp(1.8rem, 9vw, 4.5rem)); font-weight: 600; letter-spacing: .09em; padding-left: .09em; }
-        .ws-l2 { font-size: calc(var(--ws-fs, clamp(1.8rem, 9vw, 4.5rem)) * .4); font-weight: 500; letter-spacing: .34em; padding-left: .34em; margin-top: .45em; }
-        .ws-ch {
-            display: inline-block; opacity: 0; transform: translateY(.45em) scale(.85); filter: blur(10px);
-            background: linear-gradient(180deg, #fff6d2 0%, #ecc96f 48%, #b3862b 100%);
-            -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-        }
-        #welcome-splash.ws-go .ws-l1 .ws-ch {
-            animation: wsIn .85s cubic-bezier(.2, .8, .2, 1) forwards, wsShine .9s ease-in-out 1 forwards;
-            animation-delay: calc(.1s + var(--i) * 45ms), calc(1.5s + var(--i) * 35ms);
-        }
-        #welcome-splash.ws-go .ws-l2 .ws-ch {
-            animation: wsIn .85s cubic-bezier(.2, .8, .2, 1) forwards, wsShine .9s ease-in-out 1 forwards;
-            animation-delay: calc(1s + var(--i) * 55ms), calc(2.2s + var(--i) * 40ms);
-        }
-        @keyframes wsIn    { to { opacity: 1; transform: none; filter: blur(0); } }
-        @keyframes wsShine { 0%, 100% { filter: blur(0) brightness(1); } 50% { filter: blur(0) brightness(1.6) drop-shadow(0 0 10px rgba(255, 238, 180, .95)); } }
-
-        /* Midnight Gold backdrop: faint eight-pointed-star lattice, double gold frame with corner ornaments, star emblem */
-        #welcome-splash::before { content: ""; position: absolute; inset: 0; opacity: .09; pointer-events: none;
-            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72' fill='none' stroke='%23e9c873' stroke-width='1'%3E%3Cpath d='M36 6l6.5 14.5L57 14l-6.500 14.500L66 36l-15 7.500L57 58l-14.500-6.500L36 66l-6.500-14.500L15 58l6.500-14.500L6 36l15-7.500L15 14l14.500 6.500z'/%3E%3C/svg%3E");
-            -webkit-mask-image: radial-gradient(ellipse at 50% 46%, #000 8%, transparent 70%); mask-image: radial-gradient(ellipse at 50% 46%, #000 8%, transparent 70%); }
-        .ws-frame { position: absolute; inset: clamp(10px, 2.4vmin, 26px); border: 1px solid rgba(233, 200, 115, .55); pointer-events: none; opacity: 0; }
-        .ws-frame::after { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(233, 200, 115, .22); }
-        .ws-corner { position: absolute; width: clamp(22px, 4vmin, 40px); height: clamp(22px, 4vmin, 40px); pointer-events: none; opacity: 0; }
+        .ws-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
+            background: #04060a center / cover no-repeat; }
+        /* HUD frame and corner ornaments stay live, so they fit every screen exactly (the video itself is cropped to fill) */
+        .ws-frame { position: absolute; inset: clamp(10px, 2.4vmin, 26px); border: 1px solid rgba(79, 227, 255, .55); pointer-events: none; }
+        .ws-frame::after { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(79, 227, 255, .22); }
+        .ws-corner { position: absolute; width: clamp(22px, 4vmin, 40px); height: clamp(22px, 4vmin, 40px); pointer-events: none; }
         .ws-corner svg { display: block; width: 100%; height: 100%; }
         .ws-c1 { left: clamp(10px, 2.4vmin, 26px); top: clamp(10px, 2.4vmin, 26px); }
         .ws-c2 { right: clamp(10px, 2.4vmin, 26px); top: clamp(10px, 2.4vmin, 26px); transform: scaleX(-1); }
         .ws-c3 { left: clamp(10px, 2.4vmin, 26px); bottom: clamp(10px, 2.4vmin, 26px); transform: scaleY(-1); }
         .ws-c4 { right: clamp(10px, 2.4vmin, 26px); bottom: clamp(10px, 2.4vmin, 26px); transform: scale(-1); }
-        .ws-emblem { display: block; width: clamp(46px, 9vmin, 78px); height: auto; margin: 0 auto clamp(14px, 3vmin, 28px); opacity: 0; transform: scale(.6); filter: drop-shadow(0 0 14px rgba(233, 200, 115, .45)); }
-        @keyframes wsFadeIn { to { opacity: 1; } }
-        #welcome-splash.ws-go .ws-frame, #welcome-splash.ws-go .ws-corner { animation: wsFadeIn 1.1s ease-out .1s forwards; }
-        #welcome-splash.ws-go .ws-emblem { animation: wsPop .7s cubic-bezier(.2, 1.3, .4, 1) .05s forwards; }
-        .ws-flourish { display: block; width: min(70vw, 26rem); height: auto; margin: .9rem auto 0; overflow: visible; }
-        .ws-fl { stroke-dasharray: 1; stroke-dashoffset: 1; }
-        .ws-dia { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0); }
-        #welcome-splash.ws-go .ws-fl  { animation: wsDraw .9s ease-out 1.15s forwards; }
-        #welcome-splash.ws-go .ws-dia { animation: wsPop .5s cubic-bezier(.2, 1.4, .4, 1) 1.1s forwards; }
-        @keyframes wsDraw { to { stroke-dashoffset: 0; } }
-        @keyframes wsPop  { to { opacity: 1; transform: scale(1); } }
-        /* blessing on the Prophet, under the flourish: gold Naskh, fades in once the flourish has drawn */
-        .ws-bless { display: block; max-width: 88vw; margin: calc(var(--ws-fs, 3rem) * .3) auto 0; direction: rtl; text-align: center; white-space: normal;
-            font-family: 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif; font-weight: 400;
-            font-size: calc(var(--ws-fs, 3rem) * .34); line-height: 1.9;
-            background: linear-gradient(180deg, #fff6d2 0%, #ecc96f 48%, #b3862b 100%);
-            -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .5)); opacity: 0; transform: translateY(.4em); }
-        #welcome-splash.ws-go .ws-bless { animation: wsBless .9s ease-out 2.1s forwards; }
-        @keyframes wsBless { to { opacity: 1; transform: none; } }
-        .ws-sp {
-            position: absolute; left: var(--x); top: var(--y); width: .38rem; height: .38rem; border-radius: 50%;
-            background: #f6e0a0; box-shadow: 0 0 10px 3px rgba(246, 224, 160, .7); opacity: 0;
-        }
-        #welcome-splash.ws-go .ws-sp { animation: wsTwinkle 2.4s ease-in-out infinite; animation-delay: var(--d); }
-        @keyframes wsTwinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: .95; transform: scale(1); } }
-        @media (prefers-reduced-motion: reduce) {
-            .ws-ch { transform: none; filter: none; }
-            #welcome-splash.ws-go .ws-ch { animation: wsFade .8s ease forwards !important; animation-delay: .1s !important; }
-            #welcome-splash.ws-go .ws-fl, #welcome-splash.ws-go .ws-dia, #welcome-splash.ws-go .ws-sp, #welcome-splash.ws-go .ws-frame, #welcome-splash.ws-go .ws-corner, #welcome-splash.ws-go .ws-emblem { animation: none !important; }
-            .ws-fl { stroke-dashoffset: 0; } .ws-dia, .ws-frame, .ws-corner, .ws-emblem { opacity: 1; transform: none; } .ws-c2 { transform: scaleX(-1); } .ws-c3 { transform: scaleY(-1); } .ws-c4 { transform: scale(-1); } .ws-sp { display: none; }
-            @keyframes wsFade { to { opacity: 1; } }
-            .ws-bless { transform: none; }
-            #welcome-splash.ws-go .ws-bless { animation: wsFade .8s ease .1s forwards !important; }
-        }
-
-        /* Static welcome screen (Water theme, light graphics, weak phones): everything is simply there, nothing animates, blurs or glows. */
-        #welcome-splash.ws-static, #welcome-splash.ws-static * { animation: none !important; transition: none !important; }
-        #welcome-splash.ws-static::before, #welcome-splash.ws-static .ws-sp { display: none !important; }
-        #welcome-splash.ws-static .ws-l1, #welcome-splash.ws-static .ws-l2, #welcome-splash.ws-static .ws-bless, #welcome-splash.ws-static .ws-emblem { filter: none !important; }
-        #welcome-splash.ws-static .ws-ch { opacity: 1 !important; transform: none !important; filter: none !important; }
-        #welcome-splash.ws-static .ws-frame, #welcome-splash.ws-static .ws-corner, #welcome-splash.ws-static .ws-emblem, #welcome-splash.ws-static .ws-dia, #welcome-splash.ws-static .ws-bless { opacity: 1 !important; }
-        #welcome-splash.ws-static .ws-emblem, #welcome-splash.ws-static .ws-dia, #welcome-splash.ws-static .ws-bless { transform: none !important; }
-        #welcome-splash.ws-static .ws-fl { stroke-dashoffset: 0 !important; }
-        #welcome-splash.ws-static:not(.ws-ready) .ws-inner { visibility: hidden; }   /* no flash of fallback font, no size jump when the real font arrives */
+        .ws-sound { position: absolute; left: 50%; bottom: max(44px, 9vh); transform: translateX(-50%); white-space: nowrap; cursor: pointer;
+            padding: .7em 1.4em; border-radius: 999px; border: 1px solid rgba(79, 227, 255, .7); background: rgba(4, 6, 10, .7);
+            color: #d8f8ff; font: 500 14px/1 system-ui, sans-serif; letter-spacing: .12em; }
+        .ws-sound[hidden] { display: none; }
 
         @media (prefers-reduced-motion: reduce) {
             .tile, .tile-content, .turn-indicator, .modal-overlay { transition-duration: 0.01ms !important; }
@@ -702,15 +629,16 @@ body { height: 100%; min-height: 100vh; overflow: hidden; overscroll-behavior: n
 /* iOS installed app only: extend the page and every full-screen overlay below the layout viewport so no base-colour strip shows at the bottom. */
 html.ios-standalone { --ios-extra: 160px; height: calc(100% + var(--ios-extra)); min-height: calc(100vh + var(--ios-extra)); }
 html.ios-standalone body { height: calc(100% - 0px); min-height: calc(100vh + var(--ios-extra)); }
-html.ios-standalone #welcome-splash,
 html.ios-standalone #install-help-backdrop,
 html.ios-standalone #wl-overlay,
 html.ios-standalone #cr-overlay,
 html.ios-standalone #mp-modal,
 html.ios-standalone #mp-undo-modal { bottom: calc(-1 * var(--ios-extra)); padding-bottom: calc(var(--ios-extra) + 12px); }
-html.ios-standalone #welcome-splash { padding-bottom: var(--ios-extra); box-sizing: border-box; }
+html.ios-standalone .ws-video { height: calc(100% - var(--ios-extra)); }
+html.ios-standalone .ws-sound { bottom: calc(max(44px, 9vh) + var(--ios-extra)); }
 /* While the welcome screen shows, the page canvas behind it is the splash colour too, so no game background peeks out at launch. */
 html.ios-splash, html.ios-splash body, html.ios-splash body[class] { background: #04060a !important; }
+html.ios-standalone #welcome-splash { bottom: calc(-1 * var(--ios-extra)); }
 html.ios-standalone .ws-frame { bottom: calc(clamp(10px, 2.4vmin, 26px) + var(--ios-extra)); }
 html.ios-standalone .ws-c3, html.ios-standalone .ws-c4 { bottom: calc(clamp(10px, 2.4vmin, 26px) + var(--ios-extra)); }
 .game-container {
@@ -1553,95 +1481,69 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
 } catch (_) {} })();
 </script>
 <div id="welcome-splash" role="img" aria-label="arabic scrabble by axegav">
-    <div class="ws-frame" aria-hidden="true"></div><span class="ws-corner ws-c1" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#e9c873" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#e9c873" stroke="none"/></svg></span><span class="ws-corner ws-c2" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#e9c873" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#e9c873" stroke="none"/></svg></span><span class="ws-corner ws-c3" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#e9c873" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#e9c873" stroke="none"/></svg></span><span class="ws-corner ws-c4" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#e9c873" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#e9c873" stroke="none"/></svg></span>
-    <i class="ws-sp" style="--x:12%;--y:22%;--d:0.2s"></i><i class="ws-sp" style="--x:84%;--y:18%;--d:0.9s"></i><i class="ws-sp" style="--x:22%;--y:74%;--d:1.4s"></i><i class="ws-sp" style="--x:78%;--y:70%;--d:0.5s"></i><i class="ws-sp" style="--x:50%;--y:12%;--d:1.7s"></i><i class="ws-sp" style="--x:8%;--y:52%;--d:1.1s"></i><i class="ws-sp" style="--x:92%;--y:48%;--d:0.3s"></i><i class="ws-sp" style="--x:36%;--y:88%;--d:0.8s"></i><i class="ws-sp" style="--x:66%;--y:86%;--d:1.9s"></i><i class="ws-sp" style="--x:58%;--y:30%;--d:2.1s"></i>
-    <div class="ws-inner">
-        <svg class="ws-emblem" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="wsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cc"/><stop offset=".5" stop-color="#e9c873"/><stop offset="1" stop-color="#a87b27"/></linearGradient></defs><g fill="none" stroke="url(#wsg)" stroke-width="3" stroke-linejoin="round"><rect x="21" y="21" width="58" height="58"/><rect x="21" y="21" width="58" height="58" transform="rotate(45 50 50)"/><circle cx="50" cy="50" r="13"/></g><circle cx="50" cy="50" r="4" fill="url(#wsg)"/></svg>
-        <span class="ws-l1">arabic scrabble</span>
-        <span class="ws-l2">by axegav</span>
-        <svg class="ws-flourish" viewBox="0 0 400 24" aria-hidden="true">
-            <g fill="none" stroke="#e8c56c" stroke-width="1.6" stroke-linecap="round">
-                <path class="ws-fl" pathLength="1" d="M192 12 H24"/><path class="ws-fl" pathLength="1" d="M208 12 H376"/>
-            </g>
-            <path class="ws-dia" d="M200 3 L209 12 L200 21 L191 12 Z" fill="#f6e0a0"/>
-        </svg>
-        <span class="ws-bless" lang="ar" dir="rtl">اللهم صل على سيدنا محمد وآله وصحبه أجمعين</span>
-    </div>
+    <video class="ws-video" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+    <div class="ws-frame" aria-hidden="true"></div><span class="ws-corner ws-c1" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c2" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c3" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c4" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span>
+    <button type="button" class="ws-sound" id="ws-sound" hidden>&#9835; tap for sound</button>
 </div>
 <script>
+/* Welcome video (welcome-portrait.mp4 / welcome-landscape.mp4). The opening music and the spoken welcome are inside the video.
+   Browsers may refuse sound before the first touch: then it plays silently with a "tap for sound" button. */
 (() => {
     const root = document.getElementById('welcome-splash');
     if (!root) { document.documentElement.classList.remove('ios-splash'); return; }
-    const split = (el) => {                                   // one span per letter, text stays exactly as written
-        const text = el.textContent; el.textContent = '';
-        [...text].forEach((ch, i) => {
-            const span = document.createElement('span'); span.className = 'ws-ch'; span.style.setProperty('--i', i);
-            span.textContent = ch === ' ' ? '\u00a0' : ch; el.appendChild(span);
-        });
-    };
-    split(root.querySelector('.ws-l1')); split(root.querySelector('.ws-l2'));
-    // Static (no-animation) welcome screen for the Water theme, light graphics, and weak phones (auto mode).
-    // Read straight from storage because the theme / graphics scripts further down have not run yet. Keep in sync with #graphics-setting.
-    const isStatic = (() => {
-        try {
-            if (localStorage.getItem('arabic-scrabble-theme-v2') === 'pop') return true;           // Water theme
-            const g = localStorage.getItem('arabicScrabble.graphics.v1');
-            if (g === 'light') return true;
-            if (g === 'full') return false;
-            const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-            const mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
-            return coarse && !!((mem && mem <= 4) || (cores && cores <= 4));
-        } catch (_) { return false; }
-    })();
-    if (isStatic) root.classList.add('ws-static');
-    let left = false;
+    const video = root.querySelector('.ws-video'), pill = root.querySelector('.ws-sound');
+    const shape = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+    const poster = 'welcome-' + shape + '.jpg';
+    // Read straight from storage: the sound and voice scripts further down have not run yet.
+    let soundOn = true, voiceOn = true;
+    try {
+        soundOn = localStorage.getItem('arabicScrabble.sound.v1') !== 'off';
+        const q = new URLSearchParams(location.search).get('voice');
+        voiceOn = q ? q !== 'off' : localStorage.getItem('arabicScrabble.voice.v1') !== 'off';
+    } catch (_) {}
+    let left = false, timer = 0;
     const leave = () => {
-        if (left) return; left = true;
-        document.documentElement.classList.remove('ios-splash');   // the theme paints under the fading welcome screen, so no black shows through
+        if (left) return; left = true; clearTimeout(timer);
+        document.documentElement.classList.remove('ios-splash');
         root.classList.add('ws-out');
-        setTimeout(() => { root.remove(); }, isStatic ? 60 : 800);
+        setTimeout(() => { try { video.pause(); video.removeAttribute('src'); video.load(); } catch (_) {} root.remove(); }, 800);
     };
-    // Fit: pick the largest font size at which the title fits the screen (88% of the width, 62% of the height)
-    let frozen = false;                                       // static screen: size is fixed once shown, so it can never jump
-    const fit = () => {
-        if (frozen) return;
-        const inner = root.querySelector('.ws-inner'), l1 = root.querySelector('.ws-l1');
-        if (!inner || !l1) return;
-        const maxW = window.innerWidth * 0.88, maxH = window.innerHeight * 0.62;
-        let fs = Math.min(window.innerWidth * 0.12, 120);
-        for (let i = 0; i < 3; i++) {
-            root.style.setProperty('--ws-fs', fs.toFixed(2) + 'px');
-            const w = l1.getBoundingClientRect().width, h = inner.getBoundingClientRect().height;
-            if (!w || !h) return;
-            fs = Math.min(fs * Math.min(maxW / w, maxH / h), 420);
-        }
-        root.style.setProperty('--ws-fs', fs.toFixed(2) + 'px');
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    if (document.fonts) { document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', fit); if (document.fonts.ready) document.fonts.ready.then(fit); }
-    // wait (briefly) for the font so the very first frame is already beautiful
-    const fontReady = (document.fonts && document.fonts.load)
-        ? Promise.race([document.fonts.load('600 64px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 1200))])
-        : Promise.resolve();
-    if (isStatic) {
-        // wait (max 1.2 s) for the title and blessing fonts, measure once, show, lock the size, then hold 1.5 s (or until tap)
-        const fl = document.fonts && document.fonts.load
-            ? Promise.race([Promise.all([document.fonts.load('600 64px "Cormorant Garamond"'), document.fonts.load('400 20px Amiri', 'اللهم')]), new Promise(r => setTimeout(r, 1200))])
-            : Promise.resolve();
-        fl.catch(() => {}).then(() => {
-            if (left) return;
-            fit(); frozen = true;
-            root.classList.add('ws-ready');
-            setTimeout(leave, 1500);
-        });
-    } else fontReady.catch(() => {}).then(() => {
-        fit();
+    const leaveIn = (ms) => { clearTimeout(timer); timer = setTimeout(leave, ms); };
+    const still = () => { video.style.backgroundImage = 'url("' + poster + '")'; pill.hidden = true; leaveIn(2000); };
+    // the voice script asks this: is the welcome already spoken by the video?
+    window.introSpeaks = soundOn && voiceOn;
+    const releaseVoice = () => { window.introSpeaks = false; if (window.introVoiceRelease) window.introVoiceRelease(); };
+
+    root.addEventListener('pointerdown', (e) => { if (e.target !== pill) leave(); });
+    root.addEventListener('keydown', (e) => { if (e.target !== pill) leave(); });
+    window.addEventListener('keydown', (e) => { if (e.target !== pill) leave(); }, { once: true });
+
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { releaseVoice(); still(); return; }
+
+    video.addEventListener('ended', () => leaveIn(300));
+    video.addEventListener('error', () => { releaseVoice(); still(); });
+    video.addEventListener('playing', () => leaveIn((video.duration || 5) * 1000 + 2500));   // safety net if playback stalls
+    leaveIn(4000);                                                                             // never stuck if it cannot start
+    // voice switched off (?voice=off): the version with the music only
+    video.src = 'welcome-' + shape + (soundOn && !voiceOn ? '-music' : '') + '.mp4';
+    video.muted = !soundOn;
+    const silently = () => {
         if (left) return;
-        root.classList.add('ws-go');
-        setTimeout(leave, 3500);
+        releaseVoice();
+        video.muted = true;
+        const p = video.play();
+        if (p && p.then) p.then(() => { if (!left && soundOn) pill.hidden = false; }, still);
+    };
+    try { const p = video.play(); if (p && p.then) p.then(null, silently); } catch (_) { silently(); }
+
+    pill.addEventListener('click', () => {
+        pill.hidden = true;
+        video.muted = false; video.currentTime = 0;
+        leaveIn(8000);
+        window.introSpeaks = voiceOn;
+        if (voiceOn && window.introVoiceClaim) window.introVoiceClaim();
+        const p = video.play(); if (p && p.then) p.then(null, () => leave());
     });
-    ['pointerdown', 'keydown'].forEach(e => root.addEventListener(e, leave, { once: true }));
 })();
 </script>
 
@@ -6228,7 +6130,6 @@ html body.girly-mode .sq-star {
       padding: 0 !important; border: 0 !important; overflow: hidden !important; z-index: -1 !important;
     }
     /* Light graphics: stops the purely decorative, always-running effects (the splash sparkles, the pulsing turn dot, soft text shadows). */
-    body.gfx-lite #welcome-splash.ws-go .ws-sp { animation: none !important; }
     body.gfx-lite .player-turn .turn-dot { animation: none !important; }
     body.gfx-lite .tile .tile-letter { text-shadow: none !important; }
     </style>
@@ -7238,7 +7139,9 @@ html body.girly-mode .sq-star {
       // say it ONCE on the first touch anywhere: the silent unlock goes out inside the touch (as before), the line itself follows 0.35 s later,
       // so it comes just after the tile's own sound. It is never repeated, and a praise that is due while it is still speaking waits for it.
       const BORN = Date.now();
-      let opened = false, autoTried = false, welcomeEnd = 0;
+      let opened = !!window.introSpeaks, autoTried = false, welcomeEnd = opened ? Date.now() + 5200 : 0;   // the welcome video says it: not a second time
+      window.introVoiceRelease = () => { opened = false; welcomeEnd = 0; };                                  // the video had to play silently
+      window.introVoiceClaim = () => { opened = true; welcomeEnd = Date.now() + 5200; };                     // "tap for sound" pressed
       let autoPending = false, autoBlocked = false, tapWatch = 0;   // Android only: a welcome is queued and has not started yet / the browser refused it without a touch
       // Android: Chrome refuses the device voice until the first touch, but a recorded clip is allowed to start on its own when the app is opened.
       // So the opening welcome never waits for a touch: voice if the browser allows it, otherwise this clip. Only if the clip is refused too, the first touch says it (voice).
@@ -7323,7 +7226,8 @@ html body.girly-mode .sq-star {
         // a tile pick on iPhone is often a drag (no touchend, no click), so the drag events count too; on iPhone the first event that is really allowed to speak wins
         const GESTURES = ['touchend', 'click', 'keydown', 'pointerup', 'mouseup', 'dragstart', 'dragend', 'drop'];
         let audioSet = false, iosClipBusy = false;
-        const unlock = () => {
+        const unlock = (e) => {
+          if (e && e.target && e.target.id === 'ws-sound') return;   // that touch belongs to the welcome video
           if (!audioSet) { audioSet = true; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} }   // iPhone: speak even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
           try {
             if (!voice) pickVoice();
