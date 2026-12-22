@@ -583,11 +583,10 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
         .ws-alt { opacity: 0; }
         .ws-probe { position: absolute; width: 0; height: 0; visibility: hidden; pointer-events: none;
             padding: var(--ws-sat) var(--ws-sar) var(--ws-sab) var(--ws-sal); }
-        /* HUD frame and corner ornaments: the box of the really visible screen, kept clear of notch, rounded corners and home bar */
+        /* HUD frame and corner ornaments: the box of the really visible screen, the same gap on all four sides (the notch may sit over it) */
         .ws-hud { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none;
             --g: clamp(10px, 2.4vmin, 26px);
-            --t: max(var(--g), var(--ws-sat)); --r: max(var(--g), var(--ws-sar));
-            --b: max(var(--g), var(--ws-sab)); --l: max(var(--g), var(--ws-sal)); }
+            --t: var(--g); --r: var(--g); --b: var(--g); --l: var(--g); }
         .ws-frame { position: absolute; top: var(--t); right: var(--r); bottom: var(--b); left: var(--l); border: 1px solid rgba(79, 227, 255, .55); pointer-events: none; }
         .ws-frame::after { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(79, 227, 255, .22); }
         .ws-corner { position: absolute; width: clamp(22px, 4vmin, 40px); height: clamp(22px, 4vmin, 40px); pointer-events: none; }
@@ -599,6 +598,12 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
         .ws-sound { position: absolute; left: 50%; bottom: max(44px, 9vh); transform: translateX(-50%); white-space: nowrap; cursor: pointer; pointer-events: auto;
             padding: .7em 1.4em; border-radius: 999px; border: 1px solid rgba(79, 227, 255, .7); background: rgba(4, 6, 10, .7);
             color: #d8f8ff; font: 500 14px/1 system-ui, sans-serif; letter-spacing: .12em; }
+        /* iPhone with rounded screen corners: the frame and its corners bend with the screen instead of being cut off */
+        .ws-round .ws-frame { border-radius: var(--rad); }
+        .ws-round .ws-frame::after { border-radius: calc(var(--rad) - 5px); }
+        .ws-round .ws-corner { width: calc(var(--rad) + 12px); height: calc(var(--rad) + 12px); box-sizing: border-box;
+            border-top: 2px solid #4fe3ff; border-left: 2px solid #4fe3ff; border-top-left-radius: var(--rad); }
+        .ws-round .ws-corner svg { display: none; }
         .ws-sound[hidden], .ws-live[hidden] { display: none; }
         /* wide or nearly square screens: the button goes to the top corner, clear of the text */
         @media (min-aspect-ratio: 3/5) {
@@ -1548,7 +1553,7 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
         const k = Math.min(Math.max(S.W / D.w, S.H / D.h),
             (S.W - 2 * Math.max(S.l, S.r)) / D.cw, (S.H - Math.max(S.t, S.b)) / D.ch,
             // the lowest line (loading status) stays inside the frame
-            (S.H / 2 - Math.max(Math.min(26, Math.max(10, .024 * Math.min(S.W, S.H))), S.b) - 10) / D.low);
+            (S.H / 2 - Math.min(26, Math.max(10, .024 * Math.min(S.W, S.H))) - 10) / D.low);
         return { D, k, x: (S.W - D.w * k) / 2, y: (S.H - D.h * k) / 2, w: D.w * k, h: D.h * k };
     };
     const liveCanvas = root.querySelector('.ws-live');
@@ -1641,6 +1646,10 @@ function draw(t){
         if (next === key) return;
         key = next;
         huds.forEach((el) => box(el, 0, 0, W, H));
+        // notched iPhone: its corner curve is about as large as the notch-side inset
+        const notch = Math.max(S.t, S.l, S.r), round = /iPhone|iPod/.test(navigator.userAgent) && notch >= 30;
+        root.classList.toggle('ws-round', round);
+        if (round) root.style.setProperty('--rad', (notch - Math.min(26, Math.max(10, .024 * Math.min(W, H)))) + 'px');
         box(liveCanvas, 0, 0, W, H);
         [[video, shape], [alt, shape === 'portrait' ? 'landscape' : 'portrait']].forEach(([el, p]) => {
             const F = frameFor(p, S); box(el, F.x, F.y, F.w, F.h); feather(el, F);
