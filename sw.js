@@ -1,5 +1,5 @@
 /* Arabic Scrabble service worker — bump CACHE_VERSION on every deploy. */
-const CACHE_VERSION = 'v446';
+const CACHE_VERSION = 'v454';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const SCOPE = self.registration.scope; // works at the domain root or in a sub-folder
@@ -17,7 +17,10 @@ const SHELL_FILES = [
   'katibeh-tiles.woff2',               // Katibeh tile font (Andalusian theme option)
   'messiri-tiles.woff2',               // El Messiri tile font (Andalusian theme option)
   'mirza-tiles.woff2',                 // Mirza tile font (Andalusian theme option)
-  'pirata-latin.woff2'                 // Pirata One (Latin only), pirate theme headings
+  'pirata-latin.woff2',                // Pirata One (Latin only), pirate theme headings
+  'welcome-portrait.mp4', 'welcome-landscape.mp4',   // welcome video (with opening sound)
+  'welcome-portrait-music.mp4', 'welcome-landscape-music.mp4',
+  'welcome-portrait.jpg', 'welcome-landscape.jpg'
 ].map((p) => new URL(p, SCOPE).href);
 
 self.addEventListener('install', (event) => {
@@ -68,6 +71,23 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin && !CDN_HOSTS.includes(url.hostname)) return;
+
+  // Video: iPhone / Safari asks for byte ranges and needs a 206 answer, also from the saved copy.
+  if (url.origin === self.location.origin && url.pathname.endsWith('.mp4')) {
+    event.respondWith((async () => {
+      const saved = await caches.match(url.href);
+      if (!saved) return fetch(request);
+      const range = /bytes=(\d*)-(\d*)/.exec(request.headers.get('range') || '');
+      if (!range) return saved;
+      const data = await saved.arrayBuffer(), size = data.byteLength;
+      const start = range[1] ? +range[1] : Math.max(0, size - +range[2]);
+      const end = range[1] && range[2] ? Math.min(+range[2], size - 1) : size - 1;
+      return new Response(data.slice(start, end + 1), { status: 206, headers: {
+        'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes',
+        'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) } });
+    })());
+    return;
+  }
 
   // Same-origin files + CDN assets: cache first, refresh in the background.
   event.respondWith((async () => {
