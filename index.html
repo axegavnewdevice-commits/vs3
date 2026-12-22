@@ -576,28 +576,38 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
             transition: opacity 0.7s ease, visibility 0.7s;
         }
         #welcome-splash.ws-out { opacity: 0; visibility: hidden; pointer-events: none; }
-        .ws-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
-            background: #04060a center / cover no-repeat; }
-        /* HUD frame and corner ornaments stay live, so they fit every screen exactly (the video itself is cropped to fill) */
-        .ws-frame { position: absolute; inset: clamp(10px, 2.4vmin, 26px); border: 1px solid rgba(79, 227, 255, .55); pointer-events: none; }
+        /* The videos and the live canvas are sized and placed by the script (never cropped into the title or circle). */
+        #welcome-splash { --ws-sat: env(safe-area-inset-top, 0px); --ws-sar: env(safe-area-inset-right, 0px);
+            --ws-sab: env(safe-area-inset-bottom, 0px); --ws-sal: env(safe-area-inset-left, 0px); }
+        .ws-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; object-fit: contain; pointer-events: none; }
+        .ws-alt { opacity: 0; }
+        .ws-probe { position: absolute; width: 0; height: 0; visibility: hidden; pointer-events: none;
+            padding: var(--ws-sat) var(--ws-sar) var(--ws-sab) var(--ws-sal); }
+        /* HUD frame and corner ornaments: the box of the really visible screen, kept clear of notch, rounded corners and home bar */
+        .ws-hud { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none;
+            --g: clamp(10px, 2.4vmin, 26px);
+            --t: max(var(--g), var(--ws-sat)); --r: max(var(--g), var(--ws-sar));
+            --b: max(var(--g), var(--ws-sab)); --l: max(var(--g), var(--ws-sal)); }
+        .ws-frame { position: absolute; top: var(--t); right: var(--r); bottom: var(--b); left: var(--l); border: 1px solid rgba(79, 227, 255, .55); pointer-events: none; }
         .ws-frame::after { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(79, 227, 255, .22); }
         .ws-corner { position: absolute; width: clamp(22px, 4vmin, 40px); height: clamp(22px, 4vmin, 40px); pointer-events: none; }
         .ws-corner svg { display: block; width: 100%; height: 100%; }
-        .ws-c1 { left: clamp(10px, 2.4vmin, 26px); top: clamp(10px, 2.4vmin, 26px); }
-        .ws-c2 { right: clamp(10px, 2.4vmin, 26px); top: clamp(10px, 2.4vmin, 26px); transform: scaleX(-1); }
-        .ws-c3 { left: clamp(10px, 2.4vmin, 26px); bottom: clamp(10px, 2.4vmin, 26px); transform: scaleY(-1); }
-        .ws-c4 { right: clamp(10px, 2.4vmin, 26px); bottom: clamp(10px, 2.4vmin, 26px); transform: scale(-1); }
-        .ws-sound { position: absolute; left: 50%; bottom: max(44px, 9vh); transform: translateX(-50%); white-space: nowrap; cursor: pointer;
+        .ws-c1 { left: var(--l); top: var(--t); }
+        .ws-c2 { right: var(--r); top: var(--t); transform: scaleX(-1); }
+        .ws-c3 { left: var(--l); bottom: var(--b); transform: scaleY(-1); }
+        .ws-c4 { right: var(--r); bottom: var(--b); transform: scale(-1); }
+        .ws-sound { position: absolute; left: 50%; bottom: max(44px, 9vh); transform: translateX(-50%); white-space: nowrap; cursor: pointer; pointer-events: auto;
             padding: .7em 1.4em; border-radius: 999px; border: 1px solid rgba(79, 227, 255, .7); background: rgba(4, 6, 10, .7);
             color: #d8f8ff; font: 500 14px/1 system-ui, sans-serif; letter-spacing: .12em; }
         .ws-sound[hidden], .ws-live[hidden] { display: none; }
         /* wide or nearly square screens: the button goes to the top corner, clear of the text */
         @media (min-aspect-ratio: 3/5) {
-            html .ws-sound, html.ios-standalone .ws-sound { left: auto; right: max(44px, env(safe-area-inset-right)); bottom: auto;
-                top: calc(max(34px, 4vh) + env(safe-area-inset-top)); transform: none; }
+            html .ws-sound { left: auto; right: max(44px, calc(var(--ws-sar) + 18px)); bottom: auto;
+                top: calc(max(34px, 4vh) + var(--ws-sat)); transform: none; }
         }
         /* the letter and the blessing are live text in Amiri (the same font as before), placed over the video */
         .ws-dad, .ws-bless { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; }
+        #welcome-splash { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone landscape must not enlarge the text */
         .ws-bless { white-space: nowrap; line-height: 1.6; color: #d8f8ff; text-shadow: 0 0 14px rgba(79, 227, 255, .8);
             font-family: 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif; }
 
@@ -643,13 +653,9 @@ html.ios-standalone #wl-overlay,
 html.ios-standalone #cr-overlay,
 html.ios-standalone #mp-modal,
 html.ios-standalone #mp-undo-modal { bottom: calc(-1 * var(--ios-extra)); padding-bottom: calc(var(--ios-extra) + 12px); }
-html.ios-standalone .ws-video { height: calc(100% - var(--ios-extra)); }
-html.ios-standalone .ws-sound { bottom: calc(max(44px, 9vh) + var(--ios-extra)); }
 /* While the welcome screen shows, the page canvas behind it is the splash colour too, so no game background peeks out at launch. */
 html.ios-splash, html.ios-splash body, html.ios-splash body[class] { background: #04060a !important; }
 html.ios-standalone #welcome-splash { bottom: calc(-1 * var(--ios-extra)); }
-html.ios-standalone .ws-frame { bottom: calc(clamp(10px, 2.4vmin, 26px) + var(--ios-extra)); }
-html.ios-standalone .ws-c3, html.ios-standalone .ws-c4 { bottom: calc(clamp(10px, 2.4vmin, 26px) + var(--ios-extra)); }
 .game-container {
     position: relative !important;
     display: block !important;
@@ -1491,11 +1497,14 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
 </script>
 <div id="welcome-splash" role="img" aria-label="arabic scrabble by axegav">
     <video class="ws-video" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
-    <div class="ws-frame" aria-hidden="true"></div><span class="ws-corner ws-c1" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c2" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c3" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c4" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span>
+    <video class="ws-video ws-alt" muted playsinline webkit-playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+    <span class="ws-probe" aria-hidden="true"></span>
     <canvas class="ws-video ws-live" aria-hidden="true" hidden></canvas>
+    <div class="ws-hud"><div class="ws-frame" aria-hidden="true"></div><span class="ws-corner ws-c1" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c2" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c3" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span><span class="ws-corner ws-c4" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="#4fe3ff" stroke-width="1.4"><path d="M3 37V3h34"/><path d="M9 31V9h22" opacity=".55"/><path d="M3 3l9 9"/><circle cx="14" cy="14" r="1.8" fill="#4fe3ff" stroke="none"/></svg></span>
+</div>
     <canvas class="ws-dad" aria-hidden="true"></canvas>
     <span class="ws-bless" lang="ar" dir="rtl" aria-hidden="true">اللهم صل على سيدنا محمد وآله وصحبه أجمعين</span>
-    <button type="button" class="ws-sound" id="ws-sound" hidden>&#9835; tap for sound</button>
+    <div class="ws-hud"><button type="button" class="ws-sound" id="ws-sound" hidden>&#9835; tap for sound</button></div>
 </div>
 <script>
 /* Welcome video (welcome-portrait.mp4 / welcome-landscape.mp4). The opening music and the spoken welcome are inside the video.
@@ -1504,8 +1513,8 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
     const root = document.getElementById('welcome-splash');
     if (!root) { document.documentElement.classList.remove('ios-splash'); return; }
     const video = root.querySelector('.ws-video'), pill = root.querySelector('.ws-sound');
-    const shape = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
-    const poster = 'welcome-' + shape + '.jpg';
+    const screenShape = () => (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
+    let shape = screenShape();   // the video that carries the sound and the clock
     // Read straight from storage: the sound and voice scripts further down have not run yet.
     let soundOn = true, voiceOn = true;
     try {
@@ -1514,12 +1523,34 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
         voiceOn = q ? q !== 'off' : localStorage.getItem('arabicScrabble.voice.v1') !== 'off';
     } catch (_) {}
     let left = false, timer = 0;
-    // Positions are in the video's own pixels (same numbers as the render), then scaled like object-fit: cover.
+    // Positions are in the video's own pixels (same numbers as the render). cw/ch = the box that must never be cut off.
     const dad = root.querySelector('.ws-dad'), bless = root.querySelector('.ws-bless');
-    const L = shape === 'portrait' ? { w: 1080, h: 1920, cy: 680, R: 350, by: 1470, fs: 58 } : { w: 1920, h: 1080, cy: 350, R: 235, by: 842, fs: 62 };
+    const DESIGN = { portrait: { w: 1080, h: 1920, cw: 880, ch: 1420, low: 695, cy: 680, R: 350, by: 1470, fs: 58 },
+                     landscape: { w: 1920, h: 1080, cw: 1300, ch: 920, low: 430, cy: 350, R: 235, by: 842, fs: 62 } };
     let ready = false;
-    // the biggest scale that fills the screen without cutting off the title, the circle or the loading bar
-    const fitScale = (W, H, port) => Math.min(Math.max(W / (port ? 1080 : 1920), H / (port ? 1920 : 1080)), W / (port ? 900 : 1220), H / (port ? 1420 : 940));
+    const alt = root.querySelector('.ws-alt'), probe = root.querySelector('.ws-probe');
+    const huds = root.querySelectorAll('.ws-hud');
+    // The really visible screen. An iPhone installed app can report a height that stops short of the bottom edge.
+    const screenBox = () => {
+        const W = window.innerWidth, h = window.innerHeight;
+        let H = h;
+        if (document.documentElement.classList.contains('ios-standalone') && window.screen) {
+            const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+            const sw = W > h ? b : a, sh = W > h ? a : b;
+            if (Math.abs(W - sw) < 2 && sh > h && sh - h <= 100) H = sh;   // full-screen only, not split view
+        }
+        return { W, H };
+    };
+    // Where a picture of this shape goes: fill the screen like before, but shrink when that would cut the title,
+    // the circle or the loading bar, or push them under the notch / home bar. Always centred.
+    const frameFor = (port, S) => {
+        const D = DESIGN[port];
+        const k = Math.min(Math.max(S.W / D.w, S.H / D.h),
+            (S.W - 2 * Math.max(S.l, S.r)) / D.cw, (S.H - Math.max(S.t, S.b)) / D.ch,
+            // the lowest line (loading status) stays inside the frame
+            (S.H / 2 - Math.max(Math.min(26, Math.max(10, .024 * Math.min(S.W, S.H))), S.b) - 10) / D.low);
+        return { D, k, x: (S.W - D.w * k) / 2, y: (S.H - D.h * k) / 2, w: D.w * k, h: D.h * k };
+    };
     const liveCanvas = root.querySelector('.ws-live');
     let liveOn = false, liveStart = 0, liveT = 0;
     // Live version of the same HUD, drawn by the page itself. Used when the video cannot run
@@ -1537,12 +1568,14 @@ function text(s,x,y,font,col,al,sp){g.globalAlpha=al;g.fillStyle=col;g.font=font
   const ws=[...s].map(ch=>g.measureText(ch).width);let px=x-(ws.reduce((p,q)=>p+q,0)+sp*(ws.length-1))/2;[...s].forEach((ch,i)=>{g.fillText(ch,px,y);px+=ws[i]+sp})}
 function decode(s,t,a,step){const G='ABCDEFGHIKLMNPRSTVXZ0123456789<>/';return [...s].map((ch,i)=>{const d=t-a-i*step;if(ch===' ')return ' ';if(d<0)return ' ';if(d<.28)return G[Math.floor(rnd(i*31+Math.floor(t*30))*G.length)];return ch}).join('')}
 function draw(t){
-  g.shadowBlur=0;g.globalAlpha=1;g.fillStyle='#04060a';g.fillRect(0,0,W,H);
+  g.shadowBlur=0;g.globalAlpha=1;g.fillStyle='#04060a';
+  const M=g.getTransform(),x0=Math.min(0,-M.e/M.a),y0=Math.min(0,-M.f/M.d),x1=Math.max(W,(g.canvas.width-M.e)/M.a),y1=Math.max(H,(g.canvas.height-M.f)/M.d);
+  g.fillRect(x0,y0,x1-x0,y1-y0);
   let bg=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*.6);bg.addColorStop(0,'rgba(20,110,150,'+.30*ph(t,0,1.2)+')');bg.addColorStop(.45,'rgba(8,45,75,'+.20*ph(t,0,1.2)+')');bg.addColorStop(1,'rgba(4,6,10,0)');
-  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle=bg;g.fillRect(x0,y0,x1-x0,y1-y0);
   // hex-less fine grid
-  for(let x=cx%72;x<W;x+=72)line(x,0,x,H,1,CY,.045*ph(t,.1,1));
-  for(let y=cy%72;y<H;y+=72)line(0,y,W,y,1,CY,.045*ph(t,.1,1));
+  for(let x=cx%72+Math.floor((x0-cx%72)/72)*72;x<x1;x+=72)line(x,y0,x,y1,1,CY,.045*ph(t,.1,1));
+  for(let y=cy%72+Math.floor((y0-cy%72)/72)*72;y<y1;y+=72)line(x0,y,x1,y,1,CY,.045*ph(t,.1,1));
   g.save();g.globalCompositeOperation='lighter';
   // opening beam
   const b=ph(t,0,.45);line(cx-W*.5*b,cy,cx+W*.5*b,cy,3,PALE,.9*(1-ph(t,.45,.5)));
@@ -1579,20 +1612,41 @@ function draw(t){
   const st=pr<.34?'LOADING LEXICON':pr<.67?'CALIBRATING BOARD':pr<1?'PREPARING TILES':'SYSTEM ONLINE';
   text(st,cx,yb+42,'500 22px Montserrat,"Avenir Next","Helvetica Neue",sans-serif',pr>=1?AMB:CY,.9*ph(t,.3,.3),9);
   g.restore();}
-        return (t) => {
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5), cw = c.clientWidth, ch = c.clientHeight;
+        return (t, S) => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5), cw = S.W, ch = S.H;
             if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); }
             g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#04060a'; g.fillRect(0, 0, c.width, c.height);
-            const k = fitScale(cw, ch, port) * dpr;
-            g.setTransform(k, 0, 0, k, c.width / 2 - W / 2 * k, c.height / 2 - H / 2 * k);
+            const F = frameFor(port ? 'portrait' : 'landscape', S);
+            g.setTransform(F.k * dpr, 0, 0, F.k * dpr, F.x * dpr, F.y * dpr);
             draw(t);
         };
     };
+    let S = { W: 0, H: 0, t: 0, r: 0, b: 0, l: 0 }, shown = shape, key = '', ticks = 0;
+    const box = (el, x, y, w, h) => { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; };
+    // soften the video edge only on a side where the picture does not reach the screen edge
+    const feather = (el, F) => {
+        const m = [];
+        if (F.x > 1) m.push('linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)');
+        if (F.y > 1) m.push('linear-gradient(180deg, transparent, #000 6%, #000 94%, transparent)');
+        const v = m.join(',') || 'none';
+        el.style.webkitMaskImage = v; el.style.maskImage = v;
+        el.style.webkitMaskComposite = m.length > 1 ? 'source-in' : ''; el.style.maskComposite = m.length > 1 ? 'intersect' : '';
+    };
     const place = () => {
-        const el = liveOn ? liveCanvas : video, W = el.clientWidth, H = el.clientHeight;
+        const { W, H } = screenBox();
         if (!W || !H) return;
-        const k = liveOn ? fitScale(W, H, shape === 'portrait') : Math.max(W / L.w, H / L.h), mid = (y) => H / 2 + (y - L.h / 2) * k;
+        const cs = getComputedStyle(probe), n = (v) => parseFloat(v) || 0;
+        S = { W, H, t: n(cs.paddingTop), r: n(cs.paddingRight), b: n(cs.paddingBottom), l: n(cs.paddingLeft) };
+        const next = [W, H, S.t, S.r, S.b, S.l, shown, shape, ready, liveOn].join();
+        if (next === key) return;
+        key = next;
+        huds.forEach((el) => box(el, 0, 0, W, H));
+        box(liveCanvas, 0, 0, W, H);
+        [[video, shape], [alt, shape === 'portrait' ? 'landscape' : 'portrait']].forEach(([el, p]) => {
+            const F = frameFor(p, S); box(el, F.x, F.y, F.w, F.h); feather(el, F);
+        });
         // the letter is drawn by its real ink box, so it sits dead centre in the circle with any font
+        const F = frameFor(shown, S), L = F.D, k = F.k, mid = (y) => F.y + y * k;
         const size = Math.ceil(L.R * 1.4 * k), dpr = window.devicePixelRatio || 1, g = dad.getContext('2d');
         dad.width = dad.height = size * dpr; dad.style.width = dad.style.height = size + 'px';
         dad.style.left = (W / 2 - size / 2) + 'px'; dad.style.top = (mid(L.cy) - size / 2) + 'px';
@@ -1608,48 +1662,92 @@ function draw(t){
         if (bless.offsetWidth > W * .86) bless.style.fontSize = (L.fs * k * W * .86 / bless.offsetWidth) + 'px';   // never wider than the screen
         bless.style.left = (W / 2 - bless.offsetWidth / 2) + 'px'; bless.style.top = (mid(L.by) - bless.offsetHeight / 2) + 'px';
     };
+    // ---- turning the device while the welcome runs ----
+    // The first video keeps playing (sound and clock never stop). A silent copy of the other orientation is laid on top,
+    // in step with it. If that copy cannot start, the page draws the same animation itself in the new orientation.
+    let altState = '', altSought = 0, cover = false;   // cover = the page's own drawing stands in for the video
+    const stopAlt = () => { if (!altState) return; altState = ''; try { alt.pause(); alt.playbackRate = 1; } catch (_) {} };
+    const startAlt = () => {
+        altState = 'loading'; altSought = 0;
+        const src = 'welcome-' + (shape === 'portrait' ? 'landscape' : 'portrait') + '.mp4';
+        alt.muted = true; alt.preload = 'auto';
+        if (alt.getAttribute('src') !== src) alt.src = src;
+        const p = alt.play(); if (p && p.catch) p.catch(() => { if (altState) altState = 'failed'; });
+    };
+    alt.addEventListener('error', () => { if (altState) altState = 'failed'; });
+    const picture = () => {
+        const want = screenShape();
+        let onAlt = false;
+        cover = false;
+        if (!liveOn && want !== shape) {
+            if (!altState) startAlt();
+            if (altState !== 'failed') {
+                const t = Math.min(video.currentTime, 5.4), drift = alt.currentTime - t;
+                // jump only when far off (and not again while the last jump settles); small gaps are closed by speed
+                if (alt.readyState >= 1 && !alt.seeking && Math.abs(drift) > .45 && performance.now() - altSought > 700) {
+                    altSought = performance.now(); try { alt.currentTime = Math.min(t + .15, 5.45); } catch (_) {} }
+                else alt.playbackRate = drift < -.08 ? 1.25 : drift > .08 ? .8 : 1;
+                if (alt.paused && !alt.ended && !video.paused) { const p = alt.play(); if (p && p.catch) p.catch(() => {}); }
+                if (alt.readyState >= 2 && !alt.seeking && Math.abs(alt.currentTime - t) < .45) altState = 'on';
+                onAlt = altState === 'on';
+            }
+            cover = !onAlt;   // until the copy is in step (or if it never is)
+        } else stopAlt();
+        shown = liveOn || cover || onAlt ? want : shape;
+        alt.style.opacity = onAlt ? 1 : 0;
+        video.style.opacity = onAlt || cover ? .01 : 1;   // not 0: iPhone may stop a video it thinks is unseen
+        video.style.visibility = liveOn ? 'hidden' : '';
+        alt.style.visibility = liveOn || cover ? 'hidden' : '';
+        liveCanvas.hidden = !(liveOn || cover);
+    };
+    const refresh = () => { if (left) return; picture(); place(); };
+    const relayout = () => { key = ''; refresh(); };
     // wait (at most 2.5 s) until Amiri has arrived, so the letters never change shape on screen
     const asked = Date.now();
     const waitFont = () => {
-        const done = () => { ready = true; place(); };
+        const done = () => { ready = true; relayout(); };
         if (!document.fonts || !document.fonts.load || Date.now() - asked > 2500) return done();
         document.fonts.load('400 40px Amiri', 'ضاللهم').then((f) => (f.length ? done() : setTimeout(waitFont, 100)), done);
     };
-    waitFont();
-    window.addEventListener('resize', place);
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (ready && !left) place(); });
+    window.addEventListener('resize', refresh);
+    window.addEventListener('orientationchange', refresh);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (ready && !left) relayout(); });
     // fade in with the video's clock (also right after "tap for sound" restarts it)
     const sync = () => {
         if (!root.isConnected) return;
+        if (!left) {
+            if (++ticks % 15 === 0) key = '';   // safe-area values can arrive late after a turn
+            picture(); place();
+            if (cover) { drawer(shown, video.currentTime); }
+        }
         const t = liveOn ? liveT : video.currentTime, show = (a, d) => (ready ? Math.max(0, Math.min(1, (t - a) / d)) : 0);
         dad.style.opacity = show(.9, .6); bless.style.opacity = show(2.5, .8);
         requestAnimationFrame(sync);
     };
-    requestAnimationFrame(sync);
     const leave = () => {
         if (left) return; left = true; clearTimeout(timer);
         document.documentElement.classList.remove('ios-splash');
         root.classList.add('ws-out');
-        setTimeout(() => { try { video.pause(); video.removeAttribute('src'); video.load(); } catch (_) {} root.remove(); }, 800);
+        setTimeout(() => { [video, alt].forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} }); root.remove(); }, 800);
     };
     const leaveIn = (ms) => { clearTimeout(timer); timer = setTimeout(leave, ms); };
     // Live drawing of the same animation, used whenever the video cannot run. It continues from where the video stopped,
     // counts only time that was really on screen, and opens the game only after it has been shown to the end.
-    let hud = null, frame = 0;
+    let frame = 0;
+    const hudBy = {};
+    const drawer = (p, t) => { try { (hudBy[p] = hudBy[p] || liveHud(liveCanvas, p === 'portrait'))(t, S); } catch (_) {} };
     const live = () => {
         if (left || liveOn) return;
         liveOn = true; clearTimeout(timer);
         liveT = Math.min(video.currentTime || 0, 4);
         try { video.pause(); } catch (_) {}
         releaseVoice();
-        video.style.visibility = 'hidden'; liveCanvas.hidden = false;
-        hud = hud || liveHud(liveCanvas, shape === 'portrait');
-        if (ready) place();
+        stopAlt(); relayout();
         let last = performance.now();
         const step = (now) => {
             if (!liveOn || left) return;
             liveT += Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
-            try { hud(liveT); } catch (_) {}
+            refresh(); drawer(shown, liveT);
             if (liveT >= 5.6) { leave(); return; }
             frame = requestAnimationFrame(step);
         };
@@ -1687,11 +1785,20 @@ function draw(t){
     const ratio = window.innerWidth / window.innerHeight;
     if (ratio > 0.8 && ratio < 1.25) live();
     else { try { const p = video.play(); if (p && p.then) p.then(null, silently); } catch (_) { silently(); } }
+    // started last: everything the layout uses exists by now
+    waitFont(); refresh(); requestAnimationFrame(sync);
+    video.addEventListener('playing', () => {
+        if (altState || left || alt.getAttribute('src')) return;
+        alt.preload = 'auto'; alt.src = 'welcome-' + (shape === 'portrait' ? 'landscape' : 'portrait') + '.mp4';
+    }, { once: true });
 
     pill.addEventListener('click', () => {
         pill.hidden = true;
-        if (liveOn) { liveOn = false; cancelAnimationFrame(frame); liveCanvas.hidden = true; video.style.visibility = ''; place(); }
+        if (liveOn) { liveOn = false; cancelAnimationFrame(frame); }
         clearTimeout(timer); seen = 0; stuck = -6;
+        // a touch may start any video with sound: take the one that fits the screen now
+        if (screenShape() !== shape) { stopAlt(); shape = screenShape(); video.src = 'welcome-' + shape + (voiceOn ? '' : '-music') + '.mp4'; }
+        relayout();
         video.muted = false; try { video.currentTime = 0; } catch (_) {}
         window.introSpeaks = voiceOn;
         if (voiceOn && window.introVoiceClaim) window.introVoiceClaim();
