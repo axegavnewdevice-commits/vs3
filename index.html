@@ -1172,15 +1172,22 @@ body.float-layout-dragging {
 #result-modal.hidden { display: none; }
 #result-modal, #result-modal * { text-transform: lowercase; }
 #result-modal > div {
-    background: #232a17; color: #e9e6cf; padding: 1.4rem; border-radius: .9rem; text-align: center;
-    width: min(92%, 20rem); border: 1px solid rgba(201, 190, 120, .4); box-shadow: 0 20px 50px rgba(0, 0, 0, .55);
+    background: #232a17; color: #e9e6cf; padding: 4.2cqw 5cqw; border-radius: .9rem; text-align: center;
+    /* 16:9 landscape, as wide as the screen allows (never taller than the screen) */
+    width: min(94vw, 38rem, calc((100vh - 1.5rem) * 16 / 9)); max-width: none; aspect-ratio: 16 / 9; container-type: inline-size;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; overflow: hidden;
+    border: 1px solid rgba(201, 190, 120, .4); box-shadow: 0 20px 50px rgba(0, 0, 0, .55);
 }
-#result-title  { font-size: 1.35rem; font-weight: 700; color: #e8cf74; margin: 0 0 .5rem; }
-#result-winner { font-size: 1.2rem; font-weight: 700; color: #a8d05a; margin: 0 0 .25rem; }
-#result-scores { font-size: 1rem; color: #e9e6cf; margin: 0 0 .25rem; }
-#result-reason { font-size: .9rem; color: #a8a585; margin: 0 0 1rem; }
-#result-modal > div > div { display: flex; gap: .75rem; }
-#result-modal button { flex: 1; padding: .55rem .75rem; border: 0; border-radius: .6rem; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+@supports (height: 100dvh) { #result-modal > div { width: min(94vw, 38rem, calc((100dvh - 1.5rem) * 16 / 9)); } }
+#result-title  { font-size: clamp(13px, 4cqw, 26px); font-weight: 700; color: #e8cf74; margin: 0; line-height: 1.1; }
+#result-winner { font-size: clamp(16px, 7cqw, 44px); font-weight: 700; color: #a8d05a; margin: 0; line-height: 1.1; overflow-wrap: anywhere; }
+#result-scores { font-size: clamp(12px, 4.4cqw, 28px); color: #e9e6cf; margin: 0; line-height: 1.15; overflow-wrap: anywhere; }
+#result-reason { font-size: clamp(10px, 3.2cqw, 20px); color: #a8a585; margin: 0; line-height: 1.15; }
+#result-modal > div > div { display: flex; gap: 2cqw; }
+#result-modal button { flex: 1; padding: 1.7cqw 1.2cqw; border: 0; border-radius: 1.6cqw; color: #fff; font: inherit; font-size: clamp(11px, 3.3cqw, 20px); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 1.2cqw; line-height: 1.1; }
+#result-save-btn { background: #3f6f8f; } #result-save-btn:hover { filter: brightness(1.1); }
+#result-save-btn svg { width: 1.25em; height: 1.25em; flex: none; }
+#result-save-btn:disabled { opacity: .6; cursor: default; }
 #result-new-btn { background: #5f7d2e; } #result-new-btn:hover { background: #4d6824; }
 #result-close-btn { background: #6c6a48; } #result-close-btn:hover { background: #57553a; }
 /* ===== Board details: inlaid brass frame, eight-pointed star on the centre square ===== */
@@ -1771,6 +1778,7 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
             <p id="result-reason" class="text-sm text-gray-400 text-center mb-3"></p>
             <div class="flex justify-between gap-3">
                 <button id="result-new-btn" class="flex-1 px-3 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-md transition duration-300">new game</button>
+                <button id="result-save-btn" type="button" aria-label="save this result as a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>save photo</span></button>
                 <button id="result-close-btn" class="flex-1 px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded-lg transition duration-300">close</button>
             </div>
         </div>
@@ -7454,6 +7462,99 @@ html body.girly-mode .sq-star {
           default:             return '';
         }
       };
+
+      /* ---- save the result as a 16:9 photo (1280 x 720), drawn in the colours of the theme being played ---- */
+      const PHOTO_W = 1280, PHOTO_H = 720;
+      const colorsIn = (s) => (String(s || '').match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi) || []);
+      const clear = (c) => !c || c === 'transparent' || /rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(\.0+)?\s*\)/i.test(c);
+      const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      const fitFont = (g, text, maxW, px, weight, family, minPx) => { let s = px; for (;;) { g.font = weight + ' ' + s + 'px ' + family; if (g.measureText(text).width <= maxW || s <= (minPx || 22)) break; s -= 2; } return s; };
+      const star = (g, cx, cy, R, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r : R; g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } g.closePath(); };
+      const drawPhoto = async () => {
+        try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]); } catch (_) {}
+        const m = el('result-modal'), card = m.querySelector(':scope > div'), cs = getComputedStyle(card);
+        const col = (id, fb) => { const c = getComputedStyle(el(id)).color; return clear(c) ? fb : c; };
+        const fam = cs.fontFamily || 'system-ui, sans-serif';
+        const cTitle = col('result-title', '#e8cf74'), cWin = col('result-winner', '#a8d05a'), cScore = col('result-scores', '#e9e6cf'), cReason = col('result-reason', '#a8a585');
+        const cv = document.createElement('canvas'); cv.width = PHOTO_W; cv.height = PHOTO_H;
+        const g = cv.getContext('2d');
+        // background: the card's own colour or gradient
+        const stops = colorsIn(cs.backgroundImage).filter((c) => !clear(c));
+        let bg = cs.backgroundColor; if (clear(bg)) bg = stops[0] || '#232a17';
+        g.fillStyle = bg; g.fillRect(0, 0, PHOTO_W, PHOTO_H);
+        if (stops.length >= 2 && /gradient/i.test(cs.backgroundImage)) {
+          const gr = g.createLinearGradient(0, 0, PHOTO_W * .55, PHOTO_H);
+          stops.forEach((c, i) => { try { gr.addColorStop(i / (stops.length - 1), c); } catch (_) {} });
+          g.fillStyle = gr; g.fillRect(0, 0, PHOTO_W, PHOTO_H);
+        }
+        // a soft light in the middle, then the card's frame
+        const glow = g.createRadialGradient(PHOTO_W / 2, PHOTO_H * .42, 40, PHOTO_W / 2, PHOTO_H * .42, PHOTO_W * .6);
+        glow.addColorStop(0, 'rgba(255,255,255,.10)'); glow.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = glow; g.fillRect(0, 0, PHOTO_W, PHOTO_H);
+        const bc = cs.borderTopColor; g.lineWidth = 4; g.strokeStyle = clear(bc) ? cTitle : bc; g.globalAlpha = .85; rr(g, 20, 20, PHOTO_W - 40, PHOTO_H - 40, 28); g.stroke(); g.globalAlpha = .35; g.lineWidth = 2; rr(g, 34, 34, PHOTO_W - 68, PHOTO_H - 68, 20); g.stroke(); g.globalAlpha = 1;
+        g.textAlign = 'center'; g.textBaseline = 'alphabetic'; try { g.direction = 'ltr'; } catch (_) {}
+        const low = (s) => String(s == null ? '' : s).toLowerCase();
+        // heading
+        g.fillStyle = cTitle; g.globalAlpha = .8; g.font = '600 32px ' + fam; g.fillText('arabic scrabble', PHOTO_W / 2, 92); g.globalAlpha = 1;
+        g.font = '700 54px ' + fam; g.fillText(low(el('result-title').textContent || 'game over'), PHOTO_W / 2, 158);
+        const w = scores[1] > scores[2] ? 1 : scores[2] > scores[1] ? 2 : 0;
+        // winner line
+        const wt = low(el('result-winner').textContent);
+        g.fillStyle = cWin; fitFont(g, wt, 1060, 78, 700, fam, 36); g.fillText(wt, PHOTO_W / 2, 262);
+        // the two score panels
+        const PW = 500, PH = 214, PY = 312, gap = 70, X1 = (PHOTO_W - PW * 2 - gap) / 2, X2 = X1 + PW + gap;
+        [1, 2].forEach((n) => {
+          const x = n === 1 ? X1 : X2, win = w === n;
+          rr(g, x, PY, PW, PH, 26); g.fillStyle = win ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.07)'; g.fill();
+          g.lineWidth = win ? 4 : 2; g.strokeStyle = win ? cWin : 'rgba(255,255,255,.22)'; rr(g, x, PY, PW, PH, 26); g.stroke();
+          const nm = low(playerName(n));
+          g.fillStyle = cScore; fitFont(g, nm, PW - 90, 46, 600, fam, 24); g.fillText(nm, x + PW / 2, PY + 66);
+          g.fillStyle = win ? cWin : cScore; g.font = '800 118px ' + fam; g.fillText(String(scores[n]), x + PW / 2, PY + 175);
+          if (win) { g.fillStyle = cWin; star(g, x + 44, PY + 44, 20, 8.5); g.fill(); }
+        });
+        g.fillStyle = cScore; g.globalAlpha = .55; g.font = '600 34px ' + fam; g.fillText('vs', PHOTO_W / 2, PY + PH / 2 + 12); g.globalAlpha = 1;
+        // why it ended + date and place
+        const why = low(el('result-reason').textContent);
+        if (why) { g.fillStyle = cReason; fitFont(g, why, 1040, 38, 500, fam, 22); g.fillText(why, PHOTO_W / 2, 596); }
+        let when = ''; try { when = new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).toLowerCase(); } catch (_) {}
+        g.fillStyle = cReason; g.globalAlpha = .75; g.font = '500 26px ' + fam;
+        g.textAlign = 'left'; g.fillText(when, 70, 658); g.textAlign = 'right'; g.fillText('arabicscrabble.vercel.app', PHOTO_W - 70, 658); g.textAlign = 'center'; g.globalAlpha = 1;
+        return cv;
+      };
+      const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const savePhoto = async () => {
+        const btn = el('result-save-btn'); if (!btn || btn.disabled) return;
+        const label = btn.querySelector('span'), was = label.textContent;
+        btn.disabled = true; label.textContent = 'saving…';
+        let ok = false;
+        try {
+          const cv = await drawPhoto();
+          const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+          if (!blob) throw new Error('no image');
+          const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+          const name = 'arabic-scrabble-result-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.png';
+          let file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (_) {}
+          const canShare = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+          if (canShare && isIOS()) {                                   // iPhone / iPad: the share sheet is the way to "save image" into Photos
+            try { await navigator.share({ files: [file], title: 'arabic scrabble result' }); ok = true; }
+            catch (e) { if (e && e.name === 'AbortError') ok = null; else throw e; }
+          } else {                                                     // Android / computer: a normal download into the gallery / downloads
+            const url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click();
+            setTimeout(() => { try { a.remove(); URL.revokeObjectURL(url); } catch (_) {} }, 4000); ok = true;
+          }
+        } catch (_) {
+          try {                                                        // last resort: open the picture so it can be held down and saved
+            const cv = await drawPhoto(); const w2 = window.open(); if (w2) { w2.document.write('<title>arabic scrabble result</title><body style="margin:0;background:#111"><img style="width:100%" src="' + cv.toDataURL('image/png') + '">'); ok = true; }
+          } catch (_) {}
+        }
+        label.textContent = ok === true ? 'saved \u2713' : ok === null ? was : 'could not save';
+        setTimeout(() => { label.textContent = was; btn.disabled = false; }, ok === true ? 1800 : 1400);
+      };
+      // the save button wears the same colours as the card's close button in every theme
+      const styleSave = () => {
+        try { const s = el('result-save-btn'), c = el('result-close-btn'); if (!s || !c) return; const k = getComputedStyle(c);
+          s.style.setProperty('background', k.backgroundColor, 'important'); s.style.setProperty('color', k.color, 'important'); s.style.setProperty('box-shadow', k.boxShadow, 'important'); s.style.setProperty('border', k.border, 'important'); s.style.setProperty('filter', 'brightness(1.08)'); } catch (_) {}
+      };
       window.showGameResult = (info) => {
         clearTimeout(timer);
         const delay = info && info.reason === 'rack_empty' ? 1500 : 400;     // let the last word's blink finish first
@@ -7465,7 +7566,7 @@ html body.girly-mode .sq-star {
           el('result-scores').textContent = playerName(1) + ': ' + scores[1] + '  \u2014  ' + playerName(2) + ': ' + scores[2];
           el('result-reason').textContent = reasonText(info || {});
           const card = m.querySelector('.shadow-2xl');
-          m.classList.remove('hidden');
+          m.classList.remove('hidden'); styleSave();
           setTimeout(() => { m.classList.remove('opacity-0'); card.classList.remove('scale-95'); card.classList.add('scale-100'); }, 10);
           try { if (window.gameVoice && window.gameVoice.over) window.gameVoice.over(); } catch (_) {}   // "Game over." at the same moment as the card
         }, delay);
@@ -7473,8 +7574,9 @@ html body.girly-mode .sq-star {
       const wire = () => {
         const m = el('result-modal'); if (!m) return;
         el('result-close-btn').addEventListener('click', hide);
+        el('result-save-btn').addEventListener('click', savePhoto);
         el('result-new-btn').addEventListener('click', () => { hide(); resetGame(); });
-        m.addEventListener('click', (e) => { if (e.target === m) hide(); });
+        // no tap-outside-to-close: the card closes only with its close button, so it is never dismissed by accident
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire, { once: true }); else wire();
     })();
