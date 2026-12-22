@@ -7187,8 +7187,9 @@ html body.girly-mode .sq-star {
       // say it ONCE on the first touch anywhere: the silent unlock goes out inside the touch (as before), the line itself follows 0.35 s later,
       // so it comes just after the tile's own sound. It is never repeated, and a praise that is due while it is still speaking waits for it.
       const BORN = Date.now();
-      let opened = !!window.introSpeaks, autoTried = false, welcomeEnd = opened ? Date.now() + 5200 : 0;   // the welcome video says it: not a second time
-      window.introVoiceRelease = () => { opened = false; welcomeEnd = 0; };                                  // the video had to play silently
+      const APPLE = IOS || /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || '');   // Apple: the launch welcome is only the one inside the video
+      let opened = APPLE || !!window.introSpeaks, autoTried = false, welcomeEnd = opened ? Date.now() + 5200 : 0;   // the welcome video says it: not a second time
+      window.introVoiceRelease = () => { opened = APPLE; welcomeEnd = 0; };                                  // the video had to play silently
       window.introVoiceClaim = () => { opened = true; welcomeEnd = Date.now() + 5200; };                     // "tap for sound" pressed
       let autoPending = false, autoBlocked = false, tapWatch = 0;   // Android only: a welcome is queued and has not started yet / the browser refused it without a touch
       // Android: Chrome refuses the device voice until the first touch, but a recorded clip is allowed to start on its own when the app is opened.
@@ -7279,6 +7280,7 @@ html body.girly-mode .sq-star {
           if (!audioSet) { audioSet = true; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} }   // iPhone: speak even when the ring/silent switch is on silent (iOS 16.4+; ignored elsewhere)
           try {
             if (!voice) pickVoice();
+            if (APPLE && !announce) { const q = new SpeechSynthesisUtterance(' '); q.volume = 0; synth.speak(q); }   // silent unlock for later lines; says nothing
             if (!opened) {
               if (ANDROID && !announce) { try { synth.resume(); } catch (_) {} return; }  // Android: the welcome belongs to the welcome page only; a touch never says it (no late welcome, no double)
               if (Date.now() - BORN > 90000) opened = true;                              // long after launch a welcome would only be odd
