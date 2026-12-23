@@ -50,7 +50,7 @@
     emerald:  { rot: 3, svg: 'GEM', os: .38, pad: '.12em .24em .18em', plate: 'background:linear-gradient(160deg,#1a6a50,#0b3326);border:.045em double #d4af5f;border-radius:.14em;box-shadow:0 .08em .3em rgba(0,0,0,.55),0 0 .45em rgba(212,175,95,.35),inset 0 0 .3em rgba(0,0,0,.4),inset 0 .02em 0 rgba(255,255,255,.12);',
                 color: '#f7f0da', shadow: '0 0 .01em #d4af5f,.02em .035em 0 rgba(4,24,17,.8)', glow: '212,175,95', ring: '212,175,95', weight: 700 },
     /* jarvis: a target lock, four corner brackets around the word over dark glass */
-    jarvis:   { rot: 0, ornament: '⌖', os: .46, pad: '.2em .34em .24em', plate: 'background:linear-gradient(#38e1ff,#38e1ff) 0 0/.4em .05em,linear-gradient(#38e1ff,#38e1ff) 0 0/.05em .4em,linear-gradient(#38e1ff,#38e1ff) 100% 0/.4em .05em,linear-gradient(#38e1ff,#38e1ff) 100% 0/.05em .4em,linear-gradient(#38e1ff,#38e1ff) 0 100%/.4em .05em,linear-gradient(#38e1ff,#38e1ff) 0 100%/.05em .4em,linear-gradient(#38e1ff,#38e1ff) 100% 100%/.4em .05em,linear-gradient(#38e1ff,#38e1ff) 100% 100%/.05em .4em,rgba(2,14,24,.82);background-repeat:no-repeat;filter:drop-shadow(0 0 .12em rgba(56,225,255,.8));',
+    jarvis:   { rot: 0, ornament: '⌖', os: .5, pad: '.12em .3em .18em', plate: 'background:linear-gradient(#38e1ff,#38e1ff) 0 0/.4em .05em,linear-gradient(#38e1ff,#38e1ff) 0 0/.05em .4em,linear-gradient(#38e1ff,#38e1ff) 100% 0/.4em .05em,linear-gradient(#38e1ff,#38e1ff) 100% 0/.05em .4em,linear-gradient(#38e1ff,#38e1ff) 0 100%/.4em .05em,linear-gradient(#38e1ff,#38e1ff) 0 100%/.05em .4em,linear-gradient(#38e1ff,#38e1ff) 100% 100%/.4em .05em,linear-gradient(#38e1ff,#38e1ff) 100% 100%/.05em .4em,rgba(2,14,24,.82);background-repeat:no-repeat;filter:drop-shadow(0 0 .12em rgba(56,225,255,.8));',
                 color: '#ffb52e', shadow: '0 0 .14em rgba(255,181,46,.9)', glow: '56,225,255', ring: '56,225,255', weight: 700 },
     horror:   { rot: -5, ornament: 'SKULL', plate: 'background:rgba(16,3,3,.96);border:.035em solid #c42222;border-radius:.06em;box-shadow:0 0 .5em rgba(220,30,30,.55),inset 0 0 .35em rgba(160,10,10,.55);',
                 color: '#ff4a38', shadow: '0 0 .12em #ff3a2a,0 0 .3em rgba(196,34,34,.8)', glow: '255,60,40', ring: '255,60,40', weight: 700 }
@@ -71,6 +71,7 @@
     var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     var fs = Math.max(34, Math.min(120, Math.round(box.width * 0.17)));     // stamp size follows the board
     if (key === 'water') fs = Math.round(fs * 0.6);                           // water theme: 40% smaller
+    if (key === 'jarvis') fs = Math.round(fs * 0.75);                         // jarvis: 25% smaller
     if (key === 'chalk') fs = Math.round(fs * 0.55);                          // chalkboard: much smaller
 
     var wrap = document.createElement('div');
