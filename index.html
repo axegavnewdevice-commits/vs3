@@ -4033,7 +4033,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 btn.type = 'button';
                 btn.className = 'px-2 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded shadow-sm';
                 // Show only the letter for blank selection (no points)
-                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode') || document.body.classList.contains('andalus-mode') || document.body.classList.contains('pirate-mode') || document.body.classList.contains('scratch-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
+                if (document.body.classList.contains('circle-mode') || document.body.classList.contains('pop-mode') || document.body.classList.contains('andalus-mode') || document.body.classList.contains('pirate-mode') || document.body.classList.contains('scratch-mode') || document.body.classList.contains('jarvis-mode')) { const sp = document.createElement('span'); sp.className = 'tile-letter'; sp.textContent = t.letter; btn.appendChild(sp); } else { btn.textContent = t.letter; }
                 btn.dataset.letter = t.letter;
                 btn.onclick = () => {
                     // Assign chosen letter to the blank tile instance (value remains 0)
@@ -4906,8 +4906,8 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         'mp-online-button': 'Online multiplayer',
         'support-button': 'Support the developer'
       };
-      const THEMES = ['academic', 'emerald', 'sky', 'pirate', 'girly', 'light', 'horror', 'pop', 'andalus', 'scratch', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
-      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000', andalus: '#ffc6da', emerald: '#0a2e24', sky: '#4a9fe6', pirate: '#0c2a36', scratch: '#0e0e0e' };
+      const THEMES = ['academic', 'emerald', 'sky', 'pirate', 'girly', 'light', 'horror', 'pop', 'andalus', 'scratch', 'jarvis', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
+      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000', andalus: '#ffc6da', emerald: '#0a2e24', sky: '#4a9fe6', pirate: '#0c2a36', scratch: '#0e0e0e', jarvis: '#06182a' };
       const setTheme = (name) => {
         if (!THEMES.includes(name)) name = 'academic';
         document.body.classList.toggle('girly-mode', name === 'girly');
@@ -4921,6 +4921,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         document.body.classList.toggle('sky-mode', name === 'sky');
         document.body.classList.toggle('pirate-mode', name === 'pirate');
         document.body.classList.toggle('scratch-mode', name === 'scratch');
+        document.body.classList.toggle('jarvis-mode', name === 'jarvis');
         const toggle = document.getElementById('theme-toggle');
         if (toggle) { toggle.setAttribute('aria-pressed', String(name !== 'academic')); toggle.dataset.theme = name; }
         const meta = document.querySelector('meta[name="theme-color"]');
@@ -4952,18 +4953,18 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       document.addEventListener('click', (event) => {
         const toggle = event.target instanceof Element ? event.target.closest('#theme-toggle') : null;
         if (!toggle) return;
-        const cur = document.body.classList.contains('scratch-mode') ? 'scratch' : document.body.classList.contains('andalus-mode') ? 'andalus' : document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('pirate-mode') ? 'pirate' : document.body.classList.contains('sky-mode') ? 'sky' : document.body.classList.contains('emerald-mode') ? 'emerald' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
-        const next = cur === 'circle' ? backTheme() : CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];   // the circle theme is hidden: the button only ever leaves it, never offers it
+        const cur = document.body.classList.contains('jarvis-mode') ? 'jarvis' : document.body.classList.contains('scratch-mode') ? 'scratch' : document.body.classList.contains('andalus-mode') ? 'andalus' : document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('pirate-mode') ? 'pirate' : document.body.classList.contains('sky-mode') ? 'sky' : document.body.classList.contains('emerald-mode') ? 'emerald' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
+        const next = (cur === 'circle' || cur === 'jarvis') ? backTheme() : CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];   // the circle theme is hidden: the button only ever leaves it, never offers it
         setTheme(next);
         try { localStorage.setItem(themeKey, next); } catch (_) {}
       });
 
       /* ===== hidden theme: 5 quick taps on the tile counter open a small box; the right word there switches the circle theme on or off ===== */
-      const CYCLE = THEMES.filter((t) => t !== 'circle');               // the theme button never offers the hidden theme
+      const CYCLE = THEMES.filter((t) => t !== 'circle' && t !== 'jarvis');   // the theme button never offers the hidden themes
       const prevKey = 'arabic-scrabble-theme-prev';
       const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
       const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
-      const curTheme = () => { const c = document.body.classList; return c.contains('scratch-mode') ? 'scratch' : c.contains('andalus-mode') ? 'andalus' : c.contains('circle-mode') ? 'circle' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
+      const curTheme = () => { const c = document.body.classList; return c.contains('jarvis-mode') ? 'jarvis' : c.contains('scratch-mode') ? 'scratch' : c.contains('andalus-mode') ? 'andalus' : c.contains('circle-mode') ? 'circle' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
       const backTheme = () => { const p = lsGet(prevKey); return CYCLE.includes(p) ? p : 'academic'; };
       window.__themePick = { list: CYCLE.slice(), colors: THEME_COLORS, cur: curTheme, set: (n) => { if (CYCLE.indexOf(n) < 0) return; setTheme(n); lsSet(themeKey, n); } };   // used by the menu ring's theme picker
       const sha256 = (() => {
@@ -4998,7 +4999,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       })();
       const toBytes = (s) => { const u = unescape(encodeURIComponent(s)), o = new Uint8Array(u.length); for (let i = 0; i < u.length; i++) o[i] = u.charCodeAt(i); return o; };
       const join = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
-      const SALT = toBytes('cs-k7f3a91-v1'), WANT = '5874ef477d8ffc12276fc900376d4af1156d5302d31a3a694d984bfa85174db6', WLEN = 10;   // only a salted, 1000-times hashed fingerprint is kept here, never the word itself
+      const SALT = toBytes('cs-k7f3a91-v1'), WANT = '5874ef477d8ffc12276fc900376d4af1156d5302d31a3a694d984bfa85174db6', WLEN = 10, WANT_JARVIS = 'de4415fbf93a87362b5766a1726fea542209c58867f6042c2cade56faa6e2857';   // only a salted, 1000-times hashed fingerprint is kept here, never the word itself
       const fingerprint = (pw) => { let h = sha256(join(SALT, toBytes(pw))); for (let i = 1; i < 1000; i++) h = sha256(join(h, SALT)); return Array.prototype.map.call(h, (x) => (x < 16 ? '0' : '') + x.toString(16)).join(''); };
 
       let box = null, inp = null, openedAt = 0, fails = 0, lockedUntil = 0;
@@ -5034,17 +5035,19 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         try { inp.focus({ preventScroll: true }); } catch (_) {}         // still inside the 5th tap, which is what lets iPhone and iPad raise the keyboard
         setTimeout(() => { if (box.classList.contains('cs-open') && document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); } catch (_) {} } }, 60);
       };
-      const toggleHidden = () => {
+      const toggleHidden = (name) => {                                   // each hidden theme has its own word: the same word again goes back
         const cur = curTheme();
         let next;
-        if (cur === 'circle') next = backTheme();
-        else { lsSet(prevKey, cur); next = 'circle'; }
+        if (cur === name) next = backTheme();
+        else { if (cur !== 'circle' && cur !== 'jarvis') lsSet(prevKey, cur); next = name; }
         setTheme(next); lsSet(themeKey, next);
       };
       const submit = (enter) => {
         const v = inp.value.trim().toLowerCase();
         if (v.length === WLEN || (enter && v)) {
-          if (v.length === WLEN && fingerprint(v) === WANT) { fails = 0; closeBox(); toggleHidden(); return; }
+          const fp = v.length === WLEN ? fingerprint(v) : '';
+          const name = fp === WANT ? 'circle' : fp === WANT_JARVIS ? 'jarvis' : '';
+          if (name) { fails = 0; closeBox(); toggleHidden(name); return; }
           if (v.length === WLEN || enter) { if (++fails >= 5) { fails = 0; lockedUntil = Date.now() + 30000; closeBox(); } }
         }
       };
@@ -5643,6 +5646,7 @@ html body.girly-mode .sq-star {
         if (b.contains('horror-mode'))   return { c: '#ff6a4a', o: '#120807', g: 'rgba(200,30,30,.55)' };
         if (b.contains('pirate-mode'))   return { c: '#f2d98d', o: '#1d1108', g: 'rgba(240,190,80,.6)' };
         if (b.contains('sky-mode'))      return { c: '#fff8e1', o: '#18214a', g: 'rgba(255,208,110,.6)' };
+        if (b.contains('jarvis-mode'))   return { c: '#e4fbff', o: '#04263a', g: 'rgba(56,225,255,.65)' };
         if (b.contains('emerald-mode'))  return { c: '#f7f0da', o: '#0a2a21', g: 'rgba(212,175,95,.55)' };
         if (b.contains('academic-mode')) return { c: '#f7efd9', o: '#12264a', g: 'rgba(90,150,220,.5)' };
         if (b.contains('circle-mode'))   return { c: '#1cc0d3', o: '#021f24', g: 'rgba(28,192,211,.6)' };
@@ -6544,6 +6548,7 @@ html body.girly-mode .sq-star {
         drop: '<path d="M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z"/><path d="M9 15A3 3 0 0 0 11.5 17.7"/>',
         anchor: '<path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/>',
         cloudsun: '<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+        hud: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
         gem: '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
         heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
         book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
@@ -6559,7 +6564,7 @@ html body.girly-mode .sq-star {
       const svg = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ICON[k] + '</svg>';
       const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       /* theme picker: [theme, its own icon, its name]. Icons are the ones the old cycle button already used. */
-      const TH = [['academic', 'cap', 'academic'], ['emerald', 'gem', 'emerald'], ['sky', 'cloudsun', 'sky'], ['pirate', 'anchor', 'pirate'], ['girly', 'heart', 'girly'], ['light', 'sun', 'army'], ['horror', 'skull', 'horror'], ['pop', 'drop', 'water'], ['andalus', 'star8', 'andalusian'], ['scratch', 'blocks', 'scratch']];
+      const TH = [['academic', 'cap', 'academic'], ['emerald', 'gem', 'emerald'], ['sky', 'cloudsun', 'sky'], ['pirate', 'anchor', 'pirate'], ['girly', 'heart', 'girly'], ['light', 'sun', 'army'], ['horror', 'skull', 'horror'], ['pop', 'drop', 'water'], ['andalus', 'star8', 'andalusian'], ['scratch', 'blocks', 'scratch'], ['jarvis', 'hud', 'jarvis']];
       let themeMode = false;
 
       /* Chooses which way the arc opens: every 15 degrees is tried, an arc that stays on the screen and avoids the board and racks wins. */
@@ -9751,7 +9756,7 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 </script>
-<script src="fire-border.js?v=m18"></script>
+<script src="fire-border.js?v=m20"></script>
 <style id="pop-theme">
 /* NOTE: the welcome splash (#welcome-splash) is excluded from the no-animation rule below; its text is opacity:0 until its animation runs. */
 /* ===== WATER THEME: pale pool-tile aqua for the page, board and rack, teal tiles with sand letters (the submit and pass-turn button colours), foam white grout, ocean-blue edges and coral accents. Class: body.pop-mode (and html.pop-root) =====
@@ -10997,5 +11002,134 @@ html body.pirate-mode.pirate-naskh .hint-ghost > .hint-ghost-l { font-family: 'T
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 </script>
+<style id="jarvis-theme">
+/* ===== JARVIS THEME: holographic console, built on its own. Class: body.jarvis-mode. Static: no animation. ===== */
+html body.jarvis-mode.jarvis-mode { --primary-color:#0a6c92; --board-color:#020b14; --tile-bg:#082b40; --text-color:#c9faff; --accent-color:#38e1ff; --hint-rgb:255,181,46; color-scheme:dark; color:#c9faff !important;
+  --cut:polygon(22% 0,100% 0,100% 78%,78% 100%,0 100%,0 22%);
+  --panel-cut:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+  --mpc-sheet:rgba(2,12,22,.97); --mpc-solid:#020c16; --mpc-ink:#c9faff; --mpc-muted:#6fa9bd; --mpc-own:#0a6c92; --mpc-own-ink:#fff; --mpc-peer:rgba(56,225,255,.1); --mpc-soft:rgba(56,225,255,.13); --mpc-accent:#38e1ff; --mpc-on-accent:#01121c; --mpc-av2:#c98a1c; --mpc-line:rgba(56,225,255,.5);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%2338e1ff'%3E%3Ccircle cx='300' cy='300' r='290' stroke-opacity='.12' stroke-width='14' stroke-dasharray='3 12'/%3E%3Ccircle cx='300' cy='300' r='250' stroke-opacity='.22' stroke-width='2' stroke-dasharray='420 90 160 90'/%3E%3Ccircle cx='300' cy='300' r='226' stroke-opacity='.16' stroke-width='10' stroke-dasharray='110 260'/%3E%3Ccircle cx='300' cy='300' r='180' stroke-opacity='.1' stroke-width='1'/%3E%3Cpath d='M0 300H110M490 300H600M300 0V110M300 490V600' stroke-opacity='.18'/%3E%3C/g%3E%3C/svg%3E") center 48%/min(170vmin,1100px) no-repeat, radial-gradient(circle at 50% 48%,#08314a 0,#031522 38%,#01060d 75%) !important; }
+/* board: a hologram projection table. Dots at the joints, no solid squares */
+html body.jarvis-mode.jarvis-mode .board { background:radial-gradient(circle at 50% 50%,rgba(56,225,255,.16),transparent 70%),#020b14 !important; border:1px solid rgba(56,225,255,.45) !important; border-radius:0 !important; outline:1px solid rgba(56,225,255,.2); outline-offset:4px; box-shadow:0 0 34px rgba(56,225,255,.3) !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square { border:0 !important; border-radius:0 !important; background-color:transparent !important; box-shadow:inset 0 0 0 .5px rgba(56,225,255,.2) !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square:not(.has-tile) { background-repeat:no-repeat !important; background-position:center !important; background-size:94% 94% !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-normal:not(.has-tile) { background-image:radial-gradient(circle,rgba(56,225,255,.55) 0 7%,transparent 10%) !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-dl:not(.has-tile) { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%232ad4ff'%3E%3Ccircle cx='50' cy='50' r='41' stroke-width='7' stroke-dasharray='30 13'/%3E%3Ccircle cx='50' cy='50' r='31' stroke-width='2' stroke-opacity='.5'/%3E%3C/g%3E%3C/svg%3E") !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-tl:not(.has-tile) { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%234d7dff'%3E%3Ccircle cx='50' cy='50' r='41' stroke-width='7' stroke-dasharray='62 24'/%3E%3Ccircle cx='50' cy='50' r='31' stroke-width='2' stroke-opacity='.5'/%3E%3C/g%3E%3C/svg%3E") !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-dw:not(.has-tile) { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23ffb52e'%3E%3Ccircle cx='50' cy='50' r='41' stroke-width='7' stroke-dasharray='48 16'/%3E%3Ccircle cx='50' cy='50' r='31' stroke-width='2' stroke-opacity='.5'/%3E%3C/g%3E%3C/svg%3E") !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-tw:not(.has-tile) { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23ff4252'%3E%3Ccircle cx='50' cy='50' r='41' stroke-width='7' stroke-dasharray='76 10'/%3E%3Ccircle cx='50' cy='50' r='31' stroke-width='2' stroke-opacity='.5'/%3E%3C/g%3E%3C/svg%3E") !important; background-color:rgba(255,66,82,.16) !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-star:not(.has-tile) { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%235ceaff'%3E%3Ccircle cx='50' cy='50' r='42' stroke-width='3' stroke-dasharray='50 16'/%3E%3Ccircle cx='50' cy='50' r='29' stroke-width='8' stroke-dasharray='5 4'/%3E%3Ccircle cx='50' cy='50' r='17' stroke-width='3'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='9' fill='%23e8fdff'/%3E%3C/svg%3E") !important; }
+html body.jarvis-mode.jarvis-mode #game-board .square .square-text { color:#fff !important; text-shadow:0 0 3px #000,0 0 6px #000 !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.has-tile { background:transparent !important; box-shadow:none !important; }
+/* tiles: chamfered glass data chips */
+html body.jarvis-mode.jarvis-mode .tile > .tile-content, html body.jarvis-mode.jarvis-mode #game-board > .square.has-tile > .tile > .tile-content { --th:0px; border:0 !important; border-radius:0 !important; clip-path:var(--cut); color:#e8fdff !important;
+  background:linear-gradient(135deg,#8af4ff 0 17%,transparent 17.5% 82.5%,#8af4ff 83%),linear-gradient(160deg,#10567a,#072536 55%,#0a3b55) !important;
+  box-shadow:inset 0 0 0 max(1px,3.5cqw) #38e1ff, inset 0 0 22cqw rgba(56,225,255,.5) !important; }
+html body.jarvis-mode.jarvis-mode .tile .tile-letter { color:#f2feff !important; text-shadow:0 0 6cqw #38e1ff !important; }
+html body.jarvis-mode.jarvis-mode .tile .tile-score { color:#ffb52e !important; text-shadow:none !important; font-family:ui-monospace,Menlo,monospace; }
+html body.jarvis-mode.jarvis-mode .tile.tile-selected-border > .tile-content, html body.jarvis-mode.jarvis-mode .tile.tile-selected-swap > .tile-content { background:linear-gradient(160deg,#ffd06a,#f09a12) !important; box-shadow:inset 0 0 0 max(1px,3.5cqw) #fff0cc !important; transform:translateY(-8cqw); }
+html body.jarvis-mode.jarvis-mode .tile.tile-selected-border :is(.tile-letter,.tile-score), html body.jarvis-mode.jarvis-mode .tile.tile-selected-swap :is(.tile-letter,.tile-score) { color:#1d1200 !important; text-shadow:none !important; }
+html body.jarvis-mode.jarvis-mode .rack .tile.tile-hidden .tile-content, html body.jarvis-mode.jarvis-mode.tiles-down #game-board > .square.has-tile > .tile > .tile-content { border:0 !important; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%2338e1ff' stroke-width='4'%3E%3Cpath d='M50 18L78 34V66L50 82L22 66V34Z'/%3E%3Cpath d='M50 18V36M78 66L62 57M22 66L38 57' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='13'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='5' fill='%23ffb52e'/%3E%3C/svg%3E") center/82% 82% no-repeat,#041a29 !important; box-shadow:inset 0 0 0 max(1px,3cqw) rgba(56,225,255,.6) !important; }
+/* consoles: cut-corner panels with a lit top rail */
+html body.jarvis-mode.jarvis-mode .player-area { background:linear-gradient(90deg,#38e1ff,transparent 60%) top left/100% 2px no-repeat,linear-gradient(270deg,#38e1ff,transparent 60%) bottom right/100% 2px no-repeat,rgba(4,26,42,.88) !important; border:0 !important; border-radius:0 !important; clip-path:var(--panel-cut); box-shadow:inset 0 0 24px rgba(56,225,255,.2) !important; color:#c9faff !important; }
+html body.jarvis-mode.jarvis-mode .player-area.player-turn { background:linear-gradient(#ffb52e,#ffb52e) top left/100% 3px no-repeat,linear-gradient(#ffb52e,#ffb52e) bottom right/100% 3px no-repeat,rgba(8,40,60,.94) !important; box-shadow:inset 0 0 30px rgba(255,181,46,.22) !important; }
+html body.jarvis-mode.jarvis-mode .player-area :is(.text-gray-300,.player-name-input,.player-id) { color:#c9faff !important; }
+html body.jarvis-mode.jarvis-mode .player-area :is(.text-yellow-400,.player-score,.player-score span,.player-timer) { color:#ffb52e !important; -webkit-text-fill-color:#ffb52e !important; font-family:ui-monospace,Menlo,monospace; }
+html body.jarvis-mode.jarvis-mode .rack { background:rgba(1,10,18,.85) !important; border:1px dashed rgba(56,225,255,.4) !important; border-radius:0 !important; box-shadow:none !important; }
+html body.jarvis-mode.jarvis-mode .rack-slot { background:radial-gradient(circle,transparent 55%,rgba(56,225,255,.22) 56% 60%,transparent 61%) !important; border-radius:0 !important; }
+html body.jarvis-mode.jarvis-mode .shuffle-btn { color:#38e1ff !important; background:#041a29 !important; border-color:#38e1ff !important; }
+html body.jarvis-mode.jarvis-mode .turn-dot { background:#14455c !important; } html body.jarvis-mode.jarvis-mode .player-turn .turn-dot { background:#ffb52e !important; box-shadow:0 0 10px 3px rgba(255,181,46,.7) !important; }
+html body.jarvis-mode.jarvis-mode .float-resize-handle::before { border-color:#38e1ff !important; background-color:#041a29 !important; }
+/* command keys: slanted, outlined; submit is the one solid key */
+html body.jarvis-mode.jarvis-mode #game-controls button { background:linear-gradient(180deg,rgba(14,78,108,.95),rgba(3,22,36,.95)) !important; color:#9ff4ff !important; border:0 !important; border-radius:0 !important; clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%); box-shadow:inset 0 2px 0 #38e1ff, inset 0 -2px 0 rgba(56,225,255,.4) !important; text-transform:uppercase; letter-spacing:.06em; }
+html body.jarvis-mode.jarvis-mode #game-controls button#submit-move, html body.jarvis-mode.jarvis-mode.mp-online #game-controls button#mp-online-button, html body.jarvis-mode.jarvis-mode.cpu-mode #game-controls button#vs-computer-button { background:#38e1ff !important; color:#01121c !important; }
+html body.jarvis-mode.jarvis-mode #game-controls button#new-game, html body.jarvis-mode.jarvis-mode #game-controls button#surrender-game, html body.jarvis-mode.jarvis-mode #game-controls button#support-button { color:#ff9aa2 !important; box-shadow:inset 0 2px 0 #ff4252, inset 0 -2px 0 rgba(255,66,82,.4) !important; }
+html body.jarvis-mode.jarvis-mode #game-controls button#menu-fab-button { clip-path:none; border-radius:50% !important; border:2px dashed #38e1ff !important; box-shadow:0 0 14px rgba(56,225,255,.6), inset 0 0 12px rgba(56,225,255,.5) !important; }
+html body.jarvis-mode.jarvis-mode #fab-layer { --fab-bg:rgba(4,32,50,.7); --fab-bg2:rgba(2,16,28,.97); --fab-bd:#38e1ff; --fab-ic:#9ff4ff; }
+html body.jarvis-mode.jarvis-mode #cr-overlay { --cr-bg:rgba(4,32,50,.7); --cr-bg2:rgba(2,16,28,.97); --cr-bd:#38e1ff; --cr-ic:#9ff4ff; }
+html body.jarvis-mode.jarvis-mode .hint-chip { background:#041a29; color:#ffd58a; }
+/* windows */
+html body.jarvis-mode.jarvis-mode .modal-overlay, html body.jarvis-mode.jarvis-mode #mp-modal, html body.jarvis-mode.jarvis-mode #mp-undo-modal { background:rgba(0,5,10,.8) !important; }
+html body.jarvis-mode.jarvis-mode .modal-overlay > div, html body.jarvis-mode.jarvis-mode #mp-card, html body.jarvis-mode.jarvis-mode #install-help-card { background:linear-gradient(90deg,#38e1ff,#38e1ff) top left/40% 3px no-repeat,linear-gradient(90deg,#38e1ff,#38e1ff) bottom right/40% 3px no-repeat,rgba(3,22,36,.98) !important; color:#c9faff !important; border:1px solid rgba(56,225,255,.4) !important; border-radius:0 !important; }
+html body.jarvis-mode.jarvis-mode .modal-overlay :is(.text-yellow-300,.text-yellow-400) { color:#ffb52e !important; }
+html body.jarvis-mode.jarvis-mode .modal-overlay :is(.text-gray-200,.text-gray-400) { color:#c9faff !important; }
+html body.jarvis-mode.jarvis-mode .modal-overlay button, html body.jarvis-mode.jarvis-mode #mp-card button.mp-btn, html body.jarvis-mode.jarvis-mode #install-help-close { background:#0a4c6b !important; color:#e8fdff !important; border-radius:0 !important; }
+html body.jarvis-mode.jarvis-mode .modal-overlay button.bg-green-600, html body.jarvis-mode.jarvis-mode #result-new-btn { background:#0b86ad !important; }
+html body.jarvis-mode.jarvis-mode .modal-overlay button.bg-red-600, html body.jarvis-mode.jarvis-mode #mp-card button.mp-btn.mp-danger { background:#8d1f2c !important; }
+html body.jarvis-mode.jarvis-mode .modal-overlay :is(input,select,textarea), html body.jarvis-mode.jarvis-mode #mp-card .mp-code-display { background:#01101b !important; color:#e8fdff !important; border-color:#38e1ff !important; }
+html body.jarvis-mode.jarvis-mode #mp-card .mp-error { color:#ff9aa2 !important; }
+html body.jarvis-mode.jarvis-mode #mp-chip, html body.jarvis-mode.jarvis-mode #mp-toast { background:rgba(3,22,36,.96) !important; color:#c9faff !important; border-color:#38e1ff !important; }
+html body.jarvis-mode #game-controls button#theme-toggle::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 3 9 3 12 0v-5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 3 9 3 12 0v-5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+/* English bonus labels */
+html body.jarvis-mode.jarvis-mode #game-board > .square .square-text { display:none !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square:is(.sq-tw,.sq-dw,.sq-tl,.sq-dl):not(.has-tile) { position:relative; }
+html body.jarvis-mode.jarvis-mode #game-board > .square:is(.sq-tw,.sq-dw,.sq-tl,.sq-dl):not(.has-tile)::after { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; direction:ltr; pointer-events:none; color:#fff; text-shadow:0 0 3px #000,0 0 6px #000; font:800 calc(var(--board-square-label-size, 8px) * 1.35)/1 ui-monospace,Menlo,monospace; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-tw:not(.has-tile)::after { content:"TW"; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-dw:not(.has-tile)::after { content:"DW"; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-tl:not(.has-tile)::after { content:"TL"; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-dl:not(.has-tile)::after { content:"DL"; }
+/* last word, as in the water theme: no line around the word, a single pink ring inside each of its tiles, no glow. The tile fill stays the same */
+html body.jarvis-mode.jarvis-mode .last-word-outline { display:none !important; }
+html body.jarvis-mode.jarvis-mode:not(.tiles-down) #game-board > .square.has-tile.lw-tile > .tile > .tile-content {
+    background:linear-gradient(135deg,#ffaabe 0 17%,transparent 17.5% 82.5%,#ffaabe 83%),linear-gradient(160deg,#10567a,#072536 55%,#0a3b55) !important;
+    box-shadow:inset 0 0 0 max(1px,4.2cqw) #ffaabe !important; }
+/* plain squares are empty (no dots); smaller bonus rings */
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-normal:not(.has-tile) { background-image:none !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square:is(.sq-dl,.sq-tl,.sq-dw,.sq-tw):not(.has-tile) { background-size:72% 72% !important; }
+/* bonus squares: coloured letters only, no rings, no square fill */
+html body.jarvis-mode.jarvis-mode #game-board > .square:is(.sq-dl,.sq-tl,.sq-dw,.sq-tw):not(.has-tile) { background-image:none !important; background-color:transparent !important; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-tw:not(.has-tile)::after { color:#ff5a68; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-dw:not(.has-tile)::after { color:#ffb52e; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-tl:not(.has-tile)::after { color:#6f9bff; }
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-dl:not(.has-tile)::after { color:#2ee6ff; }
+/* menu button: cool dark disc, no glow (two ids are needed to beat the base olive and cream rule) */
+html body.jarvis-mode.jarvis-mode #game-controls button#menu-fab-button { background:#062236 !important; color:#c9faff !important; border:1px solid rgba(56,225,255,.6) !important; box-shadow:0 3px 9px rgba(0,0,0,.45) !important; }
+/* smaller centre mark, dead centre */
+html body.jarvis-mode.jarvis-mode #game-board > .square.sq-star:not(.has-tile) { background-size:64% 64% !important; background-position:50% 50% !important; background-origin:border-box !important; box-shadow:inset 0 0 0 .5px rgba(56,225,255,.2) !important; }
+/* clear, swap, pass and tile bag: same solid cyan as submit */
+html body.jarvis-mode.jarvis-mode #game-controls button#reset-move, html body.jarvis-mode.jarvis-mode #game-controls button#swap-tiles, html body.jarvis-mode.jarvis-mode #game-controls button#pass-turn, html body.jarvis-mode.jarvis-mode #game-controls button#bag-count-button { background:#38e1ff !important; color:#01121c !important; }
+html body.jarvis-mode.jarvis-mode #game-controls button#reset-move *, html body.jarvis-mode.jarvis-mode #game-controls button#swap-tiles *, html body.jarvis-mode.jarvis-mode #game-controls button#pass-turn *, html body.jarvis-mode.jarvis-mode #game-controls button#bag-count-button * { color:#01121c !important; }
+/* blank tile box: fixed size, every letter at once, no explanation line, letters as jarvis tiles */
+html body.jarvis-mode.jarvis-mode #blank-select-modal { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); box-sizing: border-box; overflow: hidden !important; }
+html body.jarvis-mode.jarvis-mode #blank-select-modal > div {
+    --bcols: 7; --brows: 5;
+    box-sizing: border-box !important; display: flex !important; flex-direction: column !important; overflow: hidden !important;
+    width: min(65%, max(286px, 46.8vmin)) !important; max-width: none !important; height: min(65%, max(390px, 63.7vmin)) !important; max-height: none !important;
+    padding: clamp(7px, 1.95vmin, max(13px, 1.43vmin)) !important; gap: clamp(3px, .9vmin, max(6.5px, .65vmin));
+}
+html body.jarvis-mode.jarvis-mode #blank-select-modal > div > h2 { flex: 0 0 auto; margin: 0 !important; font-size: clamp(11px, 3vmin, max(14.3px, 1.7vmin)) !important; line-height: 1.2 !important; }
+html body.jarvis-mode.jarvis-mode #blank-select-modal > div > p { display: none !important; }   /* no "the blank still has 0 points" line */
+html body.jarvis-mode.jarvis-mode #blank-options {
+    flex: 1 1 0 !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow: hidden !important;
+    container-type: size; display: grid !important; gap: 0 !important;
+    grid-template-columns: repeat(var(--bcols), 1fr) !important; grid-template-rows: repeat(var(--brows), 1fr) !important; place-items: center;
+}
+html body.jarvis-mode.jarvis-mode #blank-select-modal > div > div:last-child { flex: 0 0 auto; margin: 0 !important; justify-content: center !important; }
+html body.jarvis-mode.jarvis-mode #cancel-blank-btn { padding: clamp(4px, 1.17vmin, max(6.5px, .78vmin)) clamp(12px, 3.9vmin, max(21px, 2.34vmin)) !important; font-size: clamp(10px, 2.34vmin, max(10.4px, 1.3vmin)) !important; }
+@media (orientation: landscape) {
+    html body.jarvis-mode.jarvis-mode #blank-select-modal > div { --bcols: 11; --brows: 3; width: min(65%, max(507px, 70.2vh)) !important; height: min(65%, max(299px, 41.6vh)) !important; }
+    html body.jarvis-mode.jarvis-mode #blank-select-modal > div > h2 { font-size: clamp(10px, 2.86vh, max(14.3px, 1.69vh)) !important; }
+}
+@media (orientation: portrait) {
+    html body.jarvis-mode.jarvis-mode #blank-options > button:nth-child(29) { grid-column-start: 2; }   /* last row has 5 letters in 7 columns: start in column 2 = dead centre */
+}
+html body.jarvis-mode.jarvis-mode #blank-options > button {
+    position:relative; --bc:min(calc(100cqw / var(--bcols)), calc(100cqh / var(--brows))); width:calc(var(--bc) * .9) !important; height:calc(var(--bc) * .9) !important; min-width:0 !important; flex:none; justify-self:center; align-self:center; container-type:inline-size; padding:0 !important;
+    border:0 !important; border-radius:0 !important; clip-path:var(--cut);
+    background:linear-gradient(135deg,#8af4ff 0 17%,transparent 17.5% 82.5%,#8af4ff 83%),linear-gradient(160deg,#10567a,#072536 55%,#0a3b55) !important;
+    box-shadow:inset 0 0 0 max(1px, calc(var(--bc) * .032)) #38e1ff, inset 0 0 calc(var(--bc) * .2) rgba(56,225,255,.5) !important; }
+html body.jarvis-mode.jarvis-mode #blank-options > button:hover, html body.jarvis-mode.jarvis-mode #blank-options > button:focus-visible { background:#0e6d96 !important; outline:none; }
+html body.jarvis-mode.jarvis-mode #blank-options .tile-letter {
+    position:absolute !important; left:50% !important; top:50% !important; margin:0 !important; padding:0 !important; display:block !important; width:auto !important; max-width:none !important; line-height:1 !important; white-space:nowrap !important; pointer-events:none;
+    font-family:'Traditional Arabic','Amiri',serif !important; font-weight:800 !important; font-style:normal !important; font-size:56cqw !important;
+    color:#f2feff !important; -webkit-text-fill-color:#f2feff !important; text-shadow:0 0 6cqw #38e1ff !important;
+    transform:translate(-50%,-50%) translate(calc(var(--lx, 0) * 1em), calc(var(--ly, 0) * 1em)) !important; }
+/* flat letters, no glow */
+html body.jarvis-mode.jarvis-mode .tile .tile-letter, html body.jarvis-mode.jarvis-mode #blank-options .tile-letter { text-shadow:none !important; }
+/* points bottom left, in the letter's colour */
+html body.jarvis-mode.jarvis-mode .tile .tile-score, html body.jarvis-mode.jarvis-mode #game-board .square .tile-score, html body.jarvis-mode.jarvis-mode #game-board.compact-board-tiles .tile-score, html body.jarvis-mode.jarvis-mode .rack-slot .tile-score { display:block !important; position:absolute !important; left:6cqw !important; bottom:5.5cqw !important; font-size:15cqw !important; line-height:1 !important; right:auto !important; top:auto !important; color:#f2feff !important; -webkit-text-fill-color:#f2feff !important; text-shadow:none !important; }
+html body.jarvis-mode.jarvis-mode .tile.tile-selected-border .tile-score, html body.jarvis-mode.jarvis-mode .tile.tile-selected-swap .tile-score { color:#1d1200 !important; -webkit-text-fill-color:#1d1200 !important; }
+html body.jarvis-mode.jarvis-mode .rack .tile.tile-hidden .tile-score, html body.jarvis-mode.jarvis-mode.tiles-down #game-board .square .tile-score { visibility:hidden !important; }
+</style>
 </body>
 </html>
