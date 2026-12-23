@@ -11158,6 +11158,13 @@ body.gfx-lite #jv-radar::before { animation:none; display:none; }
 .jv-scan { position:fixed; z-index:99970; pointer-events:none; overflow:hidden; }
 .jv-scan > i { position:absolute; display:block; background:#e8fdff; box-shadow:0 0 10px 3px #38e1ff, 0 0 24px 8px rgba(56,225,255,.5); }
 @media (prefers-reduced-motion: reduce) { #jv-radar::before { animation:none; display:none; } }
+/* active console stays lit */
+html body.jarvis-mode.jarvis-mode .player-area:has(.turn-indicator.player-turn) { background:linear-gradient(#ffb52e,#ffb52e) top left/100% 3px no-repeat,linear-gradient(#ffb52e,#ffb52e) bottom right/100% 3px no-repeat,rgba(8,40,60,.94) !important; box-shadow:inset 0 0 30px rgba(255,181,46,.24) !important; }
+/* hologram hint */
+html body.jarvis-mode.jarvis-mode { --hint-rgb:56,225,255; --hint-ink:#f2feff; }
+html body.jarvis-mode.jarvis-mode .hint-ghost { border:1px solid rgba(170,248,255,.95); border-radius:0; clip-path:polygon(22% 0,100% 0,100% 78%,78% 100%,0 100%,0 22%); background:repeating-linear-gradient(180deg,rgba(170,248,255,.32) 0 1px,transparent 1px 4px),rgba(56,225,255,.26); box-shadow:inset 0 0 12px rgba(56,225,255,.9); color:#f2feff; animation:jvHolo 1.8s linear infinite; }
+@keyframes jvHolo { 0%,100% { opacity:.9; } 45% { opacity:.55; } 50% { opacity:1; } 55% { opacity:.5; } 60% { opacity:.85; } }
+@media (prefers-reduced-motion: reduce) { html body.jarvis-mode.jarvis-mode .hint-ghost { animation:none; } }
 </style>
 <script id="jarvis-fx">
 /* Jarvis theme only: the radar behind the board, and a scan line across each newly submitted word. */
@@ -11183,7 +11190,35 @@ body.gfx-lite #jv-radar::before { animation:none; display:none; }
     line.animate([{ transform: across ? end : 'none' }, { transform: across ? 'none' : end }], { duration: 650, iterations: 2, easing: 'ease-in-out' });
     setTimeout(function () { box.remove(); }, 1320);
   }
+  /* turn change: the console that just got the turn powers up (a flash and one sweep from top to bottom) */
+  function powerUp(area) {
+    var b = document.body;
+    if (!b.classList.contains('jarvis-mode') || b.classList.contains('gfx-lite') || !area.animate) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var p = area.getBoundingClientRect(); if (!(p.width > 0 && p.height > 0)) return;
+    var box = document.createElement('div'), line = document.createElement('i');
+    box.className = 'jv-scan'; box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'left:' + p.left + 'px;top:' + p.top + 'px;width:' + p.width + 'px;height:' + p.height + 'px';
+    line.style.cssText = 'left:0;right:0;top:0;height:2px';
+    box.appendChild(line); b.appendChild(box);
+    line.animate([{ transform: 'none' }, { transform: 'translateY(' + (p.height - 2) + 'px)' }], { duration: 550, easing: 'ease-out', fill: 'forwards' });
+    area.animate([{ filter: 'brightness(.45)' }, { filter: 'brightness(1.8)', offset: .45 }, { filter: 'brightness(.9)', offset: .65 }, { filter: 'brightness(1)' }], { duration: 600 });
+    setTimeout(function () { box.remove(); }, 600);
+  }
+  function watchTurns() {
+    var spans = [document.getElementById('player-1-turn'), document.getElementById('player-2-turn')];
+    if (!spans[0] || !spans[1]) return;
+    var active = function () { return spans[0].classList.contains('player-turn') ? 0 : spans[1].classList.contains('player-turn') ? 1 : -1; };
+    var last = active();
+    var seen = new MutationObserver(function () {        /* the game removes and re-adds the class on every redraw: only a real change of player counts */
+      var now = active(); if (now < 0 || now === last) return;
+      last = now;
+      var area = spans[now].closest('.player-area'); if (area) powerUp(area);
+    });
+    spans.forEach(function (x) { seen.observe(x, { attributes: true, attributeFilter: ['class'] }); });
+  }
   function start() {
+    watchTurns();
     var radar = document.createElement('div'); radar.id = 'jv-radar'; radar.setAttribute('aria-hidden', 'true'); document.body.appendChild(radar);
     var set = window.setLastWord; if (!set) return;
     var prev = null;                                    // null = nothing seen yet, so a restored game is not scanned
