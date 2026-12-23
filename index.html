@@ -11233,5 +11233,47 @@ html body.jarvis-mode.jarvis-mode .hint-ghost { border:1px solid rgba(170,248,25
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 </script>
+<style id="jarvis-gauges-style">
+/* Jarvis theme only: timer ring around each score, segmented ring on the tile bag. */
+html body.jarvis-mode.jarvis-mode .player-head .player-score { position:relative; flex:0 0 2.7rem !important; width:2.7rem; height:2.7rem; margin:-.5rem 0; display:flex; align-items:center; justify-content:center; font-size:0 !important; letter-spacing:0 !important; }
+html body.jarvis-mode.jarvis-mode .player-head .player-score span { margin:0; min-width:0; font-size:1.05rem; line-height:1; text-align:center; color:#f2feff !important; -webkit-text-fill-color:#f2feff !important; }
+html body.jarvis-mode.jarvis-mode .player-head .player-score::before { content:""; position:absolute; left:50%; top:50%; width:2.7rem; height:2.7rem; transform:translate(-50%,-50%); pointer-events:none; background:conic-gradient(var(--jv-c,#38e1ff) calc(var(--jv-t,1) * 360deg), #164a60 0); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='black' stroke-width='11' stroke-dasharray='4.6 2.31'/%3E%3C/svg%3E") center/100% 100% no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='black' stroke-width='11' stroke-dasharray='4.6 2.31'/%3E%3C/svg%3E") center/100% 100% no-repeat; }
+html body.jarvis-mode.jarvis-mode .player-area:has(.turn-indicator.player-turn) .player-score { --jv-c:#ffb52e; }
+html body.jarvis-mode.jarvis-mode .player-area .player-head .player-score.jv-low { --jv-c:#ff5a68; }
+html body.jarvis-mode.jarvis-mode .player-area:has(.turn-indicator.player-turn) .player-score.jv-low::before { animation:jvLow 1s ease-in-out infinite; }
+@keyframes jvLow { 50% { opacity:.35; } }
+html body.jarvis-mode.jarvis-mode #game-controls button#bag-count-button#bag-count-button { background:transparent !important; color:#f2feff !important; -webkit-text-fill-color:#f2feff !important; clip-path:none !important; border:0 !important; box-shadow:none !important; overflow:visible !important; }
+html body.jarvis-mode.jarvis-mode #game-controls button#bag-count-button#bag-count-button::before { content:""; position:absolute; left:50%; top:50%; width:2.7rem; height:2.7rem; transform:translate(-50%,-50%); pointer-events:none; background:conic-gradient(#38e1ff calc(var(--jv-bag,1) * 360deg), #164a60 0); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='black' stroke-width='11' stroke-dasharray='4.6 2.31'/%3E%3C/svg%3E") center/100% 100% no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='black' stroke-width='11' stroke-dasharray='4.6 2.31'/%3E%3C/svg%3E") center/100% 100% no-repeat; }
+html body.jarvis-mode.jarvis-mode #game-controls button#bag-count-button .bag-count-num { font-size:1.05rem !important; }
+@media (prefers-reduced-motion: reduce) { html body.jarvis-mode.jarvis-mode .player-score::before { animation:none !important; } }
+</style>
+<script id="jarvis-gauges">
+/* Jarvis theme only: feeds the two gauges. Reads what the game already shows; changes no game data. */
+(function () {
+  function set(el, name, v) { if (el.style.getPropertyValue(name) !== v) el.style.setProperty(name, v); }
+  function update() {
+    if (!document.body.classList.contains('jarvis-mode')) return;
+    try {
+      var total = (window.MP && MP.active && MP.view && MP.view.clockMs) ? MP.view.clockMs / 1000 : INITIAL_TIME_SECONDS;
+      for (var p = 1; p <= 2; p++) {
+        var time = document.getElementById('player-' + p + '-timer'), score = document.getElementById('player-' + p + '-score');
+        if (!time || !score) continue;
+        var m = /(\d+):(\d\d)/.exec(time.textContent), left = m ? +m[1] * 60 + +m[2] : null;   // no clock: the ring stays full
+        var ring = score.parentNode;
+        set(ring, '--jv-t', String(left === null || !total ? 1 : Math.round(Math.min(1, left / total) * 1000) / 1000));
+        ring.classList.toggle('jv-low', left !== null && left <= 30);
+      }
+      var bag = document.getElementById('bag-count-button'), num = bag && bag.querySelector('.bag-count-num');
+      if (num) {
+        var all = ARABIC_TILES.reduce(function (n, t) { return n + t.count; }, 0);
+        set(bag, '--jv-bag', String(Math.min(1, (parseInt(num.textContent, 10) || 0) / all)));
+      }
+    } catch (_) {}
+  }
+  setInterval(update, 300);
+  new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  update();
+})();
+</script>
 </body>
 </html>
