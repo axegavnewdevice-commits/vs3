@@ -11236,7 +11236,7 @@ html body.jarvis-mode.jarvis-mode .hint-ghost { border:1px solid rgba(170,248,25
 <style id="jarvis-gauges-style">
 /* Jarvis theme only: timer ring around each score, segmented ring on the tile bag. */
 html body.jarvis-mode.jarvis-mode .player-head .player-score { position:relative; flex:0 0 2.7rem !important; width:2.7rem; height:2.7rem; margin:-.5rem 0; display:flex; align-items:center; justify-content:center; font-size:0 !important; letter-spacing:0 !important; }
-html body.jarvis-mode.jarvis-mode .player-head .player-score span { margin:0; min-width:0; font-size:1.05rem; line-height:1; text-align:center; color:#f2feff !important; -webkit-text-fill-color:#f2feff !important; }
+html body.jarvis-mode.jarvis-mode .player-head .player-score span { position:absolute !important; left:50% !important; top:50% !important; margin:0 !important; padding:0 !important; min-width:0 !important; width:auto !important; display:block !important; font-size:1.05rem !important; line-height:1 !important; letter-spacing:0 !important; text-align:center !important; white-space:nowrap; font-variant-numeric:tabular-nums; transform:translate(-50%,-50%) translate(calc(var(--jx,0) * 1em), calc(var(--jy,0) * 1em)); color:#f2feff !important; -webkit-text-fill-color:#f2feff !important; }
 html body.jarvis-mode.jarvis-mode .player-head .player-score::before { content:""; position:absolute; left:50%; top:50%; width:2.7rem; height:2.7rem; transform:translate(-50%,-50%); pointer-events:none; background:conic-gradient(var(--jv-c,#38e1ff) calc(var(--jv-t,1) * 360deg), #164a60 0); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='black' stroke-width='11' stroke-dasharray='4.6 2.31'/%3E%3C/svg%3E") center/100% 100% no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='black' stroke-width='11' stroke-dasharray='4.6 2.31'/%3E%3C/svg%3E") center/100% 100% no-repeat; }
 html body.jarvis-mode.jarvis-mode .player-area:has(.turn-indicator.player-turn) .player-score { --jv-c:#ffb52e; }
 html body.jarvis-mode.jarvis-mode .player-area .player-head .player-score.jv-low { --jv-c:#ff5a68; }
@@ -11251,6 +11251,24 @@ html body.jarvis-mode.jarvis-mode #game-controls button#bag-count-button .bag-co
 /* Jarvis theme only: feeds the two gauges. Reads what the game already shows; changes no game data. */
 (function () {
   function set(el, name, v) { if (el.style.getPropertyValue(name) !== v) el.style.setProperty(name, v); }
+  var pen = document.createElement('canvas').getContext('2d');
+  function centre(span) {
+    var text = span.textContent.trim(), cs = getComputedStyle(span), px = parseFloat(cs.fontSize);
+    var key = text + '|' + cs.fontFamily + '|' + cs.fontWeight + '|' + px + '|' + (document.fonts ? document.fonts.status : '');
+    if (!text || !px || span.jvKey === key) return;
+    pen.font = cs.fontStyle + ' ' + cs.fontWeight + ' 200px ' + cs.fontFamily; pen.textAlign = 'left'; pen.textBaseline = 'alphabetic';
+    var m = pen.measureText(text), probe = document.createElement('i');
+    probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    span.appendChild(probe);
+    var box = span.getBoundingClientRect(), base = probe.getBoundingClientRect().bottom - box.top;
+    span.removeChild(probe);
+    if (!box.height) return;
+    var dx = (m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2) / 200;
+    var mid = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 400;
+    set(span, '--jx', dx.toFixed(4));
+    set(span, '--jy', ((box.height / 2 - (base - mid * px)) / px).toFixed(4));
+    span.jvKey = key;
+  }
   function update() {
     if (!document.body.classList.contains('jarvis-mode')) return;
     try {
@@ -11260,6 +11278,7 @@ html body.jarvis-mode.jarvis-mode #game-controls button#bag-count-button .bag-co
         if (!time || !score) continue;
         var m = /(\d+):(\d\d)/.exec(time.textContent), left = m ? +m[1] * 60 + +m[2] : null;   // no clock: the ring stays full
         var ring = score.parentNode;
+        centre(score);
         set(ring, '--jv-t', String(left === null || !total ? 1 : Math.round(Math.min(1, left / total) * 1000) / 1000));
         ring.classList.toggle('jv-low', left !== null && left <= 30);
       }
@@ -11271,6 +11290,7 @@ html body.jarvis-mode.jarvis-mode #game-controls button#bag-count-button .bag-co
     } catch (_) {}
   }
   setInterval(update, 300);
+  ['player-1-score', 'player-2-score'].forEach(function (id) { var el = document.getElementById(id); if (el) new MutationObserver(update).observe(el, { childList: true }); });
   new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   update();
 })();
