@@ -11252,6 +11252,8 @@ body.jarvis-mode #jv-bg { display:block; background:url("data:image/svg+xml,%3Cs
 body.jarvis-mode.gfx-lite #jv-radar::before { display:block; animation:jvSpin 9s linear infinite; }
 body.jarvis-mode.jv-still #jv-radar::before { animation:none; }
 @media (prefers-reduced-motion: reduce) { body.jarvis-mode #jv-radar::before { animation:none; display:none; } }
+/* no rotating radar sweep: the rings behind the board stay still */
+body.jarvis-mode #jv-radar::before, body.jarvis-mode.gfx-lite #jv-radar::before { display:none; animation:none; }
 </style>
 <script id="jarvis-gauges">
 /* Jarvis theme only: feeds the two gauges. Reads what the game already shows; changes no game data. */
