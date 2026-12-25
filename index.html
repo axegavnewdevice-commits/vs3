@@ -5083,7 +5083,7 @@ html body.academic-mode .sq-dw { background-color: #b8703a !important; }
 html body.academic-mode .sq-star { background-color: #d6b255 !important; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M50%2022%2092%2042%2050%2062%208%2042z%27%20fill%3D%27%231b2f57%27%20stroke%3D%27%230d1a33%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27round%27%2F%3E%3Cpath%20d%3D%27M27%2054v16c0%208%2046%208%2046%200V54L50%2065z%27%20fill%3D%27%2327427a%27%20stroke%3D%27%230d1a33%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27round%27%2F%3E%3Cpath%20d%3D%27M85%2046v26%27%20stroke%3D%27%237a4a08%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%2F%3E%3Ccircle%20cx%3D%2785%27%20cy%3D%2776%27%20r%3D%275%27%20fill%3D%27%237a4a08%27%2F%3E%3C%2Fsvg%3E") !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 78% !important; }
 html body.academic-mode .board { background-color: #0e1a30 !important; border-color: #c9a24a !important;
     box-shadow: 0 0 0 2px #0a1426, 0 0 0 4px #c9a24a, 0 0 0 6px #0a1426, 0 14px 34px rgba(0,0,0,.6) !important; }
-html body.academic-mode .player-area { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2720%27%20height%3D%2734%27%3E%3Cpath%20d%3D%27M0%200h20v34l-10-8-10%208z%27%20fill%3D%27%238e2233%27%2F%3E%3Cpath%20d%3D%27M0%200h20v34l-10-8-10%208z%27%20fill%3D%27none%27%20stroke%3D%27%23e6c978%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%271%27%2F%3E%3C%2Fsvg%3E") no-repeat right 22px top -1px / 20px 34px, linear-gradient(145deg, #27406b, #14233f) !important; border: 1px solid #c9a24a !important;
+html body.academic-mode .player-area { background: linear-gradient(145deg, #27406b, #14233f) !important; border: 1px solid #c9a24a !important;
     box-shadow: 0 8px 22px rgba(0,0,0,.5), inset 0 0 0 4px rgba(20,35,63,.9), inset 0 0 0 5px rgba(201,162,74,.55) !important; }
 html body.academic-mode .rack { background-color: #0c162a !important; border: 1px solid rgba(201,162,74,.4) !important; box-shadow: inset 0 3px 10px rgba(0,0,0,.7) !important; }
 html body.academic-mode .rack-slot { background-color: #1d3050 !important; }
@@ -5706,7 +5706,7 @@ html body.girly-mode .sq-star {
       /* A small bump on the score as the popup lands. */
       const bump = (target, p) => {
         try {
-          if (!target.animate || document.body.classList.contains('jarvis-mode')) return;   // jarvis: the number never moves out of its ring
+          return;   // the number never moves out of its ring / box, in every theme
           const prev = target.style.display;
           if (getComputedStyle(target).display === 'inline') target.style.display = 'inline-block';
           const a = target.animate([
@@ -11240,6 +11240,26 @@ html body.jarvis-mode.jarvis-mode #fab-layer .fab-item svg { width:46%; height:4
 html body.jarvis-mode.jarvis-mode .tile .tile-score, html body.jarvis-mode.jarvis-mode #game-board .square .tile-score, html body.jarvis-mode.jarvis-mode #game-board.compact-board-tiles .tile-score, html body.jarvis-mode.jarvis-mode .rack-slot .tile-score { font-size:24cqw !important; font-weight:700 !important; left:5cqw !important; bottom:4cqw !important; }
 /* theme picker: light theme colours ask for a dark icon, which vanishes on the dark jarvis circles */
 html body.jarvis-mode.jarvis-mode #fab-layer .fab-item.fab-theme { color:#ffffff !important; }
+/* every theme but jarvis: the score sits dead centre in a box in the theme colour (a circle in the circle theme), no "score:" text */
+html body:not(.jarvis-mode):not(#_) { --score-line:#d8c98a; }
+html body.academic-mode:not(.jarvis-mode):not(#_) { --score-line:#d4af5f; }
+html body.emerald-mode:not(.jarvis-mode):not(#_) { --score-line:#d4af5f; }
+html body.sky-mode:not(.jarvis-mode):not(#_) { --score-line:#e0a526; }
+html body.pirate-mode:not(.jarvis-mode):not(#_) { --score-line:#e8b84f; }
+html body.girly-mode:not(.jarvis-mode):not(#_) { --score-line:#ffd1e1; }
+html body.horror-mode:not(.jarvis-mode):not(#_) { --score-line:#ef3b3b; }
+html body.pop-mode:not(.jarvis-mode):not(#_) { --score-line:#6b2a38; }
+html body.andalus-mode:not(.jarvis-mode):not(#_) { --score-line:#ff5c93; }
+html body.scratch-mode:not(.jarvis-mode):not(#_) { --score-line:#ffffff; }
+html body.circle-mode:not(.jarvis-mode):not(#_) { --score-line:#0aa6ba; }
+html body:not(.jarvis-mode):not(#_) .player-head .player-score { position:relative !important; flex:0 0 2.6rem !important; width:2.6rem !important; height:2.6rem !important; min-width:0 !important; box-sizing:border-box !important; margin:-.45rem 0 !important; padding:0 !important; display:block !important; border:2px solid var(--score-line) !important; border-radius:6px !important; font-size:0 !important; letter-spacing:0 !important; }
+html body:not(.jarvis-mode):not(#_) .player-head .player-score span { position:absolute !important; top:calc(var(--jy,0) * 1em) !important; bottom:calc(var(--jy,0) * -1em) !important; left:calc(var(--jx,0) * 1em) !important; right:calc(var(--jx,0) * -1em) !important; margin:auto !important; padding:0 !important; min-width:0 !important; width:max-content !important; height:1em !important; display:block !important; font-size:1.15rem !important; line-height:1 !important; letter-spacing:0 !important; text-align:center !important; white-space:nowrap; font-variant-numeric:tabular-nums; transform:none !important; }
+html body.pop-mode:not(.jarvis-mode):not(#_) .player-head .player-score span { color:#6b2a38 !important; -webkit-text-fill-color:#6b2a38 !important; }
+html body.girly-mode:not(.jarvis-mode):not(#_) .player-head .player-score span { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; }
+html body.circle-mode:not(.jarvis-mode):not(#_) .player-head .player-score { border-radius:50% !important; }
+html body.sky-mode:not(.jarvis-mode):not(#_) .player-head .player-score { border-color:#000000 !important; background:#f6f3ea !important; }
+html body.sky-mode:not(.jarvis-mode):not(#_) .player-head .player-score span { color:#000000 !important; -webkit-text-fill-color:#000000 !important; font-weight:700 !important; opacity:1 !important; text-shadow:none !important; }
+html body.scratch-mode:not(.jarvis-mode):not(#_) .player-head .player-score span { font-size:1rem !important; }
 </style>
 <script id="jarvis-gauges">
 /* Jarvis theme only: feeds the two gauges. Reads what the game already shows; changes no game data. */
@@ -11264,6 +11284,7 @@ html body.jarvis-mode.jarvis-mode #fab-layer .fab-item.fab-theme { color:#ffffff
     span.jvKey = key;
   }
   function update() {
+    ['player-1-score', 'player-2-score'].forEach(function (id) { var el = document.getElementById(id); if (el) centre(el); });
     if (!document.body.classList.contains('jarvis-mode')) return;
     try {
       var total = (window.MP && MP.active && MP.view && MP.view.clockMs) ? MP.view.clockMs / 1000 : INITIAL_TIME_SECONDS;
