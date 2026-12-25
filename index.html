@@ -6519,7 +6519,7 @@ html body.girly-mode .sq-star {
     (() => {
       const $ = (id) => document.getElementById(id);
       const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
-                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['water-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['pirate-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['water-toggle-button', 'waves'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
+                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['pirate-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['water-toggle-button', 'waves'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -10077,33 +10077,10 @@ html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap
   html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:hover { background: #22d3c5 !important; color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
   html body.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode.pop-mode[data-water="swap"] #blank-options > button:hover .tile-letter { color: #6b2a38 !important; -webkit-text-fill-color: #6b2a38 !important; }
 }
-/* the real button behind the menu circle: hidden like the other menu buttons, and not there at all outside the water theme (so the ring never lists it) */
-#water-color-button { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
-body:not(.pop-mode) #water-color-button { display: none !important; }
 </style>
 <script id="water-colors-js">
-/* Water colour choice: a hidden button that the round menu shows (as a palette circle) only while the water theme is on. Each press goes to the other look:
-   teal tiles > maroon tiles > teal tiles. Remembered on this device. */
-(function () {
-  var KEY = 'arabic-scrabble-water-color-v1';
-  var SET = [['teal', 'teal tiles'], ['swap', 'maroon tiles']];
-  var idx = 0;
-  try { var v = localStorage.getItem(KEY); for (var i = 0; i < SET.length; i++) if (SET[i][0] === v) idx = i; } catch (_) {}
-  var btn = document.createElement('button');
-  btn.id = 'water-color-button'; btn.type = 'button'; btn.tabIndex = -1;
-  function paint() {
-    var key = SET[idx][0], txt = 'tile colour: ' + SET[idx][1];
-    if (key === 'teal') document.body.removeAttribute('data-water'); else document.body.setAttribute('data-water', key);
-    btn.setAttribute('aria-label', txt); btn.title = txt;
-  }
-  btn.addEventListener('click', function () {
-    idx = (idx + 1) % SET.length;
-    try { localStorage.setItem(KEY, SET[idx][0]); } catch (_) {}
-    paint();
-  });
-  function start() { document.body.appendChild(btn); paint(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
-})();
+/* Water theme tiles have one look only: maroon tiles with teal letters (the rules above). The attribute does nothing in other themes. */
+document.body.setAttribute('data-water', 'swap');
 </script>
 <style id="andalus-theme">
 /* ===== ANDALUSIAN THEME (for girls): the circle theme's structure, with hexagons instead of circles. Class: body.andalus-mode =====
