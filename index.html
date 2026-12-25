@@ -11272,6 +11272,9 @@ html body:not(#_):not(#__) .player-area.tabshape .player-head .player-score span
 html body:not(#_):not(#__) .player-area.tabshape .rack { margin-top:calc(8px * var(--k)) !important; padding:calc(12px * var(--k)) !important; gap:calc(8px * var(--k)) !important; min-height:0 !important; }
 html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .player-score::before { width:calc(43px * var(--k)) !important; height:calc(43px * var(--k)) !important; }
 html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .player-name-input { font-size:calc(15.2px * var(--k)) !important; }
+/* phones: only the name is 20% larger than the scaled card, using the free space beside it */
+html body:not(#_):not(#__) .player-area.tabshape .player-head .player-name-input { font-size:calc(23px * var(--k)) !important; }
+html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .player-name-input { font-size:calc(18.2px * var(--k)) !important; }
 </style>
 <script id="jarvis-gauges">
 /* Jarvis theme only: feeds the two gauges. Reads what the game already shows; changes no game data. */
