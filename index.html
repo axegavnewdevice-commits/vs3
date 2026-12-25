@@ -11260,6 +11260,22 @@ html body.circle-mode:not(.jarvis-mode):not(#_) .player-head .player-score { bor
 html body.sky-mode:not(.jarvis-mode):not(#_) .player-head .player-score { border-color:#000000 !important; background:#f6f3ea !important; }
 html body.sky-mode:not(.jarvis-mode):not(#_) .player-head .player-score span { color:#000000 !important; -webkit-text-fill-color:#000000 !important; font-weight:700 !important; opacity:1 !important; text-shadow:none !important; }
 html body.scratch-mode:not(.jarvis-mode):not(#_) .player-head .player-score span { font-size:1rem !important; }
+/* a long player name is made to fit instead of being cut with "..." (narrow phones) */
+html body:not(#_) .player-head.name-tight { gap:.25rem !important; }
+html body:not(#_) .player-head.name-tight .player-id { gap:.3rem !important; }
+html body:not(#_) .player-head.name-tight .player-timer { letter-spacing:0 !important; }
+html body:not(#_) .player-head .player-name-input { text-overflow:clip !important; padding-left:0 !important; padding-right:0 !important; }
+/* phones: the player card is the tablet card (425px wide) scaled to the phone's card width, so it has the same shape */
+html body:not(#_):not(#__) .player-area.tabshape { padding:calc(8px * var(--k)) !important; }
+html body:not(#_):not(#__) .player-area.tabshape .player-head { padding:calc(6.4px * var(--k)) calc(12px * var(--k)) calc(8.8px * var(--k)) !important; gap:calc(14.4px * var(--k)) !important; }
+html body:not(#_):not(#__) .player-area.tabshape .player-head .player-id { gap:calc(9.6px * var(--k)) !important; }
+html body:not(#_):not(#__) .player-area.tabshape .player-head .player-name-input, html body:not(#_):not(#__) .player-area.tabshape .player-head .player-timer { font-size:calc(19.2px * var(--k)) !important; line-height:1.35 !important; }
+html body:not(#_):not(#__) .player-area.tabshape .turn-dot { width:calc(13px * var(--k)) !important; height:calc(13px * var(--k)) !important; min-width:0 !important; }
+html body:not(#_):not(#__) .player-area.tabshape .shuffle-btn { width:calc(26px * var(--k)) !important; height:calc(26px * var(--k)) !important; min-width:0 !important; min-height:0 !important; }
+html body:not(#_):not(#__) .player-area.tabshape .player-head .player-score { flex:0 0 calc(42px * var(--k)) !important; width:calc(42px * var(--k)) !important; height:calc(42px * var(--k)) !important; margin:calc(-7px * var(--k)) 0 !important; }
+html body:not(#_):not(#__) .player-area.tabshape .player-head .player-score span { font-size:calc(18.4px * var(--k)) !important; }
+html body:not(#_):not(#__) .player-area.tabshape .rack { margin-top:calc(8px * var(--k)) !important; padding:calc(12px * var(--k)) !important; gap:calc(8px * var(--k)) !important; min-height:0 !important; }
+html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .player-score::before { width:calc(43px * var(--k)) !important; height:calc(43px * var(--k)) !important; }
 </style>
 <script id="jarvis-gauges">
 /* Jarvis theme only: feeds the two gauges. Reads what the game already shows; changes no game data. */
@@ -11283,7 +11299,34 @@ html body.scratch-mode:not(.jarvis-mode):not(#_) .player-head .player-score span
     set(span, '--jy', ((box.height / 2 - (base - mid * px)) / px).toFixed(4));
     span.jvKey = key;
   }
+  /* shrink the name only as much as its space needs; the key skips the work when nothing changed */
+  function fitName(el) {
+    var head = el.closest('.player-head');
+    if (!head || el.classList.contains('name-editing')) return;
+    var key = el.value + '|' + head.clientWidth + '|' + document.body.className + '|' + window.innerWidth + '|' + (document.fonts ? document.fonts.status : '') + '|' + head.textContent.length;
+    if (el.fitKey === key && el.scrollWidth <= el.clientWidth) return;
+    head.classList.remove('name-tight'); el.style.removeProperty('font-size');
+    var size = parseFloat(getComputedStyle(el).fontSize);
+    function shrink(min) { while (el.scrollWidth > el.clientWidth && size > min) { size -= 0.5; el.style.setProperty('font-size', size + 'px', 'important'); } }
+    if (el.clientWidth) {
+      shrink(13);
+      if (el.scrollWidth > el.clientWidth) { head.classList.add('name-tight'); shrink(8); }
+    }
+    el.fitKey = key;
+  }
+  function shape() {
+    var phone = window.screen && Math.min(screen.width, screen.height) < 600;   // tablets and computers are left alone
+    ['player-1-area', 'player-2-area'].forEach(function (id) {
+      var a = document.getElementById(id); if (!a) return;
+      var k = phone && a.offsetWidth ? Math.min(1, a.offsetWidth / 425) : 1;
+      var on = k < 0.999;
+      if (on) set(a, '--k', k.toFixed(3));
+      if (a.classList.contains('tabshape') !== on) { a.classList.toggle('tabshape', on); window.dispatchEvent(new Event('resize')); }
+    });
+  }
   function update() {
+    try { shape(); } catch (_) {}
+    ['player-1-name', 'player-2-name'].forEach(function (id) { var el = document.getElementById(id); if (el) try { fitName(el); } catch (_) {} });
     ['player-1-score', 'player-2-score'].forEach(function (id) { var el = document.getElementById(id); if (el) centre(el); });
     if (!document.body.classList.contains('jarvis-mode')) return;
     try {
