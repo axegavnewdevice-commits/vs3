@@ -11275,6 +11275,10 @@ html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .playe
 /* phones: only the name is 20% larger than the scaled card, using the free space beside it */
 html body:not(#_):not(#__) .player-area.tabshape .player-head .player-name-input { font-size:calc(23px * var(--k)) !important; }
 html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .player-name-input { font-size:calc(18.2px * var(--k)) !important; }
+/* tablets and computers (portrait and landscape): every theme uses the jarvis name size; phones are left alone */
+@media (min-device-width: 600px) and (min-device-height: 600px) {
+    html body:not(#_):not(#__) .player-area .player-head .player-name-input { font-size:.95rem !important; }
+}
 </style>
 <script id="jarvis-gauges">
 /* Jarvis theme only: feeds the two gauges. Reads what the game already shows; changes no game data. */
