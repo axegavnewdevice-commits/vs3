@@ -11363,11 +11363,20 @@ html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .playe
 /* 3D switch: works on top of every theme, so it only tilts the board and gives it depth; colours stay the theme's own */
 #td-toggle-button { position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden; padding:0; border:0; }
 html body.td-on:not(#_):not(#__) #game-board { transform:perspective(1400px) rotateX(var(--td-rx,38deg)) rotateZ(var(--td-rz,0deg)) scale(var(--td-s,.92)) !important; transform-style:preserve-3d !important; overflow:visible !important; contain:none !important; filter:none !important; touch-action:none !important;
-  box-shadow:0 3px 0 var(--td-e1), 0 6px 0 var(--td-e1), 0 9px 0 var(--td-e2), 0 12px 0 var(--td-e2), 0 15px 0 var(--td-e3), 0 36px 40px 6px rgba(0,0,0,.55) !important; }
+  box-shadow:none !important; outline:0 !important; }
 html body.td-on:not(#_):not(#__) #game-board > .square { transform-style:preserve-3d !important; }
 html body.td-on:not(#_):not(#__) #game-board > .square.has-tile { overflow:visible !important; }
 html body.td-on:not(#_):not(#__) #game-board > .square.has-tile > .tile { transform:translateZ(7px) !important; overflow:visible !important; border-radius:4px; box-shadow:0 1px 0 var(--td-e1), 0 2px 0 var(--td-e1), 0 3px 0 var(--td-e2), 0 4px 0 var(--td-e3), 1px 8px 7px rgba(0,0,0,.5) !important; }
 html body.td-on:not(#_):not(#__) .jv-scan { display:none !important; }
+html body.td-on:not(#_):not(#__) #game-board::before, html body.td-on:not(#_):not(#__) #game-board::after { display:none !important; }
+/* real side walls: four faces folded back from the board's edges, so the thickness stays clean at every angle */
+.td-side { display:none; }
+html body.td-on:not(#_):not(#__) #game-board > .td-side { display:block; position:absolute; margin:0; padding:0; pointer-events:none; background:var(--td-e1); }
+html body.td-on:not(#_):not(#__) #game-board > .td-b { left:calc(-1 * var(--td-bw)); right:calc(-1 * var(--td-bw)); top:calc(100% + var(--td-bw)); height:14px; transform-origin:50% 0; transform:rotateX(-90deg); }
+html body.td-on:not(#_):not(#__) #game-board > .td-t { left:calc(-1 * var(--td-bw)); right:calc(-1 * var(--td-bw)); bottom:calc(100% + var(--td-bw)); height:14px; transform-origin:50% 100%; transform:rotateX(90deg); }
+html body.td-on:not(#_):not(#__) #game-board > .td-l { top:calc(-1 * var(--td-bw)); bottom:calc(-1 * var(--td-bw)); right:calc(100% + var(--td-bw)); width:14px; transform-origin:100% 50%; transform:rotateY(-90deg); background:var(--td-e2); }
+html body.td-on:not(#_):not(#__) #game-board > .td-r { top:calc(-1 * var(--td-bw)); bottom:calc(-1 * var(--td-bw)); left:calc(100% + var(--td-bw)); width:14px; transform-origin:0 50%; transform:rotateY(90deg); background:var(--td-e2); }
+html body.td-on:not(#_):not(#__) #game-board > .td-under { inset:calc(-1 * var(--td-bw)); background:var(--td-e3); transform:translateZ(-14px); box-shadow:0 14px 34px 4px rgba(0,0,0,.55); }
 #td-reset { display:none; position:absolute; z-index:40; width:40px; height:40px; border-radius:50%; border:1px solid #777; background:rgba(30,30,32,.85); color:#fff; font-size:22px; line-height:1; }
 body.td-on #td-reset { display:block; }
 </style>
@@ -11386,6 +11395,11 @@ body.td-on #td-reset { display:block; }
   /* side colours of the board and tiles follow the theme's own board border */
   function edges() {
     if (!on()) return;
+    ['td-b', 'td-t', 'td-l', 'td-r', 'td-under'].forEach(function (n) {   // appended last, so square positions stay as they were
+      if (board.querySelector(':scope > .' + n)) return;
+      var f = document.createElement('div'); f.className = 'td-side ' + n; f.setAttribute('aria-hidden', 'true'); board.appendChild(f);
+    });
+    board.style.setProperty('--td-bw', getComputedStyle(board).borderTopWidth);
     var c = getComputedStyle(board).borderTopColor, m = c.match(/[\d.]+/g) || [120, 90, 60];
     if (m.length > 3 && +m[3] < 0.2) m = [120, 120, 130];
     [0.7, 0.52, 0.36].forEach(function (f, i) { board.style.setProperty('--td-e' + (i + 1), 'rgb(' + m.slice(0, 3).map(function (n) { return Math.round(n * f); }).join(',') + ')'); });
@@ -11402,6 +11416,7 @@ body.td-on #td-reset { display:block; }
   btn.addEventListener('click', function () { v.rx = HOME.rx; v.rz = HOME.rz; v.s = HOME.s; apply(); save(); });
   setInterval(function () { if (!on()) return; btn.style.left = (board.offsetLeft + 2) + 'px'; btn.style.top = (board.offsetTop + 2) + 'px'; }, 700);
   new MutationObserver(function () { setTimeout(edges, 50); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(function () { if (on() && !board.querySelector(':scope > .td-under')) edges(); }).observe(board, { childList: true });
   apply();
   var was = false; try { was = localStorage.getItem(ON) === '1'; } catch (_) {}
   setOn(was);
