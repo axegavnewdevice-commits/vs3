@@ -2923,11 +2923,44 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             `;
         };
 
+        /* Redraw without re-creating: a rack slot or board square whose picture has not changed keeps the very same elements,
+           so tiles already lying there are never re-painted (no blink / jitter, most visible in the 3D view) when another tile is placed.
+           morphNode puts an element back to exactly what a fresh draw would give; it answers false when the content really differs. */
+        const morphNode = (old, fresh, isRoot) => {
+            const kids = old.children, want = fresh.children;
+            if (old.tagName !== fresh.tagName || kids.length !== want.length) return false;
+            if (!want.length && old.textContent.trim() !== fresh.textContent.trim()) return false;
+            if (!isRoot) {
+                const centred = old.classList.contains('tile-letter');   // its style holds the letter-centring offsets: kept
+                Array.from(old.attributes).forEach(a => { if (!fresh.hasAttribute(a.name) && !(centred && a.name === 'style')) old.removeAttribute(a.name); });
+                Array.from(fresh.attributes).forEach(a => { if (a.name === 'draggable' && old.hasAttribute(a.name)) return; if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value); });   // draggable is set by the board / rack listeners
+            }
+            for (let i = 0; i < want.length; i++) if (!morphNode(kids[i], want[i], false)) return false;
+            if (!isRoot && old.firstElementChild && old.classList.contains('tile')) { old.ondragstart = null; old.ondragend = null; }
+            return true;
+        };
+        /** Brings one existing slot / square up to date. Returns false if its content had to be rebuilt. */
+        const syncCell = (cell, fresh) => {
+            const keepLast = cell.classList.contains('lw-tile');
+            Array.from(cell.attributes).forEach(a => { if (a.name !== 'class' && !fresh.hasAttribute(a.name)) cell.removeAttribute(a.name); });
+            Array.from(fresh.attributes).forEach(a => { if (a.name !== 'class' && cell.getAttribute(a.name) !== a.value) cell.setAttribute(a.name, a.value); });
+            const same = morphNode(cell, fresh, true);
+            const cls = fresh.className + (same && keepLast ? ' lw-tile' : '');
+            if (cell.className !== cls) cell.className = cls;
+            if (!same) cell.innerHTML = fresh.innerHTML;
+            else if (cell.getAnimations) cell.getAnimations({ subtree: true }).forEach(a => {   // drop leftover scripted moves (flip, shuffle)
+                if (!(window.CSSAnimation && a instanceof CSSAnimation) && !(window.CSSTransition && a instanceof CSSTransition)) a.cancel();
+            });
+            return same;
+        };
+
         /** Renders a player's rack. */
         const renderRack = (playerId) => {
             const rackElement = document.getElementById(`rack-${playerId}`);
             const rackData = playerId === 1 ? player1Rack : player2Rack;
-            rackElement.innerHTML = '';
+            const oldSlots = rackElement.querySelectorAll(':scope > .rack-slot');
+            const reuse = oldSlots.length === 7 && rackElement.children.length === 7;
+            if (!reuse) rackElement.innerHTML = '';
 
             // Ensure 7 slots are always displayed
             for (let i = 0; i < 7; i++) {
@@ -2953,7 +2986,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                         }
                     }
                 }
-                rackElement.appendChild(slot);
+                if (reuse) syncCell(oldSlots[i], slot); else rackElement.appendChild(slot);
             }
 
             attachRackEventListeners(playerId);
@@ -2962,7 +2995,13 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         /** Renders the board grid and its special squares. */
         const renderBoard = () => {
             const boardElement = document.getElementById('game-board');
-            boardElement.innerHTML = '';
+            const oldSquares = boardElement.querySelectorAll(':scope > .square');
+            const reuse = oldSquares.length === 225;
+            let lastWordStale = false;
+            if (!reuse) boardElement.innerHTML = '';
+            else Array.from(boardElement.children).forEach(el => {   // stray overlays go, as with a full redraw; the last-word frame and the 3D side walls stay
+                if (!el.matches('.square, .td-side, .last-word-outline')) el.remove();
+            });
 
             for (let r = 0; r < 15; r++) {
                 for (let c = 0; c < 15; c++) {
@@ -2987,10 +3026,15 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                         square.innerHTML = createTileHtml(placedTile);
                     }
 
-                    boardElement.appendChild(square);
+                    if (!reuse) boardElement.appendChild(square);
+                    else {
+                        const old = oldSquares[r * 15 + c], wasLast = old.classList.contains('lw-tile');
+                        if (!syncCell(old, square) && wasLast) lastWordStale = true;
+                    }
                 }
             }
 
+            if (lastWordStale) boardElement.querySelectorAll(':scope > .last-word-outline').forEach(n => n.remove());   // its watcher draws it again
             attachBoardEventListeners();
             if (window.__aSwallow) {   // Andalusian theme: the just-placed tile is swallowed by its cell, then pops back out
                 const sw = window.__aSwallow; window.__aSwallow = null;
@@ -8008,8 +8052,8 @@ html body.girly-mode .sq-star {
           o = [((f.w / 2 - inkCentreX) / fontPx).toFixed(4), ((f.h / 2 - inkCentreY) / fontPx).toFixed(4)];
           offCache.set(ck, o);
         }
-        if (el.style.getPropertyValue('--lx') !== o[0]) el.style.setProperty('--lx', o[0]);
-        if (el.style.getPropertyValue('--ly') !== o[1]) el.style.setProperty('--ly', o[1]);
+        if (!(Math.abs(parseFloat(el.style.getPropertyValue('--lx')) - o[0]) < 0.003)) el.style.setProperty('--lx', o[0]);   // a hair's difference is not re-written: no re-paint
+        if (!(Math.abs(parseFloat(el.style.getPropertyValue('--ly')) - o[1]) < 0.003)) el.style.setProperty('--ly', o[1]);   // a hair's difference is not re-written: no re-paint
         if (mo) mo.takeRecords();                                   // ignore our own mutations
       };
       const sweep = (root) => { (root || document).querySelectorAll('.tile-letter').forEach(apply); if (mo) mo.takeRecords(); if (retry) { retry = false; setTimeout(later, 450); } };
@@ -11426,6 +11470,8 @@ html body.td-on:not(#_):not(#__) #player-racks-container .player-area { visibili
 html body.td-on:not(#_):not(#__) .td-seat .player-area.td-card { position:absolute !important; left:50% !important; top:50% !important; margin:0 !important; max-width:none !important; min-width:0 !important; height:max-content !important; min-height:0 !important; box-sizing:border-box !important; pointer-events:auto; }
 html body.td-on:not(#_):not(#__) .td-seat .td-card .player-head { margin:0 !important; cursor:default !important; }
 html body.td-on:not(#_):not(#__) .td-seat .player-area.td-card { height:var(--td-ch) !important; display:flex !important; flex-direction:column !important; justify-content:center !important; border-radius:12px !important; }
+/* 3D: no extra graphics layer or easing inside a board tile, so placing a tile never makes the others shimmer */
+html body.td-on:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile > .tile-content { will-change:auto !important; transition:none !important; }
 #td-reset { display:none; position:absolute; z-index:40; width:40px; height:40px; border-radius:50%; border:1px solid #777; background:rgba(30,30,32,.85); color:#fff; font-size:22px; line-height:1; }
 body.td-on #td-reset { display:block; }
 </style>
