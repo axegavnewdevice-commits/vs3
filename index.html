@@ -6746,7 +6746,9 @@ html body.girly-mode .sq-star {
         if (tipShown) { tipShown = false; return; }               // a long press only shows the name
         if (themeMode) {                                           // theme picker: a tap applies that theme, the picker stays open
           const t = item.dataset.t, P = window.__themePick; if (!t || !P) return;
-          P.set(t); items.forEach((b) => b.classList.toggle('fab-on', b.dataset.t === t)); return;
+          P.set(t); items.forEach((b) => b.classList.toggle('fab-on', b.dataset.t === t));
+          if (document.body.classList.contains('td-on')) keepClear();
+          return;
         }
         if (Date.now() - dragEnd < 250) return;                    // the end of a swipe is not a tap
         const i = +item.dataset.i, w = i - offset;
@@ -6771,16 +6773,26 @@ html body.girly-mode .sq-star {
         else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
         else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
       }
+      /* 3D: a new theme (or a small screen change) can move the button after the box was placed, so place the box again if it did */
+      let clearTimers = [];
+      function keepClear() {
+        clearTimers.forEach(clearTimeout);
+        clearTimers = [150, 650, 1300].map((ms) => setTimeout(() => {
+          const b = $('menu-fab-button'); if (!isOpen || !themeMode || !b || !document.body.classList.contains('td-on')) return;
+          const k = b.getBoundingClientRect();
+          if (Math.abs(k.left + k.width / 2 - cx) > 1 || Math.abs(k.top + k.height / 2 - cy) > 1) openThemes(true);
+        }, ms));
+      }
       /* The theme picker: every theme at once as round swatches (5 x 2) beside the menu button, on the side with room (away from the board and racks). */
-      function openThemes() {
+      function openThemes(still) {
         const P = window.__themePick; if (!P || !layer) return;
         const th = TH.filter((t) => P.list.indexOf(t[0]) >= 0); if (!th.length) return;
         hideTip(); clearTimeout(tipTimer); drag = null; endEnter(); cancelAnimationFrame(anim); anim = 0;
         themeMode = true; total = 0; N = 5;
         const W = window.innerWidth, H = window.innerHeight, pad = 10, cols = 5, rows = Math.ceil(th.length / cols);
         const gap = Math.max(6, Math.round(D * 0.2));
-        const d = Math.max(28, Math.min(D, Math.floor((W - 2 * pad - 2 * 4 - (cols - 1) * gap) / cols)));
-        const pw = cols * d + (cols - 1) * gap, ph = rows * d + (rows - 1) * gap;
+        let d = Math.max(28, Math.min(D, Math.floor((W - 2 * pad - 2 * 4 - (cols - 1) * gap) / cols)));
+        let pw = cols * d + (cols - 1) * gap, ph = rows * d + (rows - 1) * gap;
         const rects = ['game-board', 'player-1-area', 'player-2-area'].map($).filter(Boolean).map((e) => e.getBoundingClientRect());
         const link = D / 2 + 10 + pad;
         const cand = [[cx + link, cy - ph / 2], [cx - link - pw, cy - ph / 2], [cx - pw / 2, cy + link], [cx - pw / 2, cy - link - ph]];
@@ -6792,6 +6804,23 @@ html body.girly-mode .sq-star {
           rects.forEach((r) => { pen += Math.max(0, Math.min(x + pw, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + ph, r.bottom) - Math.max(y, r.top)); });
           if (!best || pen < best.pen) best = { x, y, pen };
         });
+        /* 3D only: the box must NEVER touch the menu button (its X). The big tilted board used to outweigh the button in the score above, so here it is a hard rule. */
+        if (document.body.classList.contains('td-on') && $('menu-fab-button')) {
+          const k = $('menu-fab-button').getBoundingClientRect(), air = 6;
+          cx = k.left + k.width / 2; cy = k.top + k.height / 2;   // where the button is now, not where it was when the ring opened
+          let safe = null;
+          for (; !safe && d >= 22; d -= 2) {                       // a very small screen: smaller circles until the box fits beside the button
+            pw = cols * d + (cols - 1) * gap; ph = rows * d + (rows - 1) * gap;
+            [[cx - pw / 2, k.top - air - pad - ph], [cx - pw / 2, k.bottom + air + pad], [k.right + air + pad, cy - ph / 2], [k.left - air - pad - pw, cy - ph / 2]].forEach((c) => {
+              const x = clamp(c[0], pad + 4, W - pw - pad - 4), y = clamp(c[1], pad + 4, H - ph - pad - 4);
+              if (x - pad < k.right + air - 0.5 && x + pw + pad > k.left - air + 0.5 && y - pad < k.bottom + air - 0.5 && y + ph + pad > k.top - air + 0.5) return;   // would cover the X: not allowed
+              let pen = (Math.abs(x - c[0]) + Math.abs(y - c[1])) * 20;
+              rects.forEach((r) => { pen += Math.max(0, Math.min(x + pw, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + ph, r.bottom) - Math.max(y, r.top)); });
+              if (!safe || pen < safe.pen) safe = { x, y, pen, d };
+            });
+          }
+          if (safe) { best = safe; d = safe.d; pw = cols * d + (cols - 1) * gap; ph = rows * d + (rows - 1) * gap; }
+        }
         layer.innerHTML = '';
         const back = document.createElement('div'); back.className = 'fab-back'; layer.appendChild(back);
         const panel = document.createElement('div'); panel.className = 'fab-panel';
@@ -6810,7 +6839,8 @@ html body.girly-mode .sq-star {
           layer.appendChild(b); return b;
         });
         const place = (it) => { it.style.transform = 'translate(' + it.dataset.x + 'px,' + it.dataset.y + 'px)'; it.style.opacity = '1'; it.style.visibility = 'visible'; };
-        if (!reduced()) {
+        if (!still && document.body.classList.contains('td-on')) keepClear();
+        if (!still && !reduced()) {
           items.forEach((it) => { it.style.transition = 'none'; it.style.opacity = '0'; it.style.transform = 'translate(' + (cx - d / 2) + 'px,' + (cy - d / 2) + 'px) scale(.3)'; });
           void layer.offsetWidth; items.forEach((it) => { it.style.transition = ''; it.classList.add('fab-enter'); place(it); });
           const mine = items; enterTimer = setTimeout(() => mine.forEach((it) => it.classList.remove('fab-enter')), 320);
@@ -6886,7 +6916,7 @@ html body.girly-mode .sq-star {
           if (isOpen) close(false); else open(e.detail === 0);
         });
         window.addEventListener('orientationchange', () => close(false));
-        window.addEventListener('resize', () => { if (isOpen && (Math.abs(window.innerWidth - openW) > 40 || Math.abs(window.innerHeight - openH) > 120)) close(false); });
+        window.addEventListener('resize', () => { if (isOpen && (Math.abs(window.innerWidth - openW) > 40 || Math.abs(window.innerHeight - openH) > 120)) close(false); else if (isOpen && themeMode) keepClear(); });
         window.addEventListener('scroll', () => { if (isOpen && Math.abs((window.scrollY || 0) - openScroll) > 30) close(false); }, { passive: true });
         document.addEventListener('visibilitychange', () => { if (document.hidden) close(false); });
         document.addEventListener('keydown', onKey);                              // Escape closes, arrow keys turn the ring
@@ -9671,13 +9701,38 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
     });
     return best;
   }
+  /* 3D only: the bulb must never sit on any button (dock, shuffle, reset view ...), timer or message. Nearest free place to the menu button, off the board and racks if possible. */
+  let tdKey = '', tdAt = 0, tdPos = null;
+  function freeSpot3d(f, S, zones) {
+    const W = window.innerWidth, Hh = window.innerHeight, key = [f.left, f.top, f.width, S, W, Hh].map(Math.round).join(), now = Date.now();
+    if (tdPos && key === tdKey && now - tdAt < 500) return tdPos;
+    const busy = [];
+    document.querySelectorAll('button, .player-head .player-timer, .player-head .player-score, #status-message').forEach((e) => {
+      if (e === chip || e.closest('#fab-layer')) return;
+      const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      if (r.width > 4 && r.height > 4 && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0') busy.push(r);
+    });
+    const cx = f.left + f.width / 2, cy = f.top + f.height / 2;
+    let best = null, bs = Infinity;
+    for (let y = 4; y <= Hh - S - 4; y += 4) {
+      for (let x = 4; x <= W - S - 4; x += 4) {
+        const r = { left: x, top: y, right: x + S, bottom: y + S };
+        let sc = Math.hypot(x + S / 2 - cx, y + S / 2 - cy);
+        if (sc >= bs || busy.some((b) => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4)) continue;
+        zones.forEach((z) => { sc += overlap(r, z.rect) * 2; });
+        if (sc < bs) { bs = sc; best = [x, y]; }
+      }
+    }
+    tdKey = key; tdAt = now; tdPos = best;
+    return best;
+  }
   function placeChip() {
     const fab = $('menu-fab-button'), c = chip; if (!fab || !c) return;
     const f = fab.getBoundingClientRect();
     if (!f.width || fab.getAttribute('aria-expanded') === 'true') { c.classList.remove('on'); chipKey = ''; return; }
     const S = Math.round(Math.max(30, Math.min(40, f.width * 0.85)));
     const zones = ['game-board', 'rack-1', 'rack-2'].map((id) => rectOf($(id))).filter(Boolean).map((r) => ({ rect: r, w: 1 }));
-    const bulb = spot(f, S, zones.concat([{ rect: f, w: 20 }]), ['below', 'above', 'left', 'right']);
+    const bulb = (document.body.classList.contains('td-on') && freeSpot3d(f, S, zones)) || spot(f, S, zones.concat([{ rect: f, w: 20 }]), ['below', 'above', 'left', 'right']);
     const key = Math.round(bulb[0]) + ',' + Math.round(bulb[1]) + ',' + S;
     if (key !== chipKey) { chipKey = key; c.style.width = c.style.height = S + 'px'; c.style.transform = 'translate(' + Math.round(bulb[0]) + 'px,' + Math.round(bulb[1]) + 'px)'; }
     c.classList.add('on');
