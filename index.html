@@ -9712,6 +9712,11 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
       const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
       if (r.width > 4 && r.height > 4 && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0') busy.push(r);
     });
+    /* also fully outside the button dock, the racks and their ledges, with clear air so it never sits on a border line */
+    const lines = [];
+    document.querySelectorAll('#td-dock, .td-seat .rack, .td-plank').forEach((e) => {
+      const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden') lines.push(r);
+    });
     const cx = f.left + f.width / 2, cy = f.top + f.height / 2;
     let best = null, bs = Infinity;
     for (let y = 4; y <= Hh - S - 4; y += 4) {
@@ -9719,6 +9724,7 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
         const r = { left: x, top: y, right: x + S, bottom: y + S };
         let sc = Math.hypot(x + S / 2 - cx, y + S / 2 - cy);
         if (sc >= bs || busy.some((b) => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4)) continue;
+        if (lines.some((b) => r.left < b.right + 10 && r.right > b.left - 10 && r.top < b.bottom + 10 && r.bottom > b.top - 10)) continue;
         zones.forEach((z) => { sc += overlap(r, z.rect) * 2; });
         if (sc < bs) { bs = sc; best = [x, y]; }
       }
