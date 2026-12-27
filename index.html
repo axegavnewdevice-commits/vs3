@@ -11715,7 +11715,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   /* 3D page layout: board, racks and the button dock are sized to the screen and centred as one group, upright or sideways.
      The size is worked out for the home view, so turning / zooming by hand never makes the page jump. */
   var dock = document.createElement('div'); dock.id = 'td-dock'; dock.setAttribute('aria-hidden', 'true');
-  var DOCK = ['submit-move', 'reset-move', 'swap-tiles', 'pass-turn', 'bag-count-button', 'td-reset', 'menu-fab-button'];
+  var DOCK = ['pass-turn', 'reset-move', 'swap-tiles', 'submit-move', 'bag-count-button', 'td-reset', 'menu-fab-button'];
   var size = 0, fitting = false;
   function put(el, n, val) { if (el.style.getPropertyValue(n) !== val) el.style.setProperty(n, val); }
   function scene() {
