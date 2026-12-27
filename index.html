@@ -6861,7 +6861,7 @@ html body.girly-mode .sq-star {
         list = SRC.map(([id, k]) => ({ id, k, real: $(id) })).filter((o) => o.real && getComputedStyle(o.real).display !== 'none');
         if (!list.length) return;
         total = list.length;
-        D = Math.round(clamp(btn.offsetWidth || r.width, 34, 64)); R = Math.round(D * 2.1);   // the circles are exactly as big as the menu button
+        D = Math.round(clamp(btn.offsetWidth || r.width, document.body.classList.contains('td-on') ? 24 : 34, 64)); R = Math.round(D * 2.1);   // the circles are exactly as big as the menu button
         sp = 2 * Math.asin(Math.min(0.9, 1.18 * D / (2 * R))) * 180 / Math.PI;
         const W = window.innerWidth, H = window.innerHeight;
         const rects = ['game-board', 'player-1-area', 'player-2-area'].map($).filter(Boolean).map((e) => e.getBoundingClientRect());
@@ -11557,9 +11557,14 @@ html body.td-on:not(#_):not(#__):not(#___):not(#____) button#td-reset { position
 html body.td-on:not(#_):not(#__):not(#___):not(#____) .float-resize-handle { display:none !important; }
 html body.td-on:not(#_):not(#__):not(#___):not(#____) #game-board { left:var(--dk-bl) !important; top:var(--dk-bt) !important; width:var(--dk-bs) !important; height:var(--dk-bs) !important; max-width:none !important; max-height:none !important; min-width:0 !important; margin:0 !important; transition:none !important; }
 html body.td-on:not(#_):not(#__):not(#___):not(#____) #status-message { position:fixed !important; left:50% !important; top:var(--dk-st,6px) !important; transform:translateX(-50%) !important; margin:0 !important; z-index:70 !important; pointer-events:none !important; }
-#td-dock { position:fixed; z-index:55; pointer-events:none; box-sizing:border-box; border-radius:18px; background-color:var(--rk-cbg,#333); background-image:var(--rk-cimg,none); box-shadow:inset 0 0 0 2px var(--rk-edge,#888), 0 8px 18px rgba(0,0,0,.45); }
+#td-dock { position:fixed; z-index:55; pointer-events:none; box-sizing:border-box; border-radius:14px; background-color:var(--rk-cbg,#333); background-image:var(--rk-cimg,none); box-shadow:inset 0 0 0 2px var(--rk-edge,#888), 0 8px 18px rgba(0,0,0,.45); }
 #td-reset { display:none; position:absolute; z-index:40; width:40px; height:40px; border-radius:50%; border:1px solid #777; background:rgba(30,30,32,.85); color:#fff; font-size:22px; line-height:1; }
 body.td-on #td-reset { display:block; }
+/* 80% dock: the parts with fixed sizes shrink too (the rest follows the button size by itself) */
+html body.td-on:not(#_):not(#__):not(#___):not(#____) button#td-reset { font-size:18px !important; }
+html body.td-on:not(#_):not(#__):not(#___):not(#____) #game-controls button:is(#submit-move,#reset-move,#swap-tiles,#pass-turn)::before { min-width:11px !important; min-height:11px !important; max-width:22px !important; max-height:22px !important; }
+html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls button#bag-count-button::before { width:2.16rem !important; height:2.16rem !important; }
+html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls button#bag-count-button .bag-count-num { font-size:.84rem !important; }
 </style>
 <script>
 /* 3D view: menu switch; drag an empty part of the board to rotate and tilt, pinch to zoom and turn, mouse wheel to zoom */
@@ -11727,8 +11732,8 @@ body.td-on #td-reset { display:block; }
     fitting = true;
     var W = window.innerWidth, H = window.innerHeight, wide = W > H, cs = getComputedStyle(document.body);
     var pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0, pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
-    var aw = W - pl - pr, ah = H - pt - pb, n = DOCK.length, gap = 6, pad = 7, space = 12;
-    var bs = Math.floor(Math.max(30, Math.min(64, ((wide ? ah : aw) - 2 * pad - (n - 1) * gap - 4) / n)));
+    var aw = W - pl - pr, ah = H - pt - pb, n = DOCK.length, gap = 5, pad = 6, space = 12;
+    var bs = Math.round(0.8 * Math.floor(Math.max(30, Math.min(64, ((wide ? ah : aw) - 2 * 7 - (n - 1) * 6 - 4) / n))));   // dock and its buttons at 80% of the old size
     var thick = bs + 2 * pad, long = n * bs + (n - 1) * gap + 2 * pad;
     var roomW = wide ? aw - thick - space : aw, roomH = wide ? ah : ah - thick - space;
     if (stage.parentNode !== box) box.appendChild(stage);
