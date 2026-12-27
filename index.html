@@ -8238,6 +8238,10 @@ html body.girly-mode .sq-star {
   /* ---- shuffle (with a calm glide: each tile lifts, arcs to its new slot and settles, one after another) ---- */
   const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   let gliding = false;
+  /* iPhone / iPad in 3D: Safari breaks the lifting arc (its own perspective + shadow filter inside the tilted rack). There the tiles slide with a small hop,
+     flat on the rack, measured in the rack's own coordinates so the path stays right however the board is turned. Android and 2D keep the full animation. */
+  const ios3d = () => document.body.classList.contains('td-on') && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  const local = (t) => ({ x: t.parentNode.offsetLeft, y: t.parentNode.offsetTop });
   const DURATION = 520, STAGGER = 28;                       // ms per tile, ms between tiles (whole shuffle ~0.7 s)
   const glide = (rackEl, before) => {
     if (!rackEl || !rackEl.animate) return;
@@ -8247,6 +8251,17 @@ html body.girly-mode .sq-star {
     const lite = document.body.classList.contains('gfx-lite');   // light graphics: a plain slide, no tilt, scale or shadow filter
     tiles.forEach((t, i) => {
       const o = before[t.dataset.tileId]; if (!o) return;
+      if (o.local) {
+        const now = local(t), x = o.local.x - now.x, y = o.local.y - now.y;
+        if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
+        t.parentNode.style.position = 'relative'; t.parentNode.style.zIndex = '6'; n++;
+        t.animate([
+          { transform: 'translate(' + x + 'px,' + y + 'px)' },
+          { transform: 'translate(' + (x / 2) + 'px,' + (y / 2 - t.offsetHeight * .22) + 'px)' },
+          { transform: 'translate(0px,0px)' }
+        ], { duration: 420, delay: i * 22, easing: 'ease-in-out', fill: 'backwards' });
+        return;
+      }
       const r = t.getBoundingClientRect();
       const dx = o.left - r.left, dy = o.top - r.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
@@ -8262,7 +8277,7 @@ html body.girly-mode .sq-star {
     gliding = true;
     setTimeout(() => {
       rackEl.classList.remove('rs-animating');
-      rackEl.querySelectorAll('.tile').forEach((t) => { t.style.zIndex = ''; });
+      rackEl.querySelectorAll('.tile').forEach((t) => { t.style.zIndex = ''; if (t.parentNode !== rackEl) { t.parentNode.style.zIndex = ''; t.parentNode.style.position = ''; } });
       gliding = false;
       try { window.recenterTileLettersNow && window.recenterTileLettersNow(rackEl); } catch (_) {}   // this rack only, never the board
     }, DURATION + tiles.length * STAGGER + 80);
@@ -8282,7 +8297,7 @@ html body.girly-mode .sq-star {
     }
     const rackEl = document.getElementById('rack-' + who);
     const before = {};
-    if (rackEl && !reducedMotion()) rackEl.querySelectorAll('.tile').forEach((t) => { before[t.dataset.tileId] = t.getBoundingClientRect(); });
+    if (rackEl && !reducedMotion()) rackEl.querySelectorAll('.tile').forEach((t) => { before[t.dataset.tileId] = ios3d() ? { local: local(t) } : t.getBoundingClientRect(); });
     pos.forEach((i, k) => { rack[i] = tiles[k]; });
     remember(rack);
     window.gameHaptic && window.gameHaptic();
