@@ -4179,8 +4179,8 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 catch (_) { /* Moving still works for this session if storage is blocked. */ }
             }
             function px(value) { return `${Math.round(value)}px`; }
-            function rectHeight(element) { return element.getBoundingClientRect().height || element.offsetHeight || 0; }
-            function rectWidth(element) { return element.getBoundingClientRect().width || element.offsetWidth || 0; }
+            function rectHeight(element) { if (element === board && document.body.classList.contains('td-on')) return element.offsetHeight; return element.getBoundingClientRect().height || element.offsetHeight || 0; }
+            function rectWidth(element) { if (element === board && document.body.classList.contains('td-on')) return element.offsetWidth; return element.getBoundingClientRect().width || element.offsetWidth || 0; }
             function clamp(value, minimum, maximum) {
                 return Math.max(minimum, Math.min(Math.max(minimum, maximum), value));
             }
@@ -4618,7 +4618,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 if (button && controlIds.has(button.id)) return button;
                 const player = target.closest('#player-1-area, #player-2-area');
                 if (player && !target.closest('.rack-slot, .tile')) return player;
-                if (target.closest('#game-board') && !target.closest('.tile')) return board;
+                if (target.closest('#game-board') && !target.closest('.tile')) return document.body.classList.contains('td-on') ? null : board;
                 if (target.closest('#status-message')) return status;
                 return null;
             }
@@ -6519,7 +6519,7 @@ html body.girly-mode .sq-star {
     (() => {
       const $ = (id) => document.getElementById(id);
       const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
-                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['pirate-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['water-toggle-button', 'waves'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
+                   ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['pirate-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['td-toggle-button', 'cube'], ['water-toggle-button', 'waves'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -6543,6 +6543,7 @@ html body.girly-mode .sq-star {
         shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
         shieldx: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/>',
         waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+        cube: '<path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/>',
         lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
         unlock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
         dollar: '<line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
@@ -6606,6 +6607,7 @@ html body.girly-mode .sq-star {
         if (o.id === 'watch-link-button') return 'watch link: ' + ((window.MP && MP.active && MP.view && MP.view.watch) ? 'on' : 'off');
         if (o.id === 'quran-toggle-button') return 'quran mode: ' + ((window.quranOn && window.quranOn()) ? 'on' : 'off');
         if (o.id === 'water-toggle-button') return real.getAttribute('aria-label') || 'water';
+        if (o.id === 'td-toggle-button') return document.body.classList.contains('td-on') ? '3D: on' : '3D: off';
         if (o.id === 'layout-lock-button') return document.body.classList.contains('layout-locked') ? 'unlock layout' : 'lock layout';
         if (o.id === 'gfx-toggle-button') return real.getAttribute('aria-label') || 'graphics';
         return NAME[o.id] || ((t.replace(/\s+/g, ' ').trim()) || real.getAttribute('aria-label') || real.title || '');
@@ -6620,7 +6622,7 @@ html body.girly-mode .sq-star {
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
       };
-      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'waves' && window.waterOn && window.waterOn()) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-tf'));
+      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'cube' && document.body.classList.contains('td-on')) || (o.k === 'waves' && window.waterOn && window.waterOn()) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-tf'));
 
       function render() {
         const W = window.innerWidth, H = window.innerHeight, m = D / 2 + 4;
@@ -7576,7 +7578,8 @@ html body.girly-mode .sq-star {
         const b = board.getBoundingClientRect(), W = board.clientWidth, H = board.clientHeight;
         if (!W || !H) return;
         let l = 1e9, t = 1e9, rr = -1e9, bb = -1e9;
-        squares.forEach((q) => { const x = q.getBoundingClientRect(); l = Math.min(l, x.left); t = Math.min(t, x.top); rr = Math.max(rr, x.right); bb = Math.max(bb, x.bottom); });
+        const flat = document.body.classList.contains('td-on');
+        squares.forEach((q) => { const x = flat ? { left: q.offsetLeft, top: q.offsetTop, right: q.offsetLeft + q.offsetWidth, bottom: q.offsetTop + q.offsetHeight } : q.getBoundingClientRect(); l = Math.min(l, x.left); t = Math.min(t, x.top); rr = Math.max(rr, x.right); bb = Math.max(bb, x.bottom); });
         if (getComputedStyle(board).position === 'static') board.style.position = 'relative';
         const pad = 2;                                                   // sits just outside the tiles
         const o = document.createElement('div');
@@ -7584,8 +7587,8 @@ html body.girly-mode .sq-star {
         const isFresh = freshAt > 0 && age < 1.4;
         o.className = 'last-word-outline' + (isFresh ? ' lw-fresh' : '');
         if (isFresh) o.style.animationDelay = (1 - age).toFixed(3) + 's';
-        o.style.left = ((l - b.left - board.clientLeft - pad) / W * 100) + '%';
-        o.style.top = ((t - b.top - board.clientTop - pad) / H * 100) + '%';
+        o.style.left = ((l - (flat ? 0 : b.left + board.clientLeft) - pad) / W * 100) + '%';
+        o.style.top = ((t - (flat ? 0 : b.top + board.clientTop) - pad) / H * 100) + '%';
         o.style.width = ((rr - l + pad * 2) / W * 100) + '%';
         o.style.height = ((bb - t + pad * 2) / H * 100) + '%';
         try { const sw = squares[0].getBoundingClientRect().width; if (sw > 0) o.style.setProperty('--lw-u', sw.toFixed(1) + 'px'); } catch (_) {}   // one square's width: themes size their marker from it
@@ -11354,6 +11357,76 @@ html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .playe
   ['player-1-score', 'player-2-score'].forEach(function (id) { var el = document.getElementById(id); if (el) new MutationObserver(update).observe(el, { childList: true }); });
   new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   update();
+})();
+</script>
+<style id="td-style">
+/* 3D switch: works on top of every theme, so it only tilts the board and gives it depth; colours stay the theme's own */
+#td-toggle-button { position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden; padding:0; border:0; }
+html body.td-on:not(#_):not(#__) #game-board { transform:perspective(1400px) rotateX(var(--td-rx,38deg)) rotateZ(var(--td-rz,0deg)) scale(var(--td-s,.92)) !important; transform-style:preserve-3d !important; overflow:visible !important; contain:none !important; filter:none !important; touch-action:none !important;
+  box-shadow:0 3px 0 var(--td-e1), 0 6px 0 var(--td-e1), 0 9px 0 var(--td-e2), 0 12px 0 var(--td-e2), 0 15px 0 var(--td-e3), 0 36px 40px 6px rgba(0,0,0,.55) !important; }
+html body.td-on:not(#_):not(#__) #game-board > .square { transform-style:preserve-3d !important; }
+html body.td-on:not(#_):not(#__) #game-board > .square.has-tile { overflow:visible !important; }
+html body.td-on:not(#_):not(#__) #game-board > .square.has-tile > .tile { transform:translateZ(7px) !important; overflow:visible !important; border-radius:4px; box-shadow:0 1px 0 var(--td-e1), 0 2px 0 var(--td-e1), 0 3px 0 var(--td-e2), 0 4px 0 var(--td-e3), 1px 8px 7px rgba(0,0,0,.5) !important; }
+html body.td-on:not(#_):not(#__) .jv-scan { display:none !important; }
+#td-reset { display:none; position:absolute; z-index:40; width:40px; height:40px; border-radius:50%; border:1px solid #777; background:rgba(30,30,32,.85); color:#fff; font-size:22px; line-height:1; }
+body.td-on #td-reset { display:block; }
+</style>
+<script>
+/* 3D view: menu switch; drag an empty part of the board to rotate and tilt, pinch to zoom and turn, mouse wheel to zoom */
+(function () {
+  var board = document.getElementById('game-board'); if (!board) return;
+  var KEY = 'arabic-scrabble-td-view', ON = 'arabic-scrabble-td-on', HOME = { rx: 38, rz: 0, s: 0.92 }, v = { rx: 38, rz: 0, s: 0.92 };
+  try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved) ['rx', 'rz', 's'].forEach(function (k) { if (isFinite(saved[k])) v[k] = saved[k]; }); } catch (_) {}
+  var on = function () { return document.body.classList.contains('td-on'); };
+  function apply() {
+    v.rx = Math.max(0, Math.min(65, v.rx)); v.s = Math.max(0.5, Math.min(2.6, v.s));
+    board.style.setProperty('--td-rx', v.rx + 'deg'); board.style.setProperty('--td-rz', v.rz + 'deg'); board.style.setProperty('--td-s', v.s);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} }
+  /* side colours of the board and tiles follow the theme's own board border */
+  function edges() {
+    if (!on()) return;
+    var c = getComputedStyle(board).borderTopColor, m = c.match(/[\d.]+/g) || [120, 90, 60];
+    if (m.length > 3 && +m[3] < 0.2) m = [120, 120, 130];
+    [0.7, 0.52, 0.36].forEach(function (f, i) { board.style.setProperty('--td-e' + (i + 1), 'rgb(' + m.slice(0, 3).map(function (n) { return Math.round(n * f); }).join(',') + ')'); });
+  }
+  var sw = document.createElement('button'); sw.id = 'td-toggle-button'; sw.type = 'button'; sw.tabIndex = -1;
+  function setOn(x) {
+    document.body.classList.toggle('td-on', x); sw.textContent = x ? '3D: on' : '3D: off'; sw.setAttribute('aria-pressed', String(x));
+    edges(); window.dispatchEvent(new Event('resize'));
+  }
+  sw.addEventListener('click', function () { var x = !on(); try { localStorage.setItem(ON, x ? '1' : '0'); } catch (_) {} setOn(x); });
+  document.body.appendChild(sw);
+  var btn = document.createElement('button'); btn.id = 'td-reset'; btn.type = 'button'; btn.textContent = '\u2302'; btn.setAttribute('aria-label', 'Reset 3D view');
+  board.parentNode.appendChild(btn);
+  btn.addEventListener('click', function () { v.rx = HOME.rx; v.rz = HOME.rz; v.s = HOME.s; apply(); save(); });
+  setInterval(function () { if (!on()) return; btn.style.left = (board.offsetLeft + 2) + 'px'; btn.style.top = (board.offsetTop + 2) + 'px'; }, 700);
+  new MutationObserver(function () { setTimeout(edges, 50); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  apply();
+  var was = false; try { was = localStorage.getItem(ON) === '1'; } catch (_) {}
+  setOn(was);
+  var pts = new Map(), moved = false, muteUntil = 0, last = null;
+  function pair() { var a = Array.from(pts.values()); var dx = a[1].x - a[0].x, dy = a[1].y - a[0].y; return { d: Math.hypot(dx, dy) || 1, a: Math.atan2(dy, dx) * 180 / Math.PI }; }
+  board.addEventListener('pointerdown', function (e) {
+    if (!on()) return;
+    if (e.isPrimary) pts.clear();
+    if (pts.size === 0) { moved = false; if (e.target.closest('.tile[draggable="true"]')) return; }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (pts.size === 2) { last = pair(); moved = true; }
+  });
+  window.addEventListener('pointermove', function (e) {
+    var p = pts.get(e.pointerId); if (!p) return;
+    var dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (!moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 10) return;
+    moved = true; p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 1) { v.rz -= dx * 0.35; v.rx -= dy * 0.25; }
+    else if (pts.size === 2) { var n = pair(); v.s *= n.d / last.d; var t = n.a - last.a; if (t > 180) t -= 360; if (t < -180) t += 360; v.rz += t; last = n; }
+    apply(); if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  function end(e) { if (!pts.delete(e.pointerId)) return; if (moved) { muteUntil = Date.now() + 350; save(); } }
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  window.addEventListener('click', function (e) { if (on() && Date.now() < muteUntil && board.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  board.addEventListener('wheel', function (e) { if (!on()) return; e.preventDefault(); v.s *= e.deltaY < 0 ? 1.08 : 0.926; apply(); save(); }, { passive: false });
 })();
 </script>
 </body>
