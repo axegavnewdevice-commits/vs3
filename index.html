@@ -4632,7 +4632,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 for (let i = 0; i < 9; i++) {
                     applyResponsiveGeometry();
                     const need = measureStageBottom();
-                    if (need <= avail || fitK <= 0.42) break;
+                    if (need <= avail || fitK <= 0.42 || document.body.classList.contains('td-on')) break;   // 3D sizes itself
                     fitK = Math.max(0.42, fitK * Math.max(0.5, Math.min(0.985, avail / need)));
                 }
             }
@@ -4655,6 +4655,8 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
                 updateStageHeight();
                 laidOutSig = layoutSig();
             }
+
+            window.__relayoutStage = layoutForCurrentMode;   // 3D switched off: lay the flat page out afresh
 
             function findMovable(target) {
                 if (!(target instanceof Element) || target.closest('.modal-overlay')) return null;
@@ -11472,6 +11474,14 @@ html body.td-on:not(#_):not(#__) .td-seat .td-card .player-head { margin:0 !impo
 html body.td-on:not(#_):not(#__) .td-seat .player-area.td-card { height:var(--td-ch) !important; display:flex !important; flex-direction:column !important; justify-content:center !important; border-radius:12px !important; }
 /* 3D: no extra graphics layer or easing inside a board tile, so placing a tile never makes the others shimmer */
 html body.td-on:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile > .tile-content { will-change:auto !important; transition:none !important; }
+/* 3D dock: every loose button lives in one bar (under the near rack when tall, beside the board when wide). The script sets --dk-x / --dk-y. */
+html body.td-on:not(#_):not(#__):not(#___):not(#____) #game-controls button:is(#submit-move,#reset-move,#swap-tiles,#pass-turn,#bag-count-button,#menu-fab-button),
+html body.td-on:not(#_):not(#__):not(#___):not(#____) button#td-reset { position:fixed !important; left:var(--dk-x,-999px) !important; top:var(--dk-y,-999px) !important; right:auto !important; bottom:auto !important; margin:0 !important;
+  width:var(--dk-b,44px) !important; height:var(--dk-b,44px) !important; min-width:0 !important; min-height:0 !important; max-width:none !important; max-height:none !important; padding:0 !important; flex:none !important; translate:none !important; z-index:60 !important; }
+html body.td-on:not(#_):not(#__):not(#___):not(#____) .float-resize-handle { display:none !important; }
+html body.td-on:not(#_):not(#__):not(#___):not(#____) #game-board { left:var(--dk-bl) !important; top:var(--dk-bt) !important; width:var(--dk-bs) !important; height:var(--dk-bs) !important; max-width:none !important; max-height:none !important; min-width:0 !important; margin:0 !important; transition:none !important; }
+html body.td-on:not(#_):not(#__):not(#___):not(#____) #status-message { position:fixed !important; left:50% !important; top:var(--dk-st,6px) !important; transform:translateX(-50%) !important; margin:0 !important; z-index:70 !important; pointer-events:none !important; }
+#td-dock { position:fixed; z-index:55; pointer-events:none; box-sizing:border-box; border-radius:18px; background-color:var(--rk-cbg,#333); background-image:var(--rk-cimg,none); box-shadow:inset 0 0 0 2px var(--rk-edge,#888), 0 8px 18px rgba(0,0,0,.45); }
 #td-reset { display:none; position:absolute; z-index:40; width:40px; height:40px; border-radius:50%; border:1px solid #777; background:rgba(30,30,32,.85); color:#fff; font-size:22px; line-height:1; }
 body.td-on #td-reset { display:block; }
 </style>
@@ -11521,9 +11531,10 @@ body.td-on #td-reset { display:block; }
     if (!on()) return;
     planks.forEach(function (el, i) {
       var a = document.getElementById('player-' + (i + 1) + '-area'), c = el.querySelector('.td-card'); if (!a) return;
-      var cls = a.className.replace('md:w-1/2', '') + ' td-card td-c' + (i + 1);
+      var wide = window.innerWidth > window.innerHeight;   // sideways the hidden card is very narrow: its phone squeeze is not copied
+      var cls = (wide ? a.className.replace(/\btabshape\b/, '') : a.className).replace('md:w-1/2', '') + ' td-card td-c' + (i + 1);
       if (c.className !== cls) c.className = cls;
-      var k = a.style.getPropertyValue('--k'); if (c.style.getPropertyValue('--k') !== k) c.style.setProperty('--k', k);
+      var k = wide ? '' : a.style.getPropertyValue('--k'); if (c.style.getPropertyValue('--k') !== k) c.style.setProperty('--k', k);
     });
   }
   function headsHome() {
@@ -11536,7 +11547,7 @@ body.td-on #td-reset { display:block; }
     if (head) { head.__home = document.createComment('head'); a.insertBefore(head.__home, head); card.appendChild(head); }
     if (el.parentNode !== stage) stage.appendChild(el);
     mirror();
-    var cw = Math.max(260, Math.min(440, a.offsetWidth || 360)), k = w / cw;
+    var wide = window.innerWidth > window.innerHeight, cw = wide ? Math.max(240, Math.min(440, w / 1.1)) : Math.max(260, Math.min(440, a.offsetWidth || 360, w * 1.25)), k = w / cw;   // sideways: the header is drawn larger so it stays readable
     card.style.setProperty('width', cw + 'px', 'important');
     card.style.setProperty('--td-ch', (h / k) + 'px');
     el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.left = (cx - w / 2) + 'px'; el.style.top = (cy - h / 2) + 'px';
@@ -11561,7 +11572,7 @@ body.td-on #td-reset { display:block; }
     });
     var down = racks.map(function (r) { return !!r.querySelector('.tile.tile-hidden'); });
     var near = down[0] && !down[1] ? 1 : 0;
-    var W = board.offsetWidth, H = board.offsetHeight, cx = board.offsetLeft + W / 2, cy = board.offsetTop + H / 2, w = Math.round(W * 0.62);
+    var W = board.offsetWidth, H = board.offsetHeight, cx = board.offsetLeft + W / 2, cy = board.offsetTop + H / 2, w = Math.round(W * (window.innerHeight > window.innerWidth ? 0.82 : 0.74));
     var D = Math.PI / 180, bw = parseFloat(getComputedStyle(board).borderTopWidth) || 0;
     var hs = racks.map(function (r) { r.style.setProperty('width', w + 'px', 'important'); return r.offsetHeight; });
     var out = H / 2 + bw + 18 + Math.max(hs[0], hs[1]) / 2 / Math.cos(v.rx * D);
@@ -11610,16 +11621,102 @@ body.td-on #td-reset { display:block; }
   var sw = document.createElement('button'); sw.id = 'td-toggle-button'; sw.type = 'button'; sw.tabIndex = -1;
   function setOn(x) {
     document.body.classList.toggle('td-on', x); sw.textContent = x ? '3D: on' : '3D: off'; sw.setAttribute('aria-pressed', String(x));
-    edges(); seats(); window.dispatchEvent(new Event('resize')); setTimeout(seats, 400);
+    edges(); seats(); window.dispatchEvent(new Event('resize')); setTimeout(seats, 400); seen = ''; if (x) { size = 0; soon(); } else { var flatAgain = function () { if (!on() && window.__relayoutStage) window.__relayoutStage(); }; flatAgain(); setTimeout(flatAgain, 450); }
   }
   sw.addEventListener('click', function () { var x = !on(); try { localStorage.setItem(ON, x ? '1' : '0'); } catch (_) {} setOn(x); });
   document.body.appendChild(sw);
   var btn = document.createElement('button'); btn.id = 'td-reset'; btn.type = 'button'; btn.textContent = '\u2302'; btn.setAttribute('aria-label', 'Reset 3D view');
   board.parentNode.appendChild(btn);
-  btn.addEventListener('click', function () { v.rx = HOME.rx; v.rz = HOME.rz; v.s = HOME.s; apply(); save(); });
+  btn.addEventListener('click', function () { v.rx = HOME.rx; v.rz = HOME.rz; v.s = HOME.s; apply(); save(); refit(true); });
   setInterval(function () { if (!on()) return; seats(); btn.style.left = (board.offsetLeft + 2) + 'px'; btn.style.top = (board.offsetTop + 2) + 'px'; }, 700);
   new MutationObserver(function () { setTimeout(edges, 50); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(function () { if (on() && !board.querySelector(':scope > .td-under')) edges(); }).observe(board, { childList: true });
+  /* 3D page layout: board, racks and the button dock are sized to the screen and centred as one group, upright or sideways.
+     The size is worked out for the home view, so turning / zooming by hand never makes the page jump. */
+  var dock = document.createElement('div'); dock.id = 'td-dock'; dock.setAttribute('aria-hidden', 'true');
+  var DOCK = ['submit-move', 'reset-move', 'swap-tiles', 'pass-turn', 'bag-count-button', 'td-reset', 'menu-fab-button'];
+  var size = 0, fitting = false;
+  function put(el, n, val) { if (el.style.getPropertyValue(n) !== val) el.style.setProperty(n, val); }
+  function scene() {
+    var l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+    [board].concat(Array.from(board.querySelectorAll(':scope > .td-side:not(.td-under)')), Array.from(stage.querySelectorAll('.rack, .td-plank'))).forEach(function (e) {
+      var q = e.getBoundingClientRect(); if (!q.width || getComputedStyle(e).visibility === 'hidden') return;
+      l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+    });
+    return { l: l, t: t, w: r - l, h: b - t };
+  }
+  function fit() {
+    if (!on() || fitting) return;
+    var box = board.parentNode; if (!box.clientWidth) return;
+    fitting = true;
+    var W = window.innerWidth, H = window.innerHeight, wide = W > H, cs = getComputedStyle(document.body);
+    var pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0, pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+    var aw = W - pl - pr, ah = H - pt - pb, n = DOCK.length, gap = 6, pad = 7, space = 12;
+    var bs = Math.floor(Math.max(30, Math.min(64, ((wide ? ah : aw) - 2 * pad - (n - 1) * gap - 4) / n)));
+    var thick = bs + 2 * pad, long = n * bs + (n - 1) * gap + 2 * pad;
+    var roomW = wide ? aw - thick - space : aw, roomH = wide ? ah : ah - thick - space;
+    if (stage.parentNode !== box) box.appendChild(stage);
+    if (dock.parentNode !== stage) stage.appendChild(dock);
+    var keep = { rx: v.rx, rz: v.rz, s: v.s };
+    function view(o) { v.rx = o.rx; v.rz = o.rz; v.s = o.s; apply(); }
+    if (!size) size = Math.min(roomW, roomH);
+    var bx = 0, by = 0;
+    function place() {
+      var o = box.getBoundingClientRect();
+      put(board, '--dk-bs', Math.round(size) + 'px'); put(board, '--dk-bl', Math.round(bx - o.left - box.clientLeft) + 'px'); put(board, '--dk-bt', Math.round(by - o.top - box.clientTop) + 'px');
+    }
+    bx = pl + (roomW - size) / 2; by = pt + (roomH - size) / 2;
+    var m;
+    for (var i = 0; i < 4; i++) {
+      place(); view(HOME); m = scene();
+      if (!(m.w > 0 && m.h > 0)) break;
+      var k = Math.min(roomW / m.w, roomH / m.h) * (i < 3 ? 1 : Math.min(1, 0.995));
+      if (Math.abs(k - 1) < 0.01) break;
+      size = Math.max(120, Math.min(2000, size * k)); bx = pl + (roomW - size) / 2; by = pt + (roomH - size) / 2;
+    }
+    place(); view(HOME); m = scene();
+    /* the dock sits on the page edge (bottom when tall, right when wide); the scene stays in the middle of the page, moved over only if it would touch the dock */
+    var gl = pl + (aw - m.w) / 2, gt = pt + (ah - m.h) / 2;
+    if (wide) gl = Math.min(gl, pl + aw - thick - space - m.w); else gt = Math.min(gt, pt + ah - thick - space - m.h);
+    bx += gl - m.l; by += gt - m.t; place();
+    view(keep);
+    var dl = wide ? pl + aw - thick : pl + (aw - long) / 2, dt = wide ? pt + (ah - long) / 2 : pt + ah - thick;
+    dock.style.left = dl + 'px'; dock.style.top = dt + 'px';
+    dock.style.width = (wide ? thick : long) + 'px'; dock.style.height = (wide ? long : thick) + 'px';
+    var order = wide ? DOCK : DOCK.slice().reverse();
+    order.forEach(function (id, j) {
+      var e = document.getElementById(id); if (!e) return;
+      var along = pad + j * (bs + gap);
+      put(e, '--dk-b', bs + 'px'); put(e, '--dk-x', Math.round(dl + (wide ? pad : along)) + 'px'); put(e, '--dk-y', Math.round(dt + (wide ? along : pad)) + 'px');
+    });
+    put(document.body, '--dk-st', (pt + 4) + 'px');
+    fitting = false;
+  }
+  /* the reset-view button wears exactly what the theme gives the round menu button beside it */
+  function dressHome() {
+    var fab = document.getElementById('menu-fab-button');
+    if (!on() || !fab) return;
+    var c = getComputedStyle(fab);
+    ['background-color', 'background-image', 'background-size', 'background-position', 'background-repeat', 'background-origin', 'background-clip', 'color',
+     'border-top', 'border-right', 'border-bottom', 'border-left', 'border-radius', 'box-shadow', 'clip-path'].forEach(function (n) {
+      var val = c.getPropertyValue(n);
+      if (btn.style.getPropertyValue(n) !== val) btn.style.setProperty(n, val, 'important');
+    });
+  }
+  setInterval(dressHome, 500);
+  new MutationObserver(function () { setTimeout(dressHome, 80); setTimeout(dressHome, 450); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  var seen = '';
+  function refit(force) {
+    if (!on()) { seen = ''; return; }
+    var key = window.innerWidth + 'x' + window.innerHeight + '|' + document.body.className.replace(/\b(tiles-down|jv-still)\b/g, '') + '|' + (document.fonts ? document.fonts.status : '');
+    if (force !== true && key === seen) return;
+    seen = key; fit();
+  }
+  var again = 0;
+  function soon() { refit(); clearTimeout(again); again = setTimeout(function () { refit(true); window.recenterTileLetters && window.recenterTileLetters(); }, 450); }
+  window.addEventListener('resize', soon); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon);
+  new MutationObserver(function () { setTimeout(refit, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setInterval(refit, 500);
   apply();
   var was = false; try { was = localStorage.getItem(ON) === '1'; } catch (_) {}
   setOn(was);
