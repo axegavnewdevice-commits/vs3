@@ -725,12 +725,12 @@ html.ios-standalone #welcome-splash { bottom: calc(-1 * var(--ios-extra)); }
     height: max-content !important;
     z-index: 4 !important;
 }
-#player-1-area > div:first-child, #player-2-area > div:first-child {
+:is(#player-1-area,.td-c1) > div:first-child, :is(#player-2-area,.td-c2) > div:first-child {
     min-width: 0 !important;
     flex-wrap: wrap !important;
     gap: 0.2rem !important;
 }
-#player-1-area > div:first-child > span, #player-2-area > div:first-child > span {
+:is(#player-1-area,.td-c1) > div:first-child > span, :is(#player-2-area,.td-c2) > div:first-child > span {
     min-width: 0 !important;
 }
 #player-1-area .rack, #player-2-area .rack {
@@ -1191,12 +1191,12 @@ body:not(.dark-mode) .board { border-color: #2b3118; }
 body:not(.dark-mode) .rack-slot { background-color: #4b5433; }
 
 /* ===== Player card header: English text, even spacing, never cramped ===== */
-#player-1-area, #player-2-area { container-type: inline-size; }
-#player-1-area > div.player-head, #player-2-area > div.player-head {
+:is(#player-1-area,.td-c1), :is(#player-2-area,.td-c2) { container-type: inline-size; }
+:is(#player-1-area,.td-c1) > div.player-head, :is(#player-2-area,.td-c2) > div.player-head {
     direction: ltr; display: flex !important; flex-wrap: nowrap !important; align-items: center !important;
     justify-content: space-between !important; gap: .9rem !important; padding: .4rem .75rem .55rem !important;
 }
-#player-1-area > div.player-head > span, #player-2-area > div.player-head > span { min-width: 0 !important; }
+:is(#player-1-area,.td-c1) > div.player-head > span, :is(#player-2-area,.td-c2) > div.player-head > span { min-width: 0 !important; }
 .player-head .player-id { flex: 1 1 auto; gap: .6rem; }
 .player-head .player-name-input { text-align: left; font-size: 1.2rem; letter-spacing: .02em; }
 .player-head .player-timer { flex: none; font-size: 1.2rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
@@ -1204,11 +1204,11 @@ body:not(.dark-mode) .rack-slot { background-color: #4b5433; }
 .player-head .player-score span { display: inline-block; min-width: 1.4ch; margin-left: .15rem; font-variant-numeric: tabular-nums; text-align: right; }
 @container (max-width: 300px) {
     .player-head .player-name-input { font-size: 1.05rem; } .player-head .player-timer { font-size: 1.05rem; letter-spacing: .03em; } .player-head .player-score { font-size: 1.1rem; }
-    #player-1-area > div.player-head, #player-2-area > div.player-head { gap: .6rem !important; padding: .35rem .6rem .45rem !important; }
+    :is(#player-1-area,.td-c1) > div.player-head, :is(#player-2-area,.td-c2) > div.player-head { gap: .6rem !important; padding: .35rem .6rem .45rem !important; }
 }
 @container (max-width: 250px) {
     .player-head .player-name-input { font-size: .95rem; } .player-head .player-timer { font-size: .95rem; letter-spacing: .02em; } .player-head .player-score { font-size: 1rem; }
-    #player-1-area > div.player-head, #player-2-area > div.player-head { gap: .45rem !important; padding: .3rem .5rem .4rem !important; }
+    :is(#player-1-area,.td-c1) > div.player-head, :is(#player-2-area,.td-c2) > div.player-head { gap: .45rem !important; padding: .3rem .5rem .4rem !important; }
 }
 /* ===== Face-down racks: the back of a tile ===== */
 .rack .tile-content, .rack .tile-content > * { transition: none !important; }   /* turning a tile face-down/up must never fade */
@@ -7594,6 +7594,7 @@ html body.girly-mode .sq-star {
         try { const sw = squares[0].getBoundingClientRect().width; if (sw > 0) o.style.setProperty('--lw-u', sw.toFixed(1) + 'px'); } catch (_) {}   // one square's width: themes size their marker from it
         o.setAttribute('aria-hidden', 'true');
         board.appendChild(o);
+        board.style.setProperty('--lw3', getComputedStyle(o).borderTopColor);   // the 3D view builds its raised frame from the theme's own mark colour
       };
 
       /** cells: [{r,c}, ...] or null to clear. animate=false for restores / refreshes. */
@@ -11291,13 +11292,13 @@ html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .playe
   var pen = document.createElement('canvas').getContext('2d');
   function centre(span) {
     var text = span.textContent.trim(), cs = getComputedStyle(span), px = parseFloat(cs.fontSize);
-    var key = text + '|' + cs.fontFamily + '|' + cs.fontWeight + '|' + px + '|' + (document.fonts ? document.fonts.status : '');
+    var key = (span.closest('.td-card') ? '3d|' : '') + text + '|' + cs.fontFamily + '|' + cs.fontWeight + '|' + px + '|' + (document.fonts ? document.fonts.status : '');
     if (!text || !px || span.jvKey === key) return;
     pen.font = cs.fontStyle + ' ' + cs.fontWeight + ' 200px ' + cs.fontFamily; pen.textAlign = 'left'; pen.textBaseline = 'alphabetic';
     var m = pen.measureText(text), probe = document.createElement('i');
     probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
     span.appendChild(probe);
-    var box = span.getBoundingClientRect(), base = probe.getBoundingClientRect().bottom - box.top;
+    var turned = !!span.closest('.td-card'), box = turned ? { height: parseFloat(getComputedStyle(span).height) || span.offsetHeight } : span.getBoundingClientRect(), base = turned ? probe.offsetTop + probe.offsetHeight : probe.getBoundingClientRect().bottom - box.top;
     span.removeChild(probe);
     if (!box.height) return;
     var dx = (m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2) / 200;
@@ -11362,7 +11363,7 @@ html body.jarvis-mode:not(#_):not(#__) .player-area.tabshape .player-head .playe
 <style id="td-style">
 /* 3D switch: works on top of every theme, so it only tilts the board and gives it depth; colours stay the theme's own */
 #td-toggle-button { position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden; padding:0; border:0; }
-html body.td-on:not(#_):not(#__) #game-board { transform:perspective(1400px) rotateX(var(--td-rx,38deg)) rotateZ(var(--td-rz,0deg)) scale(var(--td-s,.92)) !important; transform-style:preserve-3d !important; overflow:visible !important; contain:none !important; filter:none !important; touch-action:none !important;
+html body.td-on:not(#_):not(#__) #game-board { transform:perspective(1400px) rotateX(var(--td-rx,38deg)) rotateZ(var(--td-rz,0deg)) scale(var(--td-s,.72)) !important; transform-style:preserve-3d !important; overflow:visible !important; contain:none !important; filter:none !important; touch-action:none !important;
   box-shadow:none !important; outline:0 !important; }
 html body.td-on:not(#_):not(#__) #game-board > .square { transform-style:preserve-3d !important; }
 html body.td-on:not(#_):not(#__) #game-board > .square.has-tile { overflow:visible !important; }
@@ -11377,6 +11378,54 @@ html body.td-on:not(#_):not(#__) #game-board > .td-t { left:calc(-1 * var(--td-b
 html body.td-on:not(#_):not(#__) #game-board > .td-l { top:calc(-1 * var(--td-bw)); bottom:calc(-1 * var(--td-bw)); right:calc(100% + var(--td-bw)); width:14px; transform-origin:100% 50%; transform:rotateY(-90deg); background:var(--td-e2); }
 html body.td-on:not(#_):not(#__) #game-board > .td-r { top:calc(-1 * var(--td-bw)); bottom:calc(-1 * var(--td-bw)); left:calc(100% + var(--td-bw)); width:14px; transform-origin:0 50%; transform:rotateY(90deg); background:var(--td-e2); }
 html body.td-on:not(#_):not(#__) #game-board > .td-under { inset:calc(-1 * var(--td-bw)); background:var(--td-e3); transform:translateZ(-14px); box-shadow:0 14px 34px 4px rgba(0,0,0,.55); }
+/* racks: one full solid back board with a small ledge in front; colours come from the theme */
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack { position:absolute !important; overflow:visible !important; transform-origin:50% 50% !important; margin:0 !important; width:100% !important; max-width:none !important; box-sizing:border-box !important;
+  display:grid !important; grid-template-columns:repeat(7,1fr) !important; align-items:end !important; gap:6px !important; padding:11px 12px 7px !important; pointer-events:auto; clip-path:none !important;
+  background-color:var(--rk-front,#555) !important;
+  background-image:repeating-linear-gradient(179deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px, rgba(0,0,0,.07) 4px 5px, transparent 5px 11px), linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.34)) !important;
+  border:0 !important; border-radius:10px !important;
+  box-shadow:inset 0 2px 0 var(--rk-hi), inset 0 0 0 1px rgba(0,0,0,.25), 0 -3px 0 var(--rk-d1), 0 8px 16px rgba(0,0,0,.45) !important; }
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack::before { display:none !important; }
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack::after { content:'' !important; display:block !important; position:absolute !important; left:0 !important; right:0 !important; top:auto !important; bottom:-5px !important; width:auto !important; height:11px !important;
+  margin:0 !important; border:0 !important; border-radius:2px 2px 5px 5px !important; transform:none !important; animation:none !important; opacity:1 !important; z-index:6 !important; pointer-events:none !important; clip-path:none !important;
+  background:linear-gradient(180deg,var(--rk-hi) 0 3px,var(--rk-top) 3px 5px,var(--rk-front) 5px,var(--rk-d1) 100%) !important;
+  box-shadow:0 3px 0 var(--rk-d2), 0 8px 10px rgba(0,0,0,.45) !important; }
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot { aspect-ratio:1/1 !important; width:100% !important; height:auto !important; min-width:0 !important; padding:0 !important; background:transparent !important; border-color:transparent !important; box-shadow:none !important; overflow:visible !important; }
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { width:100% !important; height:auto !important; padding-top:100% !important; margin:0 !important; overflow:visible !important; border-radius:4px; box-shadow:0 2px 0 rgba(0,0,0,.45), 2px 3px 7px rgba(0,0,0,.5) !important; }
+/* last word in 3D: its tiles stand higher on a coloured base, inside a raised, glowing frame */
+html body.td-on.pop-mode:not(#_):not(#__) #game-board { --lw3:#e3c9a0 !important; }
+html body.td-on.jarvis-mode:not(#_):not(#__) #game-board { --lw3:#ffb52e !important; }
+html body.td-on:not(#_):not(#__):not(#___) #game-board > .square.has-tile.lw-tile > .tile { transform:translateZ(13px) !important;
+  box-shadow:0 1px 0 var(--lw3), 0 2px 0 var(--lw3), 0 3px 0 var(--lw3), 0 4px 0 var(--td-e2), 0 5px 0 var(--td-e2), 0 6px 0 var(--td-e3), 0 0 9px 1px var(--lw3), 2px 13px 9px rgba(0,0,0,.55) !important; }
+html body.td-on:not(#_):not(#__) #game-board > .last-word-outline { transform-style:preserve-3d; translate:0 0 2px; box-shadow:0 0 12px 3px var(--lw3) !important; }
+html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::before, html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::after { content:''; display:block; position:absolute; inset:-3px; box-sizing:border-box; border:3px solid var(--lw3); border-radius:inherit; pointer-events:none; }
+html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::before { transform:translateZ(5px); filter:brightness(.62); }
+html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::after { transform:translateZ(10px); filter:brightness(1.18); box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 0 7px var(--lw3); }
+/* rack face and front ledge: exactly the header card's colour, with its edge colour as the trim */
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack { background-color:var(--rk-cbg,#333) !important; background-image:var(--rk-cimg,none) !important;
+  box-shadow:inset 0 0 0 2px var(--rk-edge), 0 8px 16px rgba(0,0,0,.45) !important; }
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack:not(.td-back)::after { background-color:var(--rk-cbg,#333) !important; background-image:var(--rk-cimg,none) !important;
+  box-shadow:inset 0 2px 0 var(--rk-edge), inset 0 0 0 1px var(--rk-edge), 0 3px 0 rgba(0,0,0,.45), 0 8px 10px rgba(0,0,0,.45) !important; }
+/* circle theme stays round in 3D: tiles, their raised base and the oval last-word frame */
+html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile, html body.td-on.circle-mode:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { border-radius:50% !important; }
+html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::before, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::after { border-radius:9999px !important; }
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack:not(.td-back)::after { display:none !important; }   /* no ledge under the tiles */
+/* tiles sit dead centre in the rack: equal space above and below, left and right */
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack { padding:10px 12px !important; align-items:center !important; align-content:center !important; justify-items:center !important; min-height:0 !important; height:auto !important; }
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot { display:flex !important; align-items:center !important; justify-content:center !important; margin:0 !important; transform:none; }
+html body.td-on:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile .tile-letter { font-size:var(--td-lf) !important; }
+html body.td-on:not(#_):not(#__):not(#___) #game-board.td-pts > .square.has-tile > .tile .tile-score { display:block !important; position:absolute !important; left:var(--td-px) !important; top:var(--td-py) !important; right:auto !important; bottom:auto !important;
+  width:max-content !important; margin:0 !important; padding:0 !important; font-size:20px !important; line-height:1 !important; transform:translate(-50%,-50%) scale(var(--td-pk)) !important; }
+/* seen from behind: the full back board, nothing shows through */
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack.td-back::after { left:0 !important; right:0 !important; top:0 !important; bottom:-5px !important; height:auto !important; border-radius:10px !important;
+  background:repeating-linear-gradient(179deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px, rgba(0,0,0,.07) 4px 5px, transparent 5px 11px), linear-gradient(180deg,var(--rk-hi) 0 3px,var(--rk-front) 3px,var(--rk-d1) 100%) !important; }
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack.td-back .tile-letter, html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack.td-back .tile-score { visibility:hidden !important; }
+/* player headers in 3D: the cards keep their place (hidden) and the planks beside the board show the same data */
+html body.td-on:not(#_):not(#__) #player-racks-container .player-area { visibility:hidden !important; }
+.td-plank { position:absolute; z-index:30; pointer-events:none; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+html body.td-on:not(#_):not(#__) .td-seat .player-area.td-card { position:absolute !important; left:50% !important; top:50% !important; margin:0 !important; max-width:none !important; min-width:0 !important; height:max-content !important; min-height:0 !important; box-sizing:border-box !important; pointer-events:auto; }
+html body.td-on:not(#_):not(#__) .td-seat .td-card .player-head { margin:0 !important; cursor:default !important; }
+html body.td-on:not(#_):not(#__) .td-seat .player-area.td-card { height:var(--td-ch) !important; display:flex !important; flex-direction:column !important; justify-content:center !important; border-radius:12px !important; }
 #td-reset { display:none; position:absolute; z-index:40; width:40px; height:40px; border-radius:50%; border:1px solid #777; background:rgba(30,30,32,.85); color:#fff; font-size:22px; line-height:1; }
 body.td-on #td-reset { display:block; }
 </style>
@@ -11384,13 +11433,121 @@ body.td-on #td-reset { display:block; }
 /* 3D view: menu switch; drag an empty part of the board to rotate and tilt, pinch to zoom and turn, mouse wheel to zoom */
 (function () {
   var board = document.getElementById('game-board'); if (!board) return;
-  var KEY = 'arabic-scrabble-td-view', ON = 'arabic-scrabble-td-on', HOME = { rx: 38, rz: 0, s: 0.92 }, v = { rx: 38, rz: 0, s: 0.92 };
+  var KEY = 'arabic-scrabble-td-view2', ON = 'arabic-scrabble-td-on', HOME = { rx: 40, rz: 0, s: 0.72 }, v = { rx: 40, rz: 0, s: 0.72 };
   try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved) ['rx', 'rz', 's'].forEach(function (k) { if (isFinite(saved[k])) v[k] = saved[k]; }); } catch (_) {}
   var on = function () { return document.body.classList.contains('td-on'); };
   function apply() {
     v.rx = Math.max(0, Math.min(65, v.rx)); v.s = Math.max(0.5, Math.min(2.6, v.s));
     board.style.setProperty('--td-rx', v.rx + 'deg'); board.style.setProperty('--td-rz', v.rz + 'deg'); board.style.setProperty('--td-s', v.s);
+    seats();
   }
+  /* one scene: the two racks get the very same camera as the board (same centre, same perspective), then stand at its near and far edges */
+  var stage = document.createElement('div'); stage.className = 'td-seat';
+  var look = '';
+  function paint(racks) {
+    var card = document.querySelector('#player-racks-container .player-area:not(.player-turn)') || document.querySelector('#player-racks-container .player-area');
+    var rs = getComputedStyle(card.querySelector(".rack") || racks[0]), cs = getComputedStyle(card), bs = getComputedStyle(board);
+    var rgb = function (c) { var m = (c || '').match(/[\d.]+/g); return m && !(m.length > 3 && +m[3] < 0.3) ? m.slice(0, 3).map(Number) : null; };
+    var acc = (parseFloat(cs.borderTopWidth) && rgb(cs.borderTopColor)) || rgb(bs.borderTopColor) || rgb(cs.color) || [150, 150, 160];
+    var mix = function (f) { return 'rgb(' + acc.map(function (n) { return Math.round(f > 1 ? n + (255 - n) * (f - 1) : n * f); }).join(',') + ')'; };
+    var bg = rgb(rs.backgroundColor) || rgb(cs.backgroundColor) || acc.map(function (n) { return Math.round(n * 0.25); });
+    var img = rs.backgroundImage;
+    stage.style.setProperty('--rk-bg', 'rgb(' + bg.join(',') + ')');
+    stage.style.setProperty('--rk-img', img);
+    var solid = rgb(cs.backgroundColor);
+    stage.style.setProperty('--rk-cbg', solid ? 'rgb(' + solid.join(',') + ')' : (cs.backgroundImage !== 'none' ? 'transparent' : 'rgb(' + bg.join(',') + ')'));
+    stage.style.setProperty('--rk-cimg', cs.backgroundImage);
+    stage.style.setProperty('--rk-edge', (parseFloat(cs.borderTopWidth) && rgb(cs.borderTopColor)) ? cs.borderTopColor : 'rgb(' + acc.join(',') + ')');
+    var light = (0.299 * acc[0] + 0.587 * acc[1] + 0.114 * acc[2]) * 0.82 > 150;
+    stage.style.setProperty('--rk-ink', light ? '#14110d' : '#fff');
+    [['hi', 1.45], ['top', 1.15], ['front', 0.82], ['d1', 0.56], ['d2', 0.36]].forEach(function (k) { stage.style.setProperty('--rk-' + k[0], mix(k[1])); });
+  }
+  function home(racks) {
+    racks.forEach(function (r) { if (r.__home && r.parentNode === stage) { r.__home.parentNode.insertBefore(r, r.__home); r.__home.remove(); r.__home = null; r.classList.remove('td-back'); r.removeAttribute('style'); if (r.__style) r.setAttribute('style', r.__style); } });
+  }
+  /* each player header (the real one: same layout, theme look, shuffle and name editing) stands up like a rack, left and right of the board, reading bottom to top */
+  var planks = [1, 2].map(function (p) {
+    var el = document.createElement('div'); el.className = 'td-plank td-p' + p;
+    el.innerHTML = '<div class="player-area td-card td-c' + p + '"></div>';
+    return el;
+  });
+  function mirror() {   // the stand's card follows the look of the player's own (hidden) card
+    if (!on()) return;
+    planks.forEach(function (el, i) {
+      var a = document.getElementById('player-' + (i + 1) + '-area'), c = el.querySelector('.td-card'); if (!a) return;
+      var cls = a.className.replace('md:w-1/2', '') + ' td-card td-c' + (i + 1);
+      if (c.className !== cls) c.className = cls;
+      var k = a.style.getPropertyValue('--k'); if (c.style.getPropertyValue('--k') !== k) c.style.setProperty('--k', k);
+    });
+  }
+  function headsHome() {
+    planks.forEach(function (el) { var h = el.querySelector('.player-head'); if (h && h.__home) { h.__home.parentNode.insertBefore(h, h.__home); h.__home.remove(); h.__home = null; } el.remove(); });
+  }
+  /* each header is fixed on the back of the other player's rack, so every player reads their own across the board */
+  function sign(i, r, w, h, cx, cy, back) {
+    var el = planks[i], a = document.getElementById('player-' + (i + 1) + '-area'), card = el.firstChild;
+    var head = a && a.querySelector('.player-head');
+    if (head) { head.__home = document.createComment('head'); a.insertBefore(head.__home, head); card.appendChild(head); }
+    if (el.parentNode !== stage) stage.appendChild(el);
+    mirror();
+    var cw = Math.max(260, Math.min(440, a.offsetWidth || 360)), k = w / cw;
+    card.style.setProperty('width', cw + 'px', 'important');
+    card.style.setProperty('--td-ch', (h / k) + 'px');
+    el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.left = (cx - w / 2) + 'px'; el.style.top = (cy - h / 2) + 'px';
+    el.style.transform = r.style.transform + ' rotateY(180deg) translateZ(1px)';
+    el.style.visibility = back ? 'visible' : 'hidden';
+    card.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+  }
+  setInterval(mirror, 250);
+  function seats() {
+    var racks = [document.getElementById('rack-1'), document.getElementById('rack-2')];
+    if (!racks[0] || !racks[1]) return;
+    if (!on()) {   // 3D off: each rack goes back into its own player card
+      home(racks);
+      headsHome(); stage.remove(); return;
+    }
+    if (stage.parentNode !== board.parentNode) board.parentNode.appendChild(stage);
+    var theme = (document.body.className.match(/\S+-(mode|tf|ruqah)\b/g) || []).join(' ');
+    if (theme !== look) { look = theme; home(racks); paint(racks); }
+    racks.forEach(function (r) {
+      if (r.parentNode === stage) return;
+      r.__home = document.createComment('rack'); r.__style = r.getAttribute('style'); r.parentNode.insertBefore(r.__home, r); stage.appendChild(r);
+    });
+    var down = racks.map(function (r) { return !!r.querySelector('.tile.tile-hidden'); });
+    var near = down[0] && !down[1] ? 1 : 0;
+    var W = board.offsetWidth, H = board.offsetHeight, cx = board.offsetLeft + W / 2, cy = board.offsetTop + H / 2, w = Math.round(W * 0.62);
+    var D = Math.PI / 180, bw = parseFloat(getComputedStyle(board).borderTopWidth) || 0;
+    var hs = racks.map(function (r) { r.style.setProperty('width', w + 'px', 'important'); return r.offsetHeight; });
+    var out = H / 2 + bw + 18 + Math.max(hs[0], hs[1]) / 2 / Math.cos(v.rx * D);
+    racks.forEach(function (r, i) {
+      var h = hs[i];
+      r.style.left = (cx - w / 2) + 'px'; r.style.top = (cy - h / 2) + 'px';
+      /* each rack faces its own player, outwards from the board; the lean changes smoothly as the board turns */
+      var dir = i === near ? 1 : -1;
+      var a = v.rx + (180 - 2 * v.rx) * Math.max(0, -dir * Math.cos(v.rz * D));   // near and side racks show their tiles; the far one turns its back, with the header, to you
+      var back = dir * Math.cos(v.rz * D) * Math.sin(a * D) * Math.sin(v.rx * D) + Math.cos(a * D) * Math.cos(v.rx * D) < 0;   // do we see the back of the stand?
+      r.classList.toggle('td-back', back);
+      r.style.setProperty('transform', 'perspective(1400px) rotateX(' + v.rx + 'deg) rotateZ(' + v.rz + 'deg) scale3d(' + v.s + ',' + v.s + ',' + v.s + ') translate3d(0px,' + (dir * out) + 'px,0px) rotateZ(' + (dir > 0 ? 0 : 180) + 'deg) rotateX(' + (-a) + 'deg)', 'important');
+      sign(1 - i, r, w, h, cx, cy, back);   // swapped: the back of my rack carries the opponent's header, theirs carries mine
+    });
+  }
+  /* board tiles copy the rack tile: same letter size, same place and size for the point, in proportion */
+  function faces() {
+    if (!on()) return;
+    var tile = document.querySelector('.td-seat .rack:not(.td-back) .tile:not(.tile-hidden)'), sq = board.querySelector(':scope > .square');
+    if (!tile || !sq || !tile.offsetWidth) return;
+    var letter = tile.querySelector('.tile-letter'), pt = tile.querySelector('.tile-score'), set = function (n, val) { if (board.style.getPropertyValue(n) !== val) board.style.setProperty(n, val); };
+    if (letter) set('--td-lf', (parseFloat(getComputedStyle(letter).fontSize) / tile.offsetWidth * sq.offsetWidth).toFixed(2) + 'px');
+    var shown = !!(pt && pt.offsetWidth);
+    board.classList.toggle('td-pts', shown);
+    if (!shown) return;
+    var box = pt.offsetParent || tile, m = getComputedStyle(pt).transform, t = m && m !== 'none' ? m.match(/-?[\d.e]+/g).map(Number) : null;
+    set('--td-px', ((pt.offsetLeft + pt.offsetWidth / 2 + (t ? t[4] : 0)) / box.offsetWidth * 100).toFixed(2) + '%');
+    set('--td-py', ((pt.offsetTop + pt.offsetHeight / 2 + (t ? t[5] : 0)) / box.offsetHeight * 100).toFixed(2) + '%');
+    set('--td-pk', (parseFloat(getComputedStyle(pt).fontSize) / tile.offsetWidth * sq.offsetWidth / 20).toFixed(4));   // drawn at 20px then shrunk: a phone's smallest-font limit cannot enlarge it
+  }
+  setInterval(faces, 300);
+  new MutationObserver(faces).observe(board, { childList: true, subtree: true });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} }
   /* side colours of the board and tiles follow the theme's own board border */
   function edges() {
@@ -11407,14 +11564,14 @@ body.td-on #td-reset { display:block; }
   var sw = document.createElement('button'); sw.id = 'td-toggle-button'; sw.type = 'button'; sw.tabIndex = -1;
   function setOn(x) {
     document.body.classList.toggle('td-on', x); sw.textContent = x ? '3D: on' : '3D: off'; sw.setAttribute('aria-pressed', String(x));
-    edges(); window.dispatchEvent(new Event('resize'));
+    edges(); seats(); window.dispatchEvent(new Event('resize')); setTimeout(seats, 400);
   }
   sw.addEventListener('click', function () { var x = !on(); try { localStorage.setItem(ON, x ? '1' : '0'); } catch (_) {} setOn(x); });
   document.body.appendChild(sw);
   var btn = document.createElement('button'); btn.id = 'td-reset'; btn.type = 'button'; btn.textContent = '\u2302'; btn.setAttribute('aria-label', 'Reset 3D view');
   board.parentNode.appendChild(btn);
   btn.addEventListener('click', function () { v.rx = HOME.rx; v.rz = HOME.rz; v.s = HOME.s; apply(); save(); });
-  setInterval(function () { if (!on()) return; btn.style.left = (board.offsetLeft + 2) + 'px'; btn.style.top = (board.offsetTop + 2) + 'px'; }, 700);
+  setInterval(function () { if (!on()) return; seats(); btn.style.left = (board.offsetLeft + 2) + 'px'; btn.style.top = (board.offsetTop + 2) + 'px'; }, 700);
   new MutationObserver(function () { setTimeout(edges, 50); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(function () { if (on() && !board.querySelector(':scope > .td-under')) edges(); }).observe(board, { childList: true });
   apply();
