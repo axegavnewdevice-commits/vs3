@@ -8238,9 +8238,9 @@ html body.girly-mode .sq-star {
   /* ---- shuffle (with a calm glide: each tile lifts, arcs to its new slot and settles, one after another) ---- */
   const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   let gliding = false;
-  /* iPhone / iPad in 3D: Safari breaks the lifting arc (its own perspective + shadow filter inside the tilted rack). There the tiles slide with a small hop,
-     flat on the rack, measured in the rack's own coordinates so the path stays right however the board is turned. Android and 2D keep the full animation. */
-  const ios3d = () => document.body.classList.contains('td-on') && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  /* 3D, every phone: tiles slide with a small hop, flat on the rack, measured in the rack's own coordinates so the path stays right
+     however the board is turned (the lifting arc breaks inside the tilted rack on iPhone). 2D keeps the full animation. */
+  const flat3d = () => document.body.classList.contains('td-on');
   const local = (t) => ({ x: t.parentNode.offsetLeft, y: t.parentNode.offsetTop });
   const DURATION = 520, STAGGER = 28;                       // ms per tile, ms between tiles (whole shuffle ~0.7 s)
   const glide = (rackEl, before) => {
@@ -8297,7 +8297,7 @@ html body.girly-mode .sq-star {
     }
     const rackEl = document.getElementById('rack-' + who);
     const before = {};
-    if (rackEl && !reducedMotion()) rackEl.querySelectorAll('.tile').forEach((t) => { before[t.dataset.tileId] = ios3d() ? { local: local(t) } : t.getBoundingClientRect(); });
+    if (rackEl && !reducedMotion()) rackEl.querySelectorAll('.tile').forEach((t) => { before[t.dataset.tileId] = flat3d() ? { local: local(t) } : t.getBoundingClientRect(); });
     pos.forEach((i, k) => { rack[i] = tiles[k]; });
     remember(rack);
     window.gameHaptic && window.gameHaptic();
