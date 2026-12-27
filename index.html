@@ -11494,12 +11494,12 @@ html body.td-on:not(#_):not(#__) .jv-scan { display:none !important; }
 html body.td-on:not(#_):not(#__) #game-board::before, html body.td-on:not(#_):not(#__) #game-board::after { display:none !important; }
 /* real side walls: four faces folded back from the board's edges, so the thickness stays clean at every angle */
 .td-side { display:none; }
-html body.td-on:not(#_):not(#__) #game-board > .td-side { display:block; position:absolute; margin:0; padding:0; pointer-events:none; background:var(--td-e1); }
+html body.td-on:not(#_):not(#__) #game-board > .td-side { display:block; position:absolute; margin:0; padding:0; pointer-events:none; background:var(--td-base); }
 html body.td-on:not(#_):not(#__) #game-board > .td-b { left:calc(-1 * var(--td-bw)); right:calc(-1 * var(--td-bw)); top:calc(100% + var(--td-bw)); height:14px; transform-origin:50% 0; transform:rotateX(-90deg); }
 html body.td-on:not(#_):not(#__) #game-board > .td-t { left:calc(-1 * var(--td-bw)); right:calc(-1 * var(--td-bw)); bottom:calc(100% + var(--td-bw)); height:14px; transform-origin:50% 100%; transform:rotateX(90deg); }
-html body.td-on:not(#_):not(#__) #game-board > .td-l { top:calc(-1 * var(--td-bw)); bottom:calc(-1 * var(--td-bw)); right:calc(100% + var(--td-bw)); width:14px; transform-origin:100% 50%; transform:rotateY(-90deg); background:var(--td-e2); }
-html body.td-on:not(#_):not(#__) #game-board > .td-r { top:calc(-1 * var(--td-bw)); bottom:calc(-1 * var(--td-bw)); left:calc(100% + var(--td-bw)); width:14px; transform-origin:0 50%; transform:rotateY(90deg); background:var(--td-e2); }
-html body.td-on:not(#_):not(#__) #game-board > .td-under { inset:calc(-1 * var(--td-bw)); background:var(--td-e3); transform:translateZ(-14px); box-shadow:0 14px 34px 4px rgba(0,0,0,.55); }
+html body.td-on:not(#_):not(#__) #game-board > .td-l { top:calc(-1 * var(--td-bw)); bottom:calc(-1 * var(--td-bw)); right:calc(100% + var(--td-bw)); width:14px; transform-origin:100% 50%; transform:rotateY(-90deg); background:var(--td-base); }
+html body.td-on:not(#_):not(#__) #game-board > .td-r { top:calc(-1 * var(--td-bw)); bottom:calc(-1 * var(--td-bw)); left:calc(100% + var(--td-bw)); width:14px; transform-origin:0 50%; transform:rotateY(90deg); background:var(--td-base); }
+html body.td-on:not(#_):not(#__) #game-board > .td-under { inset:calc(-1 * var(--td-bw)); background:var(--td-base); transform:translateZ(-14px); box-shadow:0 14px 34px 4px rgba(0,0,0,.55); }
 /* racks: one full solid back board with a small ledge in front; colours come from the theme */
 html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack { position:absolute !important; overflow:visible !important; transform-origin:50% 50% !important; margin:0 !important; width:100% !important; max-width:none !important; box-sizing:border-box !important;
   display:grid !important; grid-template-columns:repeat(7,1fr) !important; align-items:end !important; gap:6px !important; padding:11px 12px 7px !important; pointer-events:auto; clip-path:none !important;
@@ -11528,6 +11528,14 @@ html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack { background-color:var
   box-shadow:inset 0 0 0 2px var(--rk-edge), 0 8px 16px rgba(0,0,0,.45) !important; }
 html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack:not(.td-back)::after { background-color:var(--rk-cbg,#333) !important; background-image:var(--rk-cimg,none) !important;
   box-shadow:inset 0 2px 0 var(--rk-edge), inset 0 0 0 1px var(--rk-edge), 0 3px 0 rgba(0,0,0,.45), 0 8px 10px rgba(0,0,0,.45) !important; }
+/* 3D racks have no outline on any theme: no border, no rim line on the face, the back or the header card on the back */
+html body.td-on:not(#_):not(#__):not(#___):not(#____):not(#_____) .td-seat .rack { border:0 !important; border-image:none !important; outline:0 !important; box-shadow:0 8px 16px rgba(0,0,0,.45) !important; }
+html body.td-on:not(#_):not(#__):not(#___):not(#____):not(#_____) .td-seat .rack::after { border:0 !important; outline:0 !important; box-shadow:none !important; }
+html body.td-on:not(#_):not(#__):not(#___):not(#____):not(#_____) .td-seat .player-area.td-card { border:0 !important; border-image:none !important; outline:0 !important; box-shadow:none !important; }
+html body.td-on:not(#_):not(#__):not(#___):not(#____):not(#_____) .td-seat .player-area.td-card::before, html body.td-on:not(#_):not(#__):not(#___):not(#____):not(#_____) .td-seat .player-area.td-card::after { display:none !important; }
+html body.td-on .td-slab > .su { box-shadow:none !important; }
+/* jarvis and horror paint a bright frame into the rack's background picture, which reads as an outline: plain base colour there */
+html body.td-on.jarvis-mode .td-seat, html body.td-on.horror-mode .td-seat { --rk-cimg:none !important; }
 /* circle theme stays round in 3D: tiles, their raised base and the oval last-word frame */
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile, html body.td-on.circle-mode:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { border-radius:50% !important; }
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::before, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::after { border-radius:9999px !important; }
@@ -11539,11 +11547,16 @@ html body.td-on:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .til
 html body.td-on:not(#_):not(#__):not(#___) #game-board.td-pts > .square.has-tile > .tile .tile-score { display:block !important; position:absolute !important; left:var(--td-px) !important; top:var(--td-py) !important; right:auto !important; bottom:auto !important;
   width:max-content !important; margin:0 !important; padding:0 !important; font-size:20px !important; line-height:1 !important; transform:translate(-50%,-50%) scale(var(--td-pk)) !important; }
 /* seen from behind: the full back board, nothing shows through */
-html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack.td-back::after { left:0 !important; right:0 !important; top:0 !important; bottom:-5px !important; height:auto !important; border-radius:10px !important;
+html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack.td-back::after { left:0 !important; right:0 !important; top:0 !important; bottom:0 !important; height:auto !important; border-radius:10px !important;
   background:repeating-linear-gradient(179deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px, rgba(0,0,0,.07) 4px 5px, transparent 5px 11px), linear-gradient(180deg,var(--rk-hi) 0 3px,var(--rk-front) 3px,var(--rk-d1) 100%) !important; }
 html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack.td-back .tile-letter, html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack.td-back .tile-score { visibility:hidden !important; }
 /* player headers in 3D: the cards keep their place (hidden) and the planks beside the board show the same data */
 html body.td-on:not(#_):not(#__) #player-racks-container .player-area { visibility:hidden !important; }
+/* racks are as thick as the board (14px): a box behind each rack, sharing its turn. A sibling, so the rack's own slots are untouched */
+.td-slab { position:absolute; pointer-events:none; transform-style:preserve-3d; transform-origin:50% 50%; }
+.td-slab > i { position:absolute; display:block; box-sizing:border-box; }
+.td-slab > .sd { inset:0; border-radius:10px; background-color:var(--rk-cbg,#333); background-image:var(--rk-cimg,none); }   /* thin rounded layers, one behind another: solid sides and corners, one colour */
+.td-slab > .su { inset:0; border-radius:10px; transform:translateZ(-14.5px); background-color:var(--rk-cbg,#333); background-image:var(--rk-cimg,none); box-shadow:inset 0 0 0 2px var(--rk-edge); }
 .td-plank { position:absolute; z-index:30; pointer-events:none; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
 html body.td-on:not(#_):not(#__) .td-seat .player-area.td-card { position:absolute !important; left:50% !important; top:50% !important; margin:0 !important; max-width:none !important; min-width:0 !important; height:max-content !important; min-height:0 !important; box-sizing:border-box !important; pointer-events:auto; }
 html body.td-on:not(#_):not(#__) .td-seat .td-card .player-head { margin:0 !important; cursor:default !important; }
@@ -11618,6 +11631,12 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
       var k = wide ? '' : a.style.getPropertyValue('--k'); if (c.style.getPropertyValue('--k') !== k) c.style.setProperty('--k', k);
     });
   }
+  var slabs = [1, 2].map(function () {
+    var el = document.createElement('div'); el.className = 'td-slab'; el.setAttribute('aria-hidden', 'true');
+    for (var z = 14; z >= 1; z--) { var l = document.createElement('i'); l.className = 'sd'; l.style.transform = 'translateZ(' + (-z) + 'px)'; el.appendChild(l); }
+    var u = document.createElement('i'); u.className = 'su'; el.appendChild(u);
+    return el;
+  });
   function headsHome() {
     planks.forEach(function (el) { var h = el.querySelector('.player-head'); if (h && h.__home) { h.__home.parentNode.insertBefore(h, h.__home); h.__home.remove(); h.__home = null; } el.remove(); });
   }
@@ -11632,7 +11651,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
     card.style.setProperty('width', cw + 'px', 'important');
     card.style.setProperty('--td-ch', (h / k) + 'px');
     el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.left = (cx - w / 2) + 'px'; el.style.top = (cy - h / 2) + 'px';
-    el.style.transform = r.style.transform + ' rotateY(180deg) translateZ(1px)';
+    el.style.transform = r.style.transform + ' rotateY(180deg) translateZ(15px)';   // on the back face of the thick rack
     el.style.visibility = back ? 'visible' : 'hidden';
     card.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
   }
@@ -11666,6 +11685,11 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
       var back = dir * Math.cos(v.rz * D) * Math.sin(a * D) * Math.sin(v.rx * D) + Math.cos(a * D) * Math.cos(v.rx * D) < 0;   // do we see the back of the stand?
       r.classList.toggle('td-back', back);
       r.style.setProperty('transform', 'perspective(1400px) rotateX(' + v.rx + 'deg) rotateZ(' + v.rz + 'deg) scale3d(' + v.s + ',' + v.s + ',' + v.s + ') translate3d(0px,' + (dir * out) + 'px,0px) rotateZ(' + (dir > 0 ? 0 : 180) + 'deg) rotateX(' + (-a) + 'deg)', 'important');
+      var sl = slabs[i];
+      if (sl.parentNode !== stage || sl.nextSibling !== r) stage.insertBefore(sl, r);
+      sl.style.left = r.style.left; sl.style.top = r.style.top; sl.style.width = w + 'px'; sl.style.height = h + 'px';
+      sl.style.transform = r.style.transform;
+      sl.style.zIndex = back ? String((parseInt(getComputedStyle(r).zIndex, 10) || 0) + 1) : getComputedStyle(r).zIndex;   // seen from behind, the box is in front
       sign(1 - i, r, w, h, cx, cy, back);   // swapped: the back of my rack carries the opponent's header, theirs carries mine
     });
   }
@@ -11698,6 +11722,18 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
     var c = getComputedStyle(board).borderTopColor, m = c.match(/[\d.]+/g) || [120, 90, 60];
     if (m.length > 3 && +m[3] < 0.2) m = [120, 120, 130];
     [0.7, 0.52, 0.36].forEach(function (f, i) { board.style.setProperty('--td-e' + (i + 1), 'rgb(' + m.slice(0, 3).map(function (n) { return Math.round(n * f); }).join(',') + ')'); });
+    /* the board's thickness is the board's base colour: the colour most empty squares have (the tiles keep their own side colours) */
+    var count = {}, base = '', best = 0;
+    board.querySelectorAll(':scope > .square.sq-normal:not(.has-tile)').forEach(function (q) {
+      var cs = getComputedStyle(q), col = cs.backgroundColor, v = col.match(/[\d.]+/g);
+      if (!v || (v.length > 3 && +v[3] === 0)) col = (cs.backgroundImage.match(/rgba?\([^)]*\)/) || [''])[0];
+      if (!col) return;
+      count[col] = (count[col] || 0) + 1; if (count[col] > best) { best = count[col]; base = col; }
+    });
+    var under = getComputedStyle(board).backgroundColor, u = under.match(/[\d.]+/g), t = base.match(/[\d.]+/g);
+    if (!u || (u.length > 3 && +u[3] < 0.3)) u = null;
+    if (t && t.length > 3 && +t[3] < 1) base = 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(t[k] * t[3] + (u ? +u[k] : 0) * (1 - t[3])); }).join(',') + ')';
+    board.style.setProperty('--td-base', base || (u ? under : 'rgb(' + m.slice(0, 3).join(',') + ')'));
   }
   var sw = document.createElement('button'); sw.id = 'td-toggle-button'; sw.type = 'button'; sw.tabIndex = -1;
   function setOn(x) {
