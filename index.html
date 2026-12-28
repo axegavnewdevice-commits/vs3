@@ -9720,7 +9720,7 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
   let tdKey = '', tdAt = 0, tdPos = null;
   function freeSpot3d(f, S, zones) {
     const W = window.innerWidth, Hh = window.innerHeight, key = [f.left, f.top, f.width, S, W, Hh].map(Math.round).join(), now = Date.now();
-    if (tdPos && key === tdKey && now - tdAt < 500) return tdPos;
+    if (tdPos && (window.__tdMoving || (key === tdKey && now - tdAt < 500))) return tdPos;
     const busy = [];
     document.querySelectorAll('button, .player-head .player-timer, .player-head .player-score, #status-message').forEach((e) => {
       if (e === chip || e.closest('#fab-layer')) return;
@@ -11543,6 +11543,7 @@ html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .sq
 /* water: a board tile's sides take its outline colour (the last word takes its own mark's colour) */
 html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile:not(.lw-tile) > .tile { box-shadow:0 1px 0 #22d3c5, 0 2px 0 #22d3c5, 0 3px 0 #22d3c5, 0 4px 0 #22d3c5, 1px 8px 7px rgba(0,0,0,.5) !important; }
 html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile.lw-tile > .tile { box-shadow:0 1px 0 var(--lw3), 0 2px 0 var(--lw3), 0 3px 0 var(--lw3), 0 4px 0 var(--lw3), 0 0 9px 1px var(--lw3), 1px 8px 7px rgba(0,0,0,.5) !important; }
+html:has(body.td-on), body.td-on { touch-action:none !important; overscroll-behavior:none !important; }
 /* circle theme stays round in 3D: tiles, their raised base and the oval last-word frame */
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile, html body.td-on.circle-mode:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { border-radius:50% !important; }
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::before, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::after { border-radius:9999px !important; }
@@ -11700,9 +11701,56 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
       sign(1 - i, r, w, h, cx, cy, back);   // swapped: the back of my rack carries the opponent's header, theirs carries mine
     });
   }
+  /* While turning or zooming only the camera changes, so only the transforms are written, once per screen frame: nothing is measured
+     and no style variable is touched (that would restyle all 225 squares every step). The full layout runs again when the fingers lift. */
+  var geo = null, frame = 0;
+  function live() {
+    frame = 0;
+    v.rx = Math.max(0, Math.min(65, v.rx)); v.s = Math.max(0.5, Math.min(2.6, v.s));
+    if (!geo) return;
+    var D = Math.PI / 180, cam = 'perspective(1400px) rotateX(' + v.rx + 'deg) rotateZ(' + v.rz + 'deg) ';
+    board.style.setProperty('transform', cam + 'scale(' + v.s + ')', 'important');
+    var out = geo.H / 2 + geo.bw + 18 + Math.max(geo.hs[0], geo.hs[1]) / 2 / Math.cos(v.rx * D);
+    geo.racks.forEach(function (r, i) {
+      var dir = i === geo.near ? 1 : -1;
+      var a = v.rx + (180 - 2 * v.rx) * Math.max(0, -dir * Math.cos(v.rz * D));
+      var back = dir * Math.cos(v.rz * D) * Math.sin(a * D) * Math.sin(v.rx * D) + Math.cos(a * D) * Math.cos(v.rx * D) < 0;
+      var t = cam + 'scale3d(' + v.s + ',' + v.s + ',' + v.s + ') translate3d(0px,' + (dir * out) + 'px,0px) rotateZ(' + (dir > 0 ? 0 : 180) + 'deg) rotateX(' + (-a) + 'deg)';
+      r.style.setProperty('transform', t, 'important');
+      slabs[i].style.transform = t;
+      planks[1 - i].style.transform = t + ' rotateY(180deg) translateZ(15px)';
+      if (r.classList.contains('td-back') !== back) {
+        r.classList.toggle('td-back', back);
+        slabs[i].style.zIndex = back ? '1' : 'auto';
+        planks[1 - i].style.visibility = back ? 'visible' : 'hidden';
+      }
+    });
+  }
+  function layers() { return [board].concat(geo ? geo.racks : [], slabs, planks); }
+  function move() {
+    if (!geo) {
+      seats();   // fresh measurements once, at the start of the gesture
+      var racks = [document.getElementById('rack-1'), document.getElementById('rack-2')];
+      var down = racks.map(function (r) { return !!r.querySelector('.tile.tile-hidden'); });
+      geo = { racks: racks, near: down[0] && !down[1] ? 1 : 0, H: board.offsetHeight, bw: parseFloat(getComputedStyle(board).borderTopWidth) || 0, hs: racks.map(function (r) { return r.offsetHeight; }) };
+      board.style.setProperty('transition', 'none', 'important');
+      layers().forEach(function (el) { el.style.willChange = 'transform'; });
+      window.__tdMoving = true;
+    }
+    if (!frame) frame = requestAnimationFrame(live);
+  }
+  function rest() {
+    if (!geo) return;
+    if (frame) { cancelAnimationFrame(frame); live(); }
+    layers().forEach(function (el) { el.style.willChange = ''; });
+    geo = null; window.__tdMoving = false;
+    apply();
+    board.style.removeProperty('transform'); board.style.removeProperty('transition');
+    save();
+  }
   /* board tiles copy the rack tile: same letter size, same place and size for the point, in proportion */
   function faces() {
-    if (!on()) return;
+    if (!on() || geo) return;
     var tile = document.querySelector('.td-seat .rack:not(.td-back) .tile:not(.tile-hidden)'), sq = board.querySelector(':scope > .square');
     if (!tile || !sq || !tile.offsetWidth) return;
     var letter = tile.querySelector('.tile-letter'), pt = tile.querySelector('.tile-score'), set = function (n, val) { if (board.style.getPropertyValue(n) !== val) board.style.setProperty(n, val); };
@@ -11752,7 +11800,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   var btn = document.createElement('button'); btn.id = 'td-reset'; btn.type = 'button'; btn.textContent = '\u2302'; btn.setAttribute('aria-label', 'Reset 3D view');
   board.parentNode.appendChild(btn);
   btn.addEventListener('click', function () { v.rx = HOME.rx; v.rz = HOME.rz; v.s = HOME.s; apply(); save(); refit(true); });
-  setInterval(function () { if (!on()) return; seats(); btn.style.left = (board.offsetLeft + 2) + 'px'; btn.style.top = (board.offsetTop + 2) + 'px'; }, 700);
+  setInterval(function () { if (!on() || geo) return; seats(); btn.style.left = (board.offsetLeft + 2) + 'px'; btn.style.top = (board.offsetTop + 2) + 'px'; }, 700);
   new MutationObserver(function () { setTimeout(edges, 50); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(function () { if (on() && !board.querySelector(':scope > .td-under')) edges(); }).observe(board, { childList: true });
   /* 3D page layout: board, racks and the button dock are sized to the screen and centred as one group, upright or sideways.
@@ -11832,6 +11880,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   var seen = '';
   function refit(force) {
     if (!on()) { seen = ''; return; }
+    if (window.__tdMoving) return;
     var key = window.innerWidth + 'x' + window.innerHeight + '|' + document.body.className.replace(/\b(tiles-down|jv-still)\b/g, '') + '|' + (document.fonts ? document.fonts.status : '');
     if (force !== true && key === seen) return;
     seen = key; fit();
@@ -11844,10 +11893,23 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   apply();
   var was = false; try { was = localStorage.getItem(ON) === '1'; } catch (_) {}
   setOn(was);
-  var pts = new Map(), moved = false, muteUntil = 0, last = null;
+  var wheelRest = 0, pts = new Map(), moved = false, muteUntil = 0, last = null;
   function pair() { var a = Array.from(pts.values()); var dx = a[1].x - a[0].x, dy = a[1].y - a[0].y; return { d: Math.hypot(dx, dy) || 1, a: Math.atan2(dy, dx) * 180 / Math.PI }; }
-  board.addEventListener('pointerdown', function (e) {
+  /* turning and zooming work from anywhere in 3D, not only on the board. Left alone: buttons, fields, racks, the dock, the menu ring and any pop-up */
+  function free(t) {
+    if (!t || !t.closest) return false;
+    if (board.contains(t)) return true;
+    if (t.closest('button, a, input, textarea, select, label, [role="button"], [role="dialog"], [contenteditable="true"], .rack:not(.td-back), #td-dock, #fab-layer')) return false;
+    for (var el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (el.contains(board)) break;
+      if (getComputedStyle(el).position === 'fixed') return false;   // a pop-up, the splash screen ...
+    }
+    return true;
+  }
+  document.addEventListener('pointerdown', function (e) {
     if (!on()) return;
+    var second = !e.isPrimary && pts.size === 1 && e.target.closest && e.target.closest('.rack');   // a pinch may land its second finger on a rack
+    if (!second && !free(e.target)) return;
     if (e.isPrimary) pts.clear();
     if (pts.size === 0) { moved = false; if (e.target.closest('.tile[draggable="true"]')) return; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
@@ -11857,15 +11919,19 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
     var p = pts.get(e.pointerId); if (!p) return;
     var dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (!moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 10) return;
-    moved = true; p.x = e.clientX; p.y = e.clientY;
+    var first = !moved; moved = true; p.x = e.clientX; p.y = e.clientY;
+    if (first && pts.size === 1) return;   // the first 10px only tell a turn from a tap: no jump when the turn starts
     if (pts.size === 1) { v.rz -= dx * 0.35; v.rx -= dy * 0.25; }
     else if (pts.size === 2) { var n = pair(); v.s *= n.d / last.d; var t = n.a - last.a; if (t > 180) t -= 360; if (t < -180) t += 360; v.rz += t; last = n; }
-    apply(); if (e.cancelable) e.preventDefault();
+    move(); if (e.cancelable) e.preventDefault();
   }, { passive: false });
-  function end(e) { if (!pts.delete(e.pointerId)) return; if (moved) { muteUntil = Date.now() + 350; save(); } }
+  function end(e) { if (!pts.delete(e.pointerId)) return; if (moved) muteUntil = Date.now() + 350; if (!pts.size) rest(); }
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
-  window.addEventListener('click', function (e) { if (on() && Date.now() < muteUntil && board.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-  board.addEventListener('wheel', function (e) { if (!on()) return; e.preventDefault(); v.s *= e.deltaY < 0 ? 1.08 : 0.926; apply(); save(); }, { passive: false });
+  window.addEventListener('click', function (e) { if (on() && Date.now() < muteUntil && free(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  /* no page zoom in 3D: it would break the game screen (the style rule covers most browsers, these two cover iPhone) */
+  document.addEventListener('touchmove', function (e) { if (on() && e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', function (e) { if (on()) e.preventDefault(); }, { passive: false });
+  document.addEventListener('wheel', function (e) { if (!on() || !free(e.target)) return; e.preventDefault(); v.s *= e.deltaY < 0 ? 1.08 : 0.926; move(); clearTimeout(wheelRest); wheelRest = setTimeout(function () { if (!pts.size) rest(); }, 160); }, { passive: false });
 })();
 </script>
 </body>
