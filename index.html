@@ -11545,6 +11545,9 @@ html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .sq
 html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile:not(.lw-tile) > .tile { box-shadow:0 1px 0 #22d3c5, 0 2px 0 #22d3c5, 0 3px 0 #22d3c5, 0 4px 0 #22d3c5, 1px 8px 7px rgba(0,0,0,.5) !important; }
 html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile.lw-tile > .tile { box-shadow:0 1px 0 var(--lw3), 0 2px 0 var(--lw3), 0 3px 0 var(--lw3), 0 4px 0 var(--lw3), 0 0 9px 1px var(--lw3), 1px 8px 7px rgba(0,0,0,.5) !important; }
 html:has(body.td-on), body.td-on { touch-action:none !important; overscroll-behavior:none !important; }
+/* jarvis, 3D rack tiles: its cut corners (clip-path) on a separate graphics layer flicker while the tilted rack turns. Painted as part of the rack instead, like the board tiles */
+html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot > .tile,
+html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot > .tile > .tile-content { will-change:auto !important; transition:none !important; }
 /* circle theme stays round in 3D: tiles, their raised base and the oval last-word frame */
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile, html body.td-on.circle-mode:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { border-radius:50% !important; }
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::before, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::after { border-radius:9999px !important; }
