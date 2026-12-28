@@ -4973,6 +4973,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         if (toggle) { toggle.setAttribute('aria-pressed', String(name !== 'academic')); toggle.dataset.theme = name; }
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.content = THEME_COLORS[name];
+        if (window.__tdSettle) window.__tdSettle();
         if (window.__tdNow) window.__tdNow();   // 3D racks and board sides change together with the page, not at the next timer
       };
       let savedTheme = 'academic';
@@ -11541,13 +11542,14 @@ html body.td-on.jarvis-mode .td-seat, html body.td-on.horror-mode .td-seat { --r
 html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot, html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot > .tile { border-radius:12% !important; }
 /* water, board tiles: same as the rack. Raised base, shadow and last-word glow follow the tile's rounded outline */
 html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile > .tile { border-radius:12% !important; }
-/* water: a board tile's sides take its outline colour (the last word takes its own mark's colour) */
-html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile:not(.lw-tile) > .tile { box-shadow:0 1px 0 #22d3c5, 0 2px 0 #22d3c5, 0 3px 0 #22d3c5, 0 4px 0 #22d3c5, 1px 8px 7px rgba(0,0,0,.5) !important; }
-html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile.lw-tile > .tile { box-shadow:0 1px 0 var(--lw3), 0 2px 0 var(--lw3), 0 3px 0 var(--lw3), 0 4px 0 var(--lw3), 0 0 9px 1px var(--lw3), 1px 8px 7px rgba(0,0,0,.5) !important; }
+/* water board tiles: no thickness layer, only a soft shadow (the last word keeps its glow) */
+html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile:not(.lw-tile) > .tile { box-shadow:1px 3px 6px rgba(0,0,0,.4) !important; }
+html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile.lw-tile > .tile { box-shadow:0 0 9px 1px var(--lw3), 1px 3px 6px rgba(0,0,0,.4) !important; }
 html:has(body.td-on), body.td-on { touch-action:none !important; overscroll-behavior:none !important; }
 /* jarvis, 3D rack tiles: its cut corners (clip-path) on a separate graphics layer flicker while the tilted rack turns. Painted as part of the rack instead, like the board tiles */
 html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot > .tile,
 html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot > .tile > .tile-content { will-change:auto !important; transition:none !important; }
+#game-board.td-settle > .square.has-tile .tile-letter, #game-board.td-settle > .square.has-tile .tile-score { visibility:hidden !important; }
 /* circle theme stays round in 3D: tiles, their raised base and the oval last-word frame */
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile, html body.td-on.circle-mode:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { border-radius:50% !important; }
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::before, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::after { border-radius:9999px !important; }
@@ -11771,6 +11773,19 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
     set('--td-pk', (parseFloat(getComputedStyle(pt).fontSize) / tile.offsetWidth * sq.offsetWidth / 20).toFixed(4));   // drawn at 20px then shrunk: a phone's smallest-font limit cannot enlarge it
   }
   setInterval(faces, 300);
+  var settling = 0;
+  window.__tdSettle = function () {
+    if (!on()) return;
+    board.classList.add('td-settle'); clearInterval(settling);
+    var t0 = Date.now(), last = '', same = 0;
+    settling = setInterval(function () {
+      faces(); if (window.recenterTileLettersNow) window.recenterTileLettersNow(board);
+      var now = Array.from(board.querySelectorAll('.tile-letter, .tile-score'), function (e) { return e.offsetLeft + ',' + e.offsetTop + ',' + e.offsetWidth + ',' + e.style.transform; }).join() + board.style.getPropertyValue('--td-lf') + board.style.getPropertyValue('--td-px') + board.offsetWidth;
+      same = now === last ? same + 1 : 0; last = now;
+      var age = Date.now() - t0;
+      if ((age > 550 && same >= 2) || age > 1500) { clearInterval(settling); board.classList.remove('td-settle'); }
+    }, 90);
+  };
   var repaint = 0;
   window.__tdNow = function () {
     if (!on() || geo) return;
@@ -11891,16 +11906,13 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   }
   setInterval(dressHome, 500);
   new MutationObserver(function () { setTimeout(dressHome, 80); setTimeout(dressHome, 450); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  var seen = '', shaped = '', later = 0;
+  var seen = '';
   function refit(force) {
     if (!on()) { seen = ''; return; }
     if (window.__tdMoving) return;
     var key = window.innerWidth + 'x' + window.innerHeight + '|' + document.body.className.replace(/\b(tiles-down|jv-still)\b/g, '') + '|' + (document.fonts ? document.fonts.status : '');
     if (force !== true && key === seen) return;
-    var shape = window.innerWidth + 'x' + window.innerHeight + '|' + (document.fonts ? document.fonts.status : '') + '|' + document.body.classList.contains('td-on');
-    var themeOnly = force !== true && shape === shaped; shaped = shape;
-    seen = key; clearTimeout(later);
-    if (themeOnly) later = setTimeout(fit, 700); else fit();
+    seen = key; fit();
   }
   var again = 0;
   function soon() { refit(); clearTimeout(again); again = setTimeout(function () { refit(true); window.recenterTileLetters && window.recenterTileLetters(); }, 450); }
