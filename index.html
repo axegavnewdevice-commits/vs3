@@ -11517,12 +11517,12 @@ html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { w
 /* last word in 3D: its tiles stand higher on a coloured base, inside a raised, glowing frame */
 html body.td-on.pop-mode:not(#_):not(#__) #game-board { --lw3:#e3c9a0 !important; }
 html body.td-on.jarvis-mode:not(#_):not(#__) #game-board { --lw3:#ffb52e !important; }
-html body.td-on:not(#_):not(#__):not(#___) #game-board > .square.has-tile.lw-tile > .tile { transform:translateZ(13px) !important;
-  box-shadow:0 1px 0 var(--lw3), 0 2px 0 var(--lw3), 0 3px 0 var(--lw3), 0 4px 0 var(--td-e2), 0 5px 0 var(--td-e2), 0 6px 0 var(--td-e3), 0 0 9px 1px var(--lw3), 2px 13px 9px rgba(0,0,0,.55) !important; }
-html body.td-on:not(#_):not(#__) #game-board > .last-word-outline { transform-style:preserve-3d; translate:0 0 2px; box-shadow:0 0 12px 3px var(--lw3) !important; }
+html body.td-on:not(#_):not(#__):not(#___) #game-board > .square.has-tile.lw-tile > .tile { transform:translateZ(7px) !important;
+  box-shadow:0 1px 0 var(--lw3), 0 2px 0 var(--lw3), 0 3px 0 var(--td-e2), 0 4px 0 var(--td-e3), 0 0 9px 1px var(--lw3), 1px 8px 7px rgba(0,0,0,.5) !important; }
+html body.td-on:not(#_):not(#__) #game-board > .last-word-outline { transform-style:preserve-3d; box-shadow:0 0 12px 3px var(--lw3) !important; }
 html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::before, html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::after { content:''; display:block; position:absolute; inset:-3px; box-sizing:border-box; border:3px solid var(--lw3); border-radius:inherit; pointer-events:none; }
-html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::before { transform:translateZ(5px); filter:brightness(.62); }
-html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::after { transform:translateZ(10px); filter:brightness(1.18); box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 0 7px var(--lw3); }
+html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::before { transform:translateZ(3px); filter:brightness(.62); }
+html body.td-on:not(#_):not(#__) #game-board > .last-word-outline::after { transform:translateZ(7px); filter:brightness(1.18); box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 0 7px var(--lw3); }
 /* rack face and front ledge: exactly the header card's colour, with its edge colour as the trim */
 html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack { background-color:var(--rk-cbg,#333) !important; background-image:var(--rk-cimg,none) !important;
   box-shadow:inset 0 0 0 2px var(--rk-edge), 0 8px 16px rgba(0,0,0,.45) !important; }
@@ -11536,6 +11536,13 @@ html body.td-on:not(#_):not(#__):not(#___):not(#____):not(#_____) .td-seat .play
 html body.td-on .td-slab > .su { box-shadow:none !important; }
 /* jarvis and horror paint a bright frame into the rack's background picture, which reads as an outline: plain base colour there */
 html body.td-on.jarvis-mode .td-seat, html body.td-on.horror-mode .td-seat { --rk-cimg:none !important; }
+/* water, rack tiles only: the 3D shadow sat on a square box, so sharp corners stuck out past the tile's rounded outline. Same rounding as the outline */
+html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot, html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot > .tile { border-radius:12% !important; }
+/* water, board tiles: same as the rack. Raised base, shadow and last-word glow follow the tile's rounded outline */
+html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile > .tile { border-radius:12% !important; }
+/* water: a board tile's sides take its outline colour (the last word takes its own mark's colour) */
+html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile:not(.lw-tile) > .tile { box-shadow:0 1px 0 #22d3c5, 0 2px 0 #22d3c5, 0 3px 0 #22d3c5, 0 4px 0 #22d3c5, 1px 8px 7px rgba(0,0,0,.5) !important; }
+html body.td-on.pop-mode:not(#_):not(#__):not(#___):not(#____) #game-board > .square.has-tile.lw-tile > .tile { box-shadow:0 1px 0 var(--lw3), 0 2px 0 var(--lw3), 0 3px 0 var(--lw3), 0 4px 0 var(--lw3), 0 0 9px 1px var(--lw3), 1px 8px 7px rgba(0,0,0,.5) !important; }
 /* circle theme stays round in 3D: tiles, their raised base and the oval last-word frame */
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile, html body.td-on.circle-mode:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { border-radius:50% !important; }
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::before, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::after { border-radius:9999px !important; }
