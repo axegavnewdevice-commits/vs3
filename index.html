@@ -4973,6 +4973,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         if (toggle) { toggle.setAttribute('aria-pressed', String(name !== 'academic')); toggle.dataset.theme = name; }
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.content = THEME_COLORS[name];
+        if (window.__tdNow) window.__tdNow();   // 3D racks and board sides change together with the page, not at the next timer
       };
       let savedTheme = 'academic';
       try { savedTheme = localStorage.getItem(themeKey) || 'academic'; } catch (_) {}
@@ -11553,7 +11554,7 @@ html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack { padding:10px 12px !i
 html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot { display:flex !important; align-items:center !important; justify-content:center !important; margin:0 !important; transform:none; }
 html body.td-on:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile .tile-letter { font-size:var(--td-lf) !important; }
 html body.td-on:not(#_):not(#__):not(#___) #game-board.td-pts > .square.has-tile > .tile .tile-score { display:block !important; position:absolute !important; left:var(--td-px) !important; top:var(--td-py) !important; right:auto !important; bottom:auto !important;
-  width:max-content !important; margin:0 !important; padding:0 !important; font-size:20px !important; line-height:1 !important; transform:translate(-50%,-50%) scale(var(--td-pk)) !important; }
+  width:max-content !important; margin:0 !important; padding:0 !important; font-size:20px !important; line-height:1 !important; transform:translate(var(--td-pt,-100%),-50%) scale(var(--td-pk)) !important; transform-origin:var(--td-po,100%) 50% !important; }
 /* seen from behind: the full back board, nothing shows through */
 html body.td-on:not(#_):not(#__):not(#___) .td-seat .rack.td-back::after { left:0 !important; right:0 !important; top:0 !important; bottom:0 !important; height:auto !important; border-radius:10px !important;
   background:repeating-linear-gradient(179deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px, rgba(0,0,0,.07) 4px 5px, transparent 5px 11px), linear-gradient(180deg,var(--rk-hi) 0 3px,var(--rk-front) 3px,var(--rk-d1) 100%) !important; }
@@ -11759,12 +11760,22 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
     board.classList.toggle('td-pts', shown);
     if (!shown) return;
     var box = pt.offsetParent || tile, m = getComputedStyle(pt).transform, t = m && m !== 'none' ? m.match(/-?[\d.e]+/g).map(Number) : null;
-    set('--td-px', ((pt.offsetLeft + pt.offsetWidth / 2 + (t ? t[4] : 0)) / box.offsetWidth * 100).toFixed(2) + '%');
+    /* like 2D, the point is held by the edge near the tile's outline (right, or left on jarvis), not by its middle: a two-digit 10 then grows inwards */
+    var onLeft = pt.offsetLeft + pt.offsetWidth / 2 + (t ? t[4] : 0) < box.offsetWidth / 2;
+    set('--td-px', ((pt.offsetLeft + (onLeft ? 0 : pt.offsetWidth) + (t ? t[4] : 0)) / box.offsetWidth * 100).toFixed(2) + '%');
+    set('--td-pt', onLeft ? '0%' : '-100%'); set('--td-po', onLeft ? '0%' : '100%');
     set('--td-py', ((pt.offsetTop + pt.offsetHeight / 2 + (t ? t[5] : 0)) / box.offsetHeight * 100).toFixed(2) + '%');
     set('--td-pk', (parseFloat(getComputedStyle(pt).fontSize) / tile.offsetWidth * sq.offsetWidth / 20).toFixed(4));   // drawn at 20px then shrunk: a phone's smallest-font limit cannot enlarge it
   }
   setInterval(faces, 300);
-  new MutationObserver(faces).observe(board, { childList: true, subtree: true });
+  var repaint = 0;
+  window.__tdNow = function () {
+    if (!on() || geo) return;
+    edges(); seats();
+    clearTimeout(repaint); repaint = setTimeout(function () { if (!on() || geo) return; look = ''; edges(); seats(); }, 450);   // read the colours once more, settled
+  };
+  var facesDue = 0;
+  new MutationObserver(function () { if (!facesDue) facesDue = requestAnimationFrame(function () { facesDue = 0; faces(); }); }).observe(board, { childList: true, subtree: true });   // many letter changes, one measuring
   function save() { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} }
   /* side colours of the board and tiles follow the theme's own board border */
   function edges() {
@@ -11877,13 +11888,16 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   }
   setInterval(dressHome, 500);
   new MutationObserver(function () { setTimeout(dressHome, 80); setTimeout(dressHome, 450); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  var seen = '';
+  var seen = '', shaped = '', later = 0;
   function refit(force) {
     if (!on()) { seen = ''; return; }
     if (window.__tdMoving) return;
     var key = window.innerWidth + 'x' + window.innerHeight + '|' + document.body.className.replace(/\b(tiles-down|jv-still)\b/g, '') + '|' + (document.fonts ? document.fonts.status : '');
     if (force !== true && key === seen) return;
-    seen = key; fit();
+    var shape = window.innerWidth + 'x' + window.innerHeight + '|' + (document.fonts ? document.fonts.status : '') + '|' + document.body.classList.contains('td-on');
+    var themeOnly = force !== true && shape === shaped; shaped = shape;
+    seen = key; clearTimeout(later);
+    if (themeOnly) later = setTimeout(fit, 700); else fit();
   }
   var again = 0;
   function soon() { refit(); clearTimeout(again); again = setTimeout(function () { refit(true); window.recenterTileLetters && window.recenterTileLetters(); }, 450); }
