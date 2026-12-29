@@ -23,7 +23,7 @@
   }
   function themeKey() {
     var c = document.body.classList;
-    return c.contains('jarvis-mode') ? 'jarvis' : c.contains('scratch-mode') ? 'chalk' : c.contains('girly-mode') ? 'girly' : c.contains('horror-mode') ? 'horror' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'water' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : 'army';
+    return c.contains('hh-mode') ? 'hh' : c.contains('jarvis-mode') ? 'jarvis' : c.contains('scratch-mode') ? 'chalk' : c.contains('girly-mode') ? 'girly' : c.contains('horror-mode') ? 'horror' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'water' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : 'army';
   }
 
   // look of each theme: plate (the shape), word colour, ornament (small symbol each side), rotation, extra glow / drips
@@ -40,6 +40,9 @@
     /* water: a tile-shaped plate (tile teal, flat maroon outline + a second ripple ring, tile corners) with a water drop each side; it falls in like a drop */
     water:    { rot: 0, ornament: 'DROP', plate: 'background:#22d3c5;border:.035em solid #6b2a38;border-radius:.16em;box-shadow:0 0 0 .05em #22d3c5,0 0 0 .085em #6b2a38,0 .12em .3em rgba(0,40,40,.4);',
                 color: '#6b2a38', shadow: 'none', glow: '34,211,197', ring: '107,42,56', weight: 800 },
+    /* heaven & hell: a gilded plaque split down the middle, ivory on the left and obsidian on the right, a star each side */
+    hh:       { rot: -3, ornament: '✦', os: .4, pad: '.12em .3em .18em', plate: 'background:linear-gradient(90deg,#fbf0c8 0 50%,#240a0b 50% 100%);border:.05em solid #f3c85a;border-radius:.3em .3em .1em .1em;box-shadow:0 0 0 .03em #120405,0 .09em .32em rgba(0,0,0,.65),0 0 .5em rgba(243,180,60,.5);',
+                color: '#f3b93a', shadow: '0 .02em 0 #2b0f02,0 0 .06em #2b0f02,0 0 .12em #2b0f02', glow: '243,190,70', ring: '243,190,70', weight: 800 },
     /* pirate: a weathered ship's plank (wood grain, nail heads in the corners, gold rope edge) with the word in treasure gold and a doubloon each side; slams like a cannon hit */
     pirate:   { rot: -3, svg: 'COIN', os: .38, pad: '.12em .24em .18em', plate: 'background:radial-gradient(circle at .1em .1em,#cdbb8a 0 .02em,#6a5a3a .024em,transparent .03em),radial-gradient(circle at calc(100% - .1em) .1em,#cdbb8a 0 .02em,#6a5a3a .024em,transparent .03em),radial-gradient(circle at .1em calc(100% - .1em),#cdbb8a 0 .02em,#6a5a3a .024em,transparent .03em),radial-gradient(circle at calc(100% - .1em) calc(100% - .1em),#cdbb8a 0 .02em,#6a5a3a .024em,transparent .03em),repeating-linear-gradient(92deg,rgba(0,0,0,0) 0 .08em,rgba(0,0,0,.2) .08em .092em),linear-gradient(180deg,#85562e,#5a3819 55%,#3f2610);border:.045em solid #e0b24a;border-radius:.1em;box-shadow:0 0 0 .02em #1d1108,0 .09em .32em rgba(0,0,0,.65),0 0 .45em rgba(240,190,80,.4),inset 0 0 0 .02em #1d1108,inset 0 0 .28em rgba(0,0,0,.6);',
                 color: '#f6dc8c', shadow: '.03em .035em 0 #1d1108,0 0 .12em rgba(240,190,80,.55)', glow: '240,190,80', ring: '240,190,80', weight: 800 },

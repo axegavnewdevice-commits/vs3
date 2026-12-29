@@ -1488,6 +1488,7 @@ html body.academic-mode .rack .tile.tile-hidden .tile-content, html body.academi
 /* one steady layer per board tile (as the rack tiles have): the tile and its letter are not re-drawn / nudged when the flip ends */
 #game-board > .square.has-tile > .tile > .tile-content { will-change: transform; }
 </style>
+<link rel="stylesheet" href="heaven-hell.css?v=hh1">
 </head>
 <body>
 <script>
@@ -4131,7 +4132,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
     </script>
 
 
-    <script src="multiplayer.js"></script>
+    <script src="multiplayer.js?v=hh1"></script>
 
     <script id="independent-floating-layout">
         // Independent floating layout for the board, both player stations, status area, and each main action button.
@@ -4953,8 +4954,8 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         'mp-online-button': 'Online multiplayer',
         'support-button': 'Support the developer'
       };
-      const THEMES = ['academic', 'emerald', 'sky', 'pirate', 'girly', 'light', 'horror', 'pop', 'andalus', 'scratch', 'jarvis', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
-      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000', andalus: '#ffc6da', emerald: '#0a2e24', sky: '#4a9fe6', pirate: '#0c2a36', scratch: '#0e0e0e', jarvis: '#020a14' };
+      const THEMES = ['academic', 'emerald', 'sky', 'pirate', 'girly', 'light', 'horror', 'pop', 'andalus', 'scratch', 'heavenhell', 'jarvis', 'circle'];   // the order of the theme button; 'light' is the olive army theme (it has no body class). A missing or unknown saved theme falls back to academic
+      const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000', andalus: '#ffc6da', emerald: '#0a2e24', sky: '#4a9fe6', pirate: '#0c2a36', scratch: '#0e0e0e', jarvis: '#020a14', heavenhell: '#1a0809' };
       const setTheme = (name) => {
         if (!THEMES.includes(name)) name = 'academic';
         document.body.classList.toggle('girly-mode', name === 'girly');
@@ -4969,6 +4970,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         document.body.classList.toggle('pirate-mode', name === 'pirate');
         document.body.classList.toggle('scratch-mode', name === 'scratch');
         document.body.classList.toggle('jarvis-mode', name === 'jarvis');
+        document.body.classList.toggle('hh-mode', name === 'heavenhell');
         const toggle = document.getElementById('theme-toggle');
         if (toggle) { toggle.setAttribute('aria-pressed', String(name !== 'academic')); toggle.dataset.theme = name; }
         const meta = document.querySelector('meta[name="theme-color"]');
@@ -5002,18 +5004,18 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       document.addEventListener('click', (event) => {
         const toggle = event.target instanceof Element ? event.target.closest('#theme-toggle') : null;
         if (!toggle) return;
-        const cur = document.body.classList.contains('jarvis-mode') ? 'jarvis' : document.body.classList.contains('scratch-mode') ? 'scratch' : document.body.classList.contains('andalus-mode') ? 'andalus' : document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('pirate-mode') ? 'pirate' : document.body.classList.contains('sky-mode') ? 'sky' : document.body.classList.contains('emerald-mode') ? 'emerald' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
-        const next = (cur === 'circle' || cur === 'jarvis') ? backTheme() : CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];   // the circle theme is hidden: the button only ever leaves it, never offers it
+        const cur = document.body.classList.contains('hh-mode') ? 'heavenhell' : document.body.classList.contains('jarvis-mode') ? 'jarvis' : document.body.classList.contains('scratch-mode') ? 'scratch' : document.body.classList.contains('andalus-mode') ? 'andalus' : document.body.classList.contains('circle-mode') ? 'circle' : document.body.classList.contains('pirate-mode') ? 'pirate' : document.body.classList.contains('sky-mode') ? 'sky' : document.body.classList.contains('emerald-mode') ? 'emerald' : document.body.classList.contains('academic-mode') ? 'academic' : document.body.classList.contains('pop-mode') ? 'pop' : document.body.classList.contains('horror-mode') ? 'horror' : document.body.classList.contains('girly-mode') ? 'girly' : 'light';
+        const next = (cur === 'circle' || cur === 'jarvis' || cur === 'heavenhell') ? backTheme() : CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];   // hidden themes: the button only ever leaves them, never offers them
         setTheme(next);
         try { localStorage.setItem(themeKey, next); } catch (_) {}
       });
 
-      /* ===== hidden theme: 5 quick taps on the tile counter open a small box; the right word there switches the circle theme on or off ===== */
-      const CYCLE = THEMES.filter((t) => t !== 'circle' && t !== 'jarvis');   // the theme button never offers the hidden themes
+      /* ===== hidden theme: 5 quick taps on the tile counter open a small box; the right word there switches a hidden theme on or off ===== */
+      const CYCLE = THEMES.filter((t) => t !== 'circle' && t !== 'jarvis' && t !== 'heavenhell');   // the theme button never offers the hidden themes
       const prevKey = 'arabic-scrabble-theme-prev';
       const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
       const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
-      const curTheme = () => { const c = document.body.classList; return c.contains('jarvis-mode') ? 'jarvis' : c.contains('scratch-mode') ? 'scratch' : c.contains('andalus-mode') ? 'andalus' : c.contains('circle-mode') ? 'circle' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
+      const curTheme = () => { const c = document.body.classList; return c.contains('hh-mode') ? 'heavenhell' : c.contains('jarvis-mode') ? 'jarvis' : c.contains('scratch-mode') ? 'scratch' : c.contains('andalus-mode') ? 'andalus' : c.contains('circle-mode') ? 'circle' : c.contains('pirate-mode') ? 'pirate' : c.contains('sky-mode') ? 'sky' : c.contains('emerald-mode') ? 'emerald' : c.contains('academic-mode') ? 'academic' : c.contains('pop-mode') ? 'pop' : c.contains('horror-mode') ? 'horror' : c.contains('girly-mode') ? 'girly' : 'light'; };
       const backTheme = () => { const p = lsGet(prevKey); return CYCLE.includes(p) ? p : 'academic'; };
       window.__themePick = { list: CYCLE.slice(), colors: THEME_COLORS, cur: curTheme, set: (n) => { if (CYCLE.indexOf(n) < 0) return; setTheme(n); lsSet(themeKey, n); } };   // used by the menu ring's theme picker
       const sha256 = (() => {
@@ -5048,7 +5050,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       })();
       const toBytes = (s) => { const u = unescape(encodeURIComponent(s)), o = new Uint8Array(u.length); for (let i = 0; i < u.length; i++) o[i] = u.charCodeAt(i); return o; };
       const join = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
-      const SALT = toBytes('cs-k7f3a91-v1'), WANT = '5874ef477d8ffc12276fc900376d4af1156d5302d31a3a694d984bfa85174db6', WLEN = 10, WANT_JARVIS = 'de4415fbf93a87362b5766a1726fea542209c58867f6042c2cade56faa6e2857';   // only a salted, 1000-times hashed fingerprint is kept here, never the word itself
+      const SALT = toBytes('cs-k7f3a91-v1'), WANT = '5874ef477d8ffc12276fc900376d4af1156d5302d31a3a694d984bfa85174db6', WLEN = 10, WANT_JARVIS = 'de4415fbf93a87362b5766a1726fea542209c58867f6042c2cade56faa6e2857', WANT_HH = 'd32ca877d2bb07d1fb44f85280b2d3915e84571d4fa739a21776fcb183c8a89a';   // only a salted, 1000-times hashed fingerprint is kept here, never the word itself
       const fingerprint = (pw) => { let h = sha256(join(SALT, toBytes(pw))); for (let i = 1; i < 1000; i++) h = sha256(join(h, SALT)); return Array.prototype.map.call(h, (x) => (x < 16 ? '0' : '') + x.toString(16)).join(''); };
 
       let box = null, inp = null, openedAt = 0, fails = 0, lockedUntil = 0;
@@ -5088,14 +5090,14 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         const cur = curTheme();
         let next;
         if (cur === name) next = backTheme();
-        else { if (cur !== 'circle' && cur !== 'jarvis') lsSet(prevKey, cur); next = name; }
+        else { if (CYCLE.includes(cur)) lsSet(prevKey, cur); next = name; }
         setTheme(next); lsSet(themeKey, next);
       };
       const submit = (enter) => {
         const v = inp.value.trim().toLowerCase();
         if (v.length === WLEN || (enter && v)) {
           const fp = v.length === WLEN ? fingerprint(v) : '';
-          const name = fp === WANT ? 'circle' : fp === WANT_JARVIS ? 'jarvis' : '';
+          const name = fp === WANT ? 'circle' : fp === WANT_JARVIS ? 'jarvis' : fp === WANT_HH ? 'heavenhell' : '';
           if (name) { fails = 0; closeBox(); toggleHidden(name); return; }
           if (v.length === WLEN || enter) { if (++fails >= 5) { fails = 0; lockedUntil = Date.now() + 30000; closeBox(); } }
         }
@@ -5689,6 +5691,7 @@ html body.girly-mode .sq-star {
       const holds = { 1: null, 2: null };
       const palette = () => {
         const b = document.body.classList;
+        if (b.contains('hh-mode'))       return { c: '#fff1c4', o: '#3b0a05', g: 'rgba(243,180,60,.65)' };   // heaven & hell
         if (b.contains('scratch-mode'))  return { c: '#ffffff', o: '#111111', g: 'rgba(255,255,255,.45)' };
         if (b.contains('girly-mode'))    return { c: '#fff4f6', o: '#a82255', g: 'rgba(240,120,170,.55)' };
         if (b.contains('pop-mode'))      return { c: '#6b2a38', o: '#22d3c5', g: 'rgba(34,211,197,.6)' };   // water: the letter colour of the tiles
@@ -6598,6 +6601,7 @@ html body.girly-mode .sq-star {
         drop: '<path d="M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z"/><path d="M9 15A3 3 0 0 0 11.5 17.7"/>',
         anchor: '<path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/>',
         cloudsun: '<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+        hh: '<circle cx="12" cy="12" r="10"/><path d="M13 2c-4 4 2 6-1 10s3 6-1 10"/><path d="M6.5 8.5v0M5.5 12h2.5M6.5 15.5v0"/><path d="M17.5 8c-1 2.5 2 3.5 1 6-.5 1.5-3 2-3.5 0"/>',
         hud: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
         gem: '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
         heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
@@ -6614,7 +6618,7 @@ html body.girly-mode .sq-star {
       const svg = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ICON[k] + '</svg>';
       const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       /* theme picker: [theme, its own icon, its name]. Icons are the ones the old cycle button already used. */
-      const TH = [['academic', 'cap', 'academic'], ['emerald', 'gem', 'emerald'], ['sky', 'cloudsun', 'sky'], ['pirate', 'anchor', 'pirate'], ['girly', 'heart', 'girly'], ['light', 'sun', 'army'], ['horror', 'skull', 'horror'], ['pop', 'drop', 'water'], ['andalus', 'star8', 'andalusian'], ['scratch', 'blocks', 'scratch'], ['jarvis', 'hud', 'jarvis']];
+      const TH = [['academic', 'cap', 'academic'], ['emerald', 'gem', 'emerald'], ['sky', 'cloudsun', 'sky'], ['pirate', 'anchor', 'pirate'], ['girly', 'heart', 'girly'], ['light', 'sun', 'army'], ['horror', 'skull', 'horror'], ['pop', 'drop', 'water'], ['andalus', 'star8', 'andalusian'], ['scratch', 'blocks', 'scratch'], ['heavenhell', 'hh', 'HEAVEN & HELL'], ['jarvis', 'hud', 'jarvis']];
       let themeMode = false;
 
       /* Chooses which way the arc opens: every 15 degrees is tried, an arc that stays on the screen and avoids the board and racks wins. */
@@ -6791,7 +6795,7 @@ html body.girly-mode .sq-star {
         const th = TH.filter((t) => P.list.indexOf(t[0]) >= 0); if (!th.length) return;
         hideTip(); clearTimeout(tipTimer); drag = null; endEnter(); cancelAnimationFrame(anim); anim = 0;
         themeMode = true; total = 0; N = 5;
-        const W = window.innerWidth, H = window.innerHeight, pad = 10, cols = 5, rows = Math.ceil(th.length / cols);
+        const W = window.innerWidth, H = window.innerHeight, pad = 10, cols = th.length > 10 ? 6 : 5, rows = Math.ceil(th.length / cols);
         const gap = Math.max(6, Math.round(D * 0.2));
         let d = Math.max(28, Math.min(D, Math.floor((W - 2 * pad - 2 * 4 - (cols - 1) * gap) / cols)));
         let pw = cols * d + (cols - 1) * gap, ph = rows * d + (rows - 1) * gap;
@@ -9895,7 +9899,7 @@ html body.circle-mode .hint-chip { background: linear-gradient(145deg, rgba(10, 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 </script>
-<script src="fire-border.js?v=m21"></script>
+<script src="fire-border.js?v=m22"></script>
 <style id="pop-theme">
 /* NOTE: the welcome splash (#welcome-splash) is excluded from the no-animation rule below; its text is opacity:0 until its animation runs. */
 /* ===== WATER THEME: pale pool-tile aqua for the page, board and rack, teal tiles with sand letters (the submit and pass-turn button colours), foam white grout, ocean-blue edges and coral accents. Class: body.pop-mode (and html.pop-root) =====

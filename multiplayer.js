@@ -1022,7 +1022,7 @@
     paintSound();
 
     // a watcher picks the theme and switches the pond (animation + its water sound) on or off, right here; the choice is kept on this device like in the game
-    const THEME_NAMES = { light: 'army', pop: 'water', andalus: 'andalusian' };
+    const THEME_NAMES = { light: 'army', pop: 'water', andalus: 'andalusian', heavenhell: 'HEAVEN & HELL' };
     const paintTheme = () => { const P = window.__themePick; q('mw-theme').textContent = 'theme: ' + (P ? (THEME_NAMES[P.cur()] || P.cur()) : '–'); };
     const paintWater = () => { q('mw-water').textContent = 'pond: ' + (document.body.classList.contains('water-on') ? 'on' : 'off'); };
     q('mw-theme').onclick = () => {

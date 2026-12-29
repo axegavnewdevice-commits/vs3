@@ -1,5 +1,5 @@
 /* Arabic Scrabble service worker — bump CACHE_VERSION on every deploy. */
-const CACHE_VERSION = 'v566';
+const CACHE_VERSION = 'v568';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const SCOPE = self.registration.scope; // works at the domain root or in a sub-folder
@@ -8,7 +8,8 @@ const SHELL_FILES = [
   './', 'manifest.webmanifest', 'favicon.ico', 'favicon.ico?v=2',
   'icon.svg', 'icon.svg?v=2', 'icon-v2-192.png', 'icon-v2-512.png',
   'icon-v2-maskable-192.png', 'icon-v2-maskable-512.png', 'apple-touch-icon-v2.png',
-  'multiplayer.js', 'multiplayer.css', 'fire-border.js?v=m21',
+  'multiplayer.js?v=hh1', 'multiplayer.css', 'fire-border.js?v=m22',
+  'heaven-hell.css?v=hh1',               // 13th theme: HEAVEN & HELL
   'chat.js?v=c3', 'chat.css?v=c3',   // live chat (loaded by multiplayer.js)
   'wordcheck.js?v=q12', 'words.bin',   // word list: every move is checked against it (also offline)
   'ruqaa-tiles.woff2',                 // Ruq'ah tile font (Andalusian theme, default)
@@ -27,7 +28,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
     // One missing file must never block installation, so add files individually.
-    await Promise.allSettled(SHELL_FILES.map((u) => cache.add(u)));
+    await Promise.allSettled(SHELL_FILES.map((u) => cache.add(new Request(u, { cache: 'reload' }))));
     await self.skipWaiting();
   })());
 });
