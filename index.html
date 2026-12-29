@@ -5050,7 +5050,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       })();
       const toBytes = (s) => { const u = unescape(encodeURIComponent(s)), o = new Uint8Array(u.length); for (let i = 0; i < u.length; i++) o[i] = u.charCodeAt(i); return o; };
       const join = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
-      const SALT = toBytes('cs-k7f3a91-v1'), WANT = '5874ef477d8ffc12276fc900376d4af1156d5302d31a3a694d984bfa85174db6', WLEN = 10, WANT_JARVIS = 'de4415fbf93a87362b5766a1726fea542209c58867f6042c2cade56faa6e2857', WANT_HH = 'd32ca877d2bb07d1fb44f85280b2d3915e84571d4fa739a21776fcb183c8a89a';   // only a salted, 1000-times hashed fingerprint is kept here, never the word itself
+      const SALT = toBytes('cs-k7f3a91-v1'), WANT = '5874ef477d8ffc12276fc900376d4af1156d5302d31a3a694d984bfa85174db6', WLEN = 10, WANT_JARVIS = 'a72eb368a7c166746f522c453b3caf16365c5bed0d5c2fae0dd05c6ff11fadc0', WANT_HH = 'd32ca877d2bb07d1fb44f85280b2d3915e84571d4fa739a21776fcb183c8a89a';   // only a salted, 1000-times hashed fingerprint is kept here, never the word itself
       const fingerprint = (pw) => { let h = sha256(join(SALT, toBytes(pw))); for (let i = 1; i < 1000; i++) h = sha256(join(h, SALT)); return Array.prototype.map.call(h, (x) => (x < 16 ? '0' : '') + x.toString(16)).join(''); };
 
       let box = null, inp = null, openedAt = 0, fails = 0, lockedUntil = 0;
