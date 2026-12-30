@@ -11500,6 +11500,7 @@ html body.td-on:not(#_):not(#__) .jv-scan { display:none !important; }
 html body.td-on:not(#_):not(#__) #game-board::before, html body.td-on:not(#_):not(#__) #game-board::after { display:none !important; }
 /* the wooden table everything stands on: it turns and tilts together with the board */
 .td-table { display:none; }
+html body.td-on { isolation:isolate; }   /* circle, andalusian, water: <html> has its own colour, which would otherwise cover the table */
 html body.td-on > .td-table { display:block; position:fixed; z-index:-1; margin:0; pointer-events:none; transform-origin:50% 50%;
   background:
     radial-gradient(ellipse 62% 48% at 50% 46%, rgba(255,226,170,.30), rgba(255,226,170,0) 70%),
