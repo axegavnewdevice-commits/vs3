@@ -255,11 +255,44 @@ html.mp-watching #water-layer, html.mp-watching #water-koi { z-index: 2147483001
 #mp-chip .mp-eyes.mp-hidden { display: none; }
 #mp-watch #mw-viewers { margin-left: auto; }
 
-/* watch page 3D */
-#mp-watch .mw-table { display: none; }
-#mp-watch.mw-3d #mw-boardhost { position: relative; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; z-index: 0; padding: 6% 0; }
-#mp-watch.mw-3d .mw-table { display: block; position: absolute; z-index: 0; left: -7%; right: -7%; top: 1%; bottom: -5%; pointer-events: none;
-  transform: perspective(1400px) rotateX(var(--w3-rx)) rotateZ(var(--w3-rz)) scale3d(var(--w3-s), var(--w3-s), var(--w3-s)) translateZ(-16px);
+/* ===== watch page 3D: a full-screen scene that never scrolls, with a button dock (right edge when landscape, bottom when portrait) ===== */
+#mp-watch .mw-table, #mp-watch:not(.mw-3d) #mw-home, #mp-watch.mw-nogame #mw-home { display: none; }
+#mp-watch.mw-3d:not(.mw-nogame) { overflow: hidden; touch-action: none; overscroll-behavior: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 8px) calc(env(safe-area-inset-bottom, 0px) + 8px) calc(env(safe-area-inset-left, 0px) + 8px); }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-wrap { --mw-h: auto; max-width: none; width: 100%; height: 100%; margin: 0; display: grid; gap: 6px;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; grid-template-areas: "top" "players" "stage" "last" "info" "dock"; align-content: stretch; justify-content: stretch; }
+#mp-watch.mw-3d:not(.mw-nogame) #mw-game { display: contents; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-top { grid-area: top; margin: 0; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-players { grid-area: players; margin: 0; }
+#mp-watch.mw-3d:not(.mw-nogame) #mw-boardhost { grid-area: stage; position: relative; width: auto; min-width: 0; min-height: 0; z-index: 0; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-last { grid-area: last; margin: 0; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-info { grid-area: info; margin: -6px 0 0; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-note { display: none; }
+/* text panels and dock stay above a zoomed board; solid, and no blur (blurring over a moving board is what makes it stutter) */
+#mp-watch.mw-3d:not(.mw-nogame) :is(.mw-top, .mw-p, .mw-last, .mw-info, .mw-foot) { position: relative; z-index: 2; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#mp-watch.mw-3d:not(.mw-nogame) :is(.mw-p, .mw-last, .mw-info, .mw-title) { background-color: rgba(10, 10, 12, .72); color: #f4f1e4; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-title { padding: 3px 9px; border-radius: 8px; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-p :is(.mw-clock) { color: #cfccc0; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-foot { grid-area: dock; justify-self: center; align-self: end; flex-wrap: nowrap; gap: 7px; margin: 0; padding: 7px; border-radius: 16px;
+  background: var(--dk-bg, #222); border: 2px solid var(--dk-line, #999); box-shadow: 0 8px 18px rgba(0, 0, 0, .5); }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-foot button { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; width: clamp(42px, 12vmin, 58px); height: clamp(42px, 12vmin, 58px); min-height: 0; padding: 0; border-radius: 50%;
+  font-size: 0; background: var(--dk-btn, #333); color: var(--dk-ink, #fff); border: 1px solid var(--dk-line, #999); }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-foot button::before { content: ''; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#mp-watch.mw-3d:not(.mw-nogame) .mw-foot button[data-off] { opacity: .5; }
+#mp-watch.mw-3d:not(.mw-nogame) #mw-3d::before { content: '3D'; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; font: 800 17px system-ui, sans-serif; }
+#mp-watch #mw-home { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2011l9-8%209%208M5%2010v10h14V10%27/%3E%3C/svg%3E"); }
+#mp-watch #mw-theme { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203a9%209%200%20100%2018c1.500%200%202-1%201.500-2s0-2.500%201.500-2.500h2.500c2%200%203.500-1.500%203.500-4C21%207%2017%203%2012%203z%27/%3E%3Cpath%20d%3D%27M7.500%2011h.01M10%207h.01M15%207h.01%27/%3E%3C/svg%3E"); }
+#mp-watch #mw-water { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2%208c2.500-3%205-3%207.500%200s5%203%207.500%200c1.700-2%203.300-2.500%205-1.500M2%2016c2.500-3%205-3%207.500%200s5%203%207.500%200c1.700-2%203.300-2.500%205-1.500%27/%3E%3C/svg%3E"); }
+#mp-watch #mw-sound { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%209v6h4l5%204V5L8%209H4z%27/%3E%3Cpath%20d%3D%27M16.500%208.500a5%205%200%20010%207M19%206a9%209%200%20010%2012%27/%3E%3C/svg%3E"); }
+#mp-watch #mw-leave { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%204H5v16h5M15%208l4%204-4%204M19%2012H9%27/%3E%3C/svg%3E"); }
+@media (orientation: landscape) {
+  #mp-watch.mw-3d:not(.mw-nogame) .mw-wrap { grid-template-columns: minmax(0, 1fr) clamp(170px, 24vw, 320px) auto; grid-template-rows: auto auto auto auto minmax(0, 1fr); column-gap: 8px;
+    grid-template-areas: "stage top dock" "stage players dock" "stage last dock" "stage info dock" "stage . dock"; }
+  #mp-watch.mw-3d:not(.mw-nogame) .mw-foot { flex-direction: column; justify-self: end; align-self: center; max-height: 100%; }
+  #mp-watch.mw-3d:not(.mw-nogame) .mw-foot button { width: clamp(34px, 11vh, 58px); height: clamp(34px, 11vh, 58px); }
+}
+/* the scene: table and board share one camera; the script places them and writes their transforms */
+#mp-watch.mw-3d:not(.mw-nogame) .mw-table { display: block; position: absolute; pointer-events: none; transform-origin: 50% 50%;
   background:
     radial-gradient(ellipse 62% 48% at 50% 46%, rgba(255,226,170,.30), rgba(255,226,170,0) 70%),
     radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%),
@@ -268,8 +301,7 @@ html.mp-watching #water-layer, html.mp-watching #water-koi { z-index: 2147483001
     linear-gradient(90deg, #5a3218, #7a4a26 30%, #63381c 55%, #7d4c28 80%, #57301a);
   border-radius: 28px;
   box-shadow: inset 0 0 0 3px rgba(255,214,160,.18), inset 0 0 0 12px rgba(38,17,5,.55), 0 26px 50px rgba(0,0,0,.6); }
-html body #mp-watch.mw-3d:not(#_) #game-board { position: relative; z-index: 1; overflow: visible !important; contain: none !important; filter: none !important; transform-style: preserve-3d !important;
-  transform: perspective(1400px) rotateX(var(--w3-rx)) rotateZ(var(--w3-rz)) scale(var(--w3-s)) !important;
+html body #mp-watch.mw-3d:not(.mw-nogame):not(#_) #game-board { position: absolute !important; max-width: none !important; margin: 0 !important; overflow: visible !important; contain: none !important; filter: none !important; transform-style: preserve-3d !important; transition: none !important; transform-origin: 50% 50% !important;
   box-shadow: 0 1px 0 var(--w3-e1), 0 3px 0 var(--w3-e1), 0 5px 0 var(--w3-e2), 0 8px 0 var(--w3-e2), 4px 18px 22px rgba(0,0,0,.6) !important; }
 html body #mp-watch.mw-3d:not(#_) #game-board > .square { transform-style: preserve-3d !important; }
 html body #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile { overflow: visible !important; }

@@ -863,8 +863,8 @@
     // the same letter / score / label sizes the game sets on its own board (so the letters are exactly the size they have in the game)
     const syncMetrics = () => {
       try {
-        const r = board.getBoundingClientRect(), cs = getComputedStyle(board);
-        const cell = Math.max(0, (r.width - ((parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0))) / 15);
+        const cs = getComputedStyle(board);
+        const cell = Math.max(0, (board.offsetWidth - ((parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0))) / 15);
         if (!Number.isFinite(cell) || cell <= 0) return;
         const cl = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), px = (v) => Math.round(v) + 'px';   // whole pixels, exactly like the game
         board.style.setProperty('--board-tile-letter-size', px(cl(cell * 0.56, 5, 400)));
@@ -873,7 +873,7 @@
         board.classList.toggle('compact-board-tiles', cell < 23);
       } catch (_) {}
     };
-    syncMetrics(); window.addEventListener('resize', syncMetrics); window.addEventListener('load', syncMetrics); setTimeout(syncMetrics, 300);
+    syncMetrics(); window.addEventListener('resize', syncMetrics); window.addEventListener('mw-board', syncMetrics); window.addEventListener('load', syncMetrics); setTimeout(syncMetrics, 300);
     try { new ResizeObserver(syncMetrics).observe(board); } catch (_) {}
     // colours follow the theme the game is using on this device
     const syncTheme = () => {
@@ -1067,39 +1067,116 @@
     poll();
   }
 
-  /** 3D for the watch page: the board lies on a wooden table; drag to turn and tilt, pinch or wheel to zoom. Remembered on this device. */
+  /** 3D for the watch page: the board lies on a wooden table. Drag to turn and tilt; pinch or wheel to zoom; two fingers also move it.
+   *  The camera glides towards where the fingers ask, and only two transforms are written per screen frame, so it stays smooth. */
   function watch3d(root, board, host, button) {
-    const KEY = 'arabicScrabble.watch.3d', HOME = { rx: 42, rz: 0, s: 0.83 };
-    let on = false, v = Object.assign({}, HOME), last = null;
+    const KEY = 'arabicScrabble.watch.3d', HOME = { rx: 40, rz: 0, s: 1, x: 0, y: 0 }, KEYS = ['rx', 'rz', 's', 'x', 'y'];
+    let on = false, want = Object.assign({}, HOME), cur = Object.assign({}, HOME), frame = 0, then = 0, size = 0, lift = 0, mid = { x: 0, y: 0 };
     try { on = localStorage.getItem(KEY) === '1'; } catch (_) {}
     const table = document.createElement('div'); table.className = 'mw-table'; table.setAttribute('aria-hidden', 'true'); host.insertBefore(table, board);
-    const paint = () => {
-      v.rx = Math.max(0, Math.min(60, v.rx)); v.s = Math.max(0.55, Math.min(1.8, v.s));
-      host.style.setProperty('--w3-rx', v.rx + 'deg'); host.style.setProperty('--w3-rz', v.rz + 'deg'); host.style.setProperty('--w3-s', v.s);
+    const foot = button.parentNode, home = document.createElement('button'); home.id = 'mw-home'; home.type = 'button'; home.textContent = 'reset view'; foot.insertBefore(home, foot.firstChild);
+    const live = () => on && !root.classList.contains('mw-nogame');
+    const clamp = (o) => {
+      o.rx = Math.max(0, Math.min(60, o.rx)); o.s = Math.max(0.7, Math.min(3, o.s));
+      const lim = size * o.s / 2; o.x = Math.max(-lim, Math.min(lim, o.x)); o.y = Math.max(-lim, Math.min(lim, o.y));
     };
+    // zoom and move come before the perspective: the picture only gets bigger or slides, its shape never warps
+    const camera = (o) => 'translate(' + o.x.toFixed(2) + 'px,' + o.y.toFixed(2) + 'px) scale(' + o.s.toFixed(4) + ') perspective(1400px) rotateX(' + o.rx.toFixed(2) + 'deg) rotateZ(' + o.rz.toFixed(2) + 'deg)';
+    const draw = () => { const t = camera(cur); board.style.setProperty('transform', t, 'important'); table.style.transform = t + ' translateZ(-16px)'; };
+    const step = (now) => {
+      const k = 1 - Math.exp(-Math.min(50, now - then || 16) / 55); then = now;
+      let far = 0;
+      KEYS.forEach((n) => { const d = want[n] - cur[n]; cur[n] += d * k; far = Math.max(far, Math.abs(n === 's' ? d * 500 : d)); });
+      if (far < 0.15) Object.assign(cur, want);
+      draw();
+      if (far >= 0.15 || pts.size) frame = requestAnimationFrame(step);
+      else { frame = 0; board.style.willChange = table.style.willChange = ''; }   // at rest the browser redraws the letters sharp
+    };
+    const go = () => { clamp(want); if (!frame) { then = performance.now(); board.style.willChange = table.style.willChange = 'transform'; frame = requestAnimationFrame(step); } };
+    const box = (el, x, y, w, h) => { el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('width', w + 'px', 'important'); el.style.setProperty('height', h + 'px', 'important'); };
+    /* the board is sized so that the whole table, seen from the home view, just fits the free space */
+    const fit = () => {
+      if (!live()) return;
+      const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
+      size = Math.min(W, H);
+      for (let i = 0; i < 4; i++) {
+        const pad = size * 0.08, x = (W - size) / 2, y = (H - size) / 2;
+        box(board, x, y, size, size); box(table, x - pad, y - pad, size + 2 * pad, size + 2 * pad);
+        table.style.transform = camera(HOME) + ' translateZ(-16px)';
+        const r = table.getBoundingClientRect(); if (!r.width) break;
+        const f = Math.min(W / r.width, H / r.height) * 0.97;
+        if (Math.abs(f - 1) < 0.01) break;
+        size = Math.floor(size * f);
+      }
+      // perspective makes the near half look bigger than the far half: slide the scene so what is seen sits in the middle
+      const x = (W - size) / 2, pad = size * 0.08;
+      table.style.transform = camera(HOME) + ' translateZ(-16px)';
+      const r = table.getBoundingClientRect(), o = host.getBoundingClientRect();
+      lift = (o.top + H / 2) - (r.top + r.height / 2);
+      const y = (H - size) / 2 + lift;
+      box(board, x, y, size, size); box(table, x - pad, y - pad, size + 2 * pad, size + 2 * pad);
+      draw();
+      window.dispatchEvent(new Event('mw-board'));
+    };
+    /* the dock wears the colours the theme gives the game's own menu button and player card */
+    const dress = () => {
+      const fab = $('menu-fab-button'), card = $('player-1-area'); if (!fab || !card) return;
+      const f = getComputedStyle(fab), c = getComputedStyle(card);
+      const paint = (cs) => (cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor);
+      foot.style.setProperty('--dk-bg', paint(c)); foot.style.setProperty('--dk-btn', paint(f)); foot.style.setProperty('--dk-ink', f.color); foot.style.setProperty('--dk-line', f.borderTopColor);
+    };
+    const marks = () => Array.from(foot.children).forEach((b) => { const t = b.textContent; b.title = t; b.setAttribute('aria-label', t); b.toggleAttribute('data-off', /off$/.test(t)); });
+    new MutationObserver(marks).observe(foot, { childList: true, subtree: true, characterData: true });
     const set = () => {
       root.classList.toggle('mw-3d', on); button.textContent = '3D: ' + (on ? 'on' : 'off');
-      if (on) {   // the board's thickness takes the theme's own border colour
-        const m = (getComputedStyle(board).borderTopColor.match(/[\d.]+/g) || [120, 90, 60]).slice(0, 3);
-        [0.7, 0.5].forEach((f, i) => host.style.setProperty('--w3-e' + (i + 1), 'rgb(' + m.map((n) => Math.round(n * f)).join(',') + ')'));
+      marks();
+      if (!on) {
+        cancelAnimationFrame(frame); frame = 0;
+        ['transform', 'left', 'top', 'width', 'height', 'background-color'].forEach((n) => board.style.removeProperty(n)); board.style.willChange = '';
+        window.dispatchEvent(new Event('mw-board')); return;
       }
-      paint(); window.dispatchEvent(new Event('resize'));
+      const m = (getComputedStyle(board).borderTopColor.match(/[\d.]+/g) || [120, 90, 60]).slice(0, 3);   // the board's thickness takes the theme's border colour
+      [0.7, 0.5].forEach((f, i) => host.style.setProperty('--w3-e' + (i + 1), 'rgb(' + m.map((n) => Math.round(n * f)).join(',') + ')'));
+      // themes with a see-through board (andalusian) get a solid base in 3D, so the wood does not show through between the cells
+      board.style.removeProperty('background-color');
+      const bg = (getComputedStyle(board).backgroundColor.match(/[\d.]+/g) || []);
+      if (bg.length > 3 && +bg[3] < 0.3 && getComputedStyle(board).backgroundImage === 'none') board.style.setProperty('background-color', 'var(--w3-e1)', 'important');
+      dress(); fit();
     };
-    button.onclick = () => { on = !on; v = Object.assign({}, HOME); try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {} set(); };
-    new MutationObserver(() => { if (on) setTimeout(set, 80); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    const pts = new Map();
-    const pair = () => { const [a, b] = Array.from(pts.values()); return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1 }; };
-    host.addEventListener('pointerdown', (e) => { if (!on) return; try { host.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) last = pair(); });
+    button.onclick = () => { on = !on; want = Object.assign({}, HOME); cur = Object.assign({}, HOME); try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {} set(); };
+    home.onclick = () => { want = Object.assign({}, HOME, { rz: Math.round(cur.rz / 360) * 360 }); go(); };
+    let due = 0;
+    const later = () => { clearTimeout(due); due = setTimeout(set, 120); };
+    new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ['class'] });   // the game screen appearing or going away
+    try { new ResizeObserver(() => fit()).observe(host); } catch (_) { window.addEventListener('resize', fit); }
+
+    const pts = new Map(); let last = null, tap = 0;
+    const pair = () => { const [a, b] = Array.from(pts.values()); return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    const centre = () => { const r = host.getBoundingClientRect(); mid = { x: r.left + r.width / 2, y: r.top + r.height / 2 + lift }; };
+    // zoom towards the point under the fingers (or the mouse): that point stays where it is
+    const zoom = (f, px, py) => { const s = Math.max(0.7, Math.min(3, want.s * f)), r = s / want.s; want.x = px - mid.x - (px - mid.x - want.x) * r; want.y = py - mid.y - (py - mid.y - want.y) * r; want.s = s; if (s <= 1) { want.x *= 0.8; want.y *= 0.8; } };
+    host.addEventListener('pointerdown', (e) => {
+      if (!live()) return;
+      try { host.setPointerCapture(e.pointerId); } catch (_) {}
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); centre();
+      if (pts.size === 2) last = pair();
+      if (pts.size === 1) { const now = Date.now(); if (now - tap < 300) home.onclick(); tap = now; }
+    });
     host.addEventListener('pointermove', (e) => {
       const p = pts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-      if (pts.size === 1) { v.rz -= dx * 0.35; v.rx -= dy * 0.25; } else if (pts.size === 2) { const n = pair(); v.s *= n.d / last.d; last = n; }
-      paint();
+      if (Math.abs(dx) + Math.abs(dy) > 2) tap = 0;
+      if (pts.size === 1) { want.rz -= dx * 0.35; want.rx -= dy * 0.25; }
+      else if (pts.size === 2) { const n = pair(); zoom(n.d / last.d, n.x, n.y); want.x += n.x - last.x; want.y += n.y - last.y; last = n; }
+      go();
     });
-    const up = (e) => pts.delete(e.pointerId);
-    host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
-    host.addEventListener('dblclick', () => { if (on) { v = Object.assign({}, HOME); paint(); } });
-    host.addEventListener('wheel', (e) => { if (!on) return; e.preventDefault(); v.s *= e.deltaY < 0 ? 1.08 : 0.926; paint(); }, { passive: false });
+    const up = (e) => { pts.delete(e.pointerId); };
+    host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up); host.addEventListener('lostpointercapture', up);
+    host.addEventListener('wheel', (e) => { if (!live()) return; e.preventDefault(); centre(); zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); go(); }, { passive: false });
+    // no page zoom underneath (iPhone)
+    root.addEventListener('touchmove', (e) => { if (live() && e.cancelable) e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturestart', (e) => { if (live()) e.preventDefault(); }, { passive: false });
     set();
   }
 
