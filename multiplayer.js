@@ -17,13 +17,13 @@
 
   const T = {
     title: 'play online', yourName: 'your name', nameRequired: 'please enter your name first', create: 'create a room', join: 'join', code: 'room code', copy: 'copy code', copied: 'code copied',
-    watchTitle: 'watch link', watching: 'watching', watchNote: "let other people watch this game. they see the board and scores, never the tiles, and they can't play.",
+    watchTitle: 'watch link', watching: 'watching', watchNote: "let other people watch this game. they see the board, scores and the letters being placed, never your racks, and they can't play.",
     watchFootOn: 'anyone with this link can watch. switch it off any time and the link stops working.', watchFootOff: 'watching is off. nobody can watch until you switch it on.',
     watchCopy: 'copy link', watchCopied: 'link copied', watchFail: "couldn't change it. try again.",
     watchingRoom: 'watching', connecting: 'connecting…', live: 'live', noClock: 'no clock', noWords: 'no words yet', played: 'played', passed: 'passed', swapped: 'swapped tiles', undone: 'undid the move',
     gameOver: 'game over', bag: 'tiles left in bag', paused: 'game paused', quranMode: 'quran mode', checkOff: 'word check off', won: 'won', tie: "it's a tie", roomClosed: 'room closed', reconnecting: 'reconnecting…',
     watchOnly: "you are watching. you can't move tiles.", watchLeave: 'leave', soundOn: 'sound: on', soundOff: 'sound: off',
-    watchOffMsg: "the host hasn't switched watching on, or has switched it off. this page updates by itself when they do.", waiting2: 'waiting', notFound: 'not found',
+    watchOffMsg: "watching isn't switched on. this page updates by itself when a player switches it on.", waiting2: 'waiting', notFound: 'not found',
     watchNotFound: 'room not found. check the link.', watchExpired: 'this room has closed.', watchBadLink: "this watch link isn't valid.",
     share: 'share', leave: 'leave room', confirmLeave: 'tap again to leave', player: 'player', you: 'you', moves: 'move history',
     waiting: 'waiting for the opponent to join…', oppOn: 'opponent online', oppOff: 'opponent offline', oppBack: 'opponent is back', oppGone: 'opponent disconnected',
@@ -102,21 +102,27 @@
             if (status === 'SUBSCRIBED') { try { await ch.track({ seat, at: Date.now() }); } catch (_) {} h.onStatus(true); }
             else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') h.onStatus(false);
           });
-        let wch = null;   // public read-only channel for the watch link; created only when the host has watching on and a tile moves
+        // public read-only channel of the watch link: tiles being placed go out on it, and its presence list is the viewer count
+        let wch = null;
+        try {
+          const w = sb.channel('watch:' + code, { config: { private: false, broadcast: { self: false } } });
+          w.on('presence', { event: 'sync' }, () => { if (!closed && h.onViewers) h.onViewers(viewerCount(w)); });
+          w.subscribe(); wch = w;
+        } catch (_) {}   // never let the watch channel disturb the game
         return {
           sendDraft: (payload) => { try { ch.send({ type: 'broadcast', event: 'draft', payload }); } catch (_) {} },
           sendChat: async (event, payload) => { try { return (await ch.send({ type: 'broadcast', event, payload })) === 'ok'; } catch (_) { return false; } },
-          sendWatchDraft: (payload) => {   // tile POSITIONS only (never letters)
-            try {
-              if (!wch) { wch = sb.channel('watch:' + code, { config: { private: false, broadcast: { self: false } } }); wch.subscribe(); }
-              const r = wch.send({ type: 'broadcast', event: 'draft', payload }); if (r && r.catch) r.catch(() => {});   // never let a refused watch channel disturb the game
-            } catch (_) {}
+          sendWatchDraft: (payload) => {
+            try { if (!wch) return; const r = wch.send({ type: 'broadcast', event: 'draft', payload }); if (r && r.catch) r.catch(() => {}); } catch (_) {}
           },
           close: () => { closed = true; try { sb.removeChannel(ch); } catch (_) {} try { if (wch) sb.removeChannel(wch); } catch (_) {} },
         };
       },
     };
   }
+
+  /** Watchers announce themselves with a key that starts with "w-"; players on the same channel only listen. */
+  function viewerCount(ch) { return Object.keys(ch.presenceState()).filter((k) => k.startsWith('w-')).length; }
 
   function devTransport() {
     const KEY = 'arabicScrabble.mp.devauth';
@@ -402,11 +408,11 @@
     const sig = JSON.stringify(placedTilesInTurn.map((p) => [p.r, p.c, p.tileId, p.originalTile.letter]));
     if (sig === MP.lastDraftSig) return;
     MP.lastDraftSig = sig;
-    if (MP.view && MP.view.watch && sub && sub.sendWatchDraft) {          // watchers get the positions of the tiles being placed (no letters), a bit faster than the opponent
+    if (MP.view && MP.view.watch && sub && sub.sendWatchDraft) {          // watchers see the tiles being placed, a bit faster than the opponent
       clearTimeout(MP.watchDraftTimer);
       MP.watchDraftTimer = setTimeout(() => {
         if (!sub || !MP.view || !MP.view.watch) return;
-        sub.sendWatchDraft({ game: MP.view.game, turnNo: MP.view.turnNo, seat: MP.seat, tiles: placedTilesInTurn.map((p) => ({ r: p.r, c: p.c })) });
+        sub.sendWatchDraft({ game: MP.view.game, turnNo: MP.view.turnNo, seat: MP.seat, tiles: placedTilesInTurn.map((p) => ({ r: p.r, c: p.c, l: p.originalTile.letter, v: p.originalTile.isBlank ? 0 : p.originalTile.value })) });
       }, 50);
     }
     clearTimeout(MP.draftTimer);
@@ -451,8 +457,9 @@
   async function connect() {
     if (!MP.active || !MP.code || !MP.seat) return;
     if (sub) { sub.close(); sub = null; }
+    MP.viewers = 0;
     try {
-      sub = await transport.subscribe(MP.code, MP.seat, { onPing, onDraft, onPresence, onStatus, onChat });
+      sub = await transport.subscribe(MP.code, MP.seat, { onPing, onDraft, onPresence, onStatus, onChat, onViewers });
     } catch (e) { MP.connected = false; refresh(); setTimeout(() => { if (!MP.connected) connect(); }, 4000); }
   }
   function onStatus(ok) {
@@ -462,6 +469,11 @@
     refresh();
   }
   function onPing(p) { if (p && Number(p.v) > MP.version) resync(); }
+  function onViewers(n) {
+    const more = n > (MP.viewers || 0); MP.viewers = n;
+    if (more && placedTilesInTurn.length) { MP.lastDraftSig = null; scheduleDraft(); }   // a new watcher gets the tiles already lying there
+    refresh();
+  }
   function onPresence(set) {
     const opp = MP.seat === 1 ? 2 : 1, was = MP.oppOnline;
     MP.oppOnline = set.has(opp);
@@ -602,7 +614,7 @@
   function buildUI() {
     const wrap = document.createElement('div');
     wrap.innerHTML = `
-      <button id="mp-chip" type="button" aria-live="polite"><span class="mp-dot"></span><span class="mp-chip-text"></span></button>
+      <button id="mp-chip" type="button" aria-live="polite"><span class="mp-dot"></span><span class="mp-chip-text"></span><span class="mp-eyes mp-hidden"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b></b></span></button>
       <div id="mp-toast" role="status" aria-live="polite"></div>
       <div id="mp-modal" role="dialog" aria-modal="true" aria-labelledby="mp-title"><div id="mp-card">
         <h2><span id="mp-title">${T.title}</span><button id="mp-close" class="mp-x" type="button" aria-label="close">✕</button></h2>
@@ -704,6 +716,9 @@
     chip.querySelector('.mp-chip-text').textContent = text;
     chip.classList.toggle('mp-compact', state === 'ok' && MP.status === 'playing');   // healthy game: just the green dot
     chip.title = text;
+    const eyes = chip.querySelector('.mp-eyes'), showEyes = MP.active && watchOn();
+    eyes.classList.toggle('mp-hidden', !showEyes);
+    if (showEyes) { eyes.querySelector('b').textContent = String(MP.viewers || 0); chip.title = text + ' · ' + (MP.viewers || 0) + ' watching'; }
 
     // ---- names on the rack cards (set through .value, never as HTML) ----
     if (MP.active) [1, 2].forEach((n) => { const i = $('player-' + n + '-name'); if (i && !i.matches(':focus')) i.value = MP.names[n] || 'Player ' + n; });
@@ -737,26 +752,26 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Watch link: the host switches it on, anyone with the link can watch */
+  /* Watch link: either player switches it on, anyone with the link can watch */
   /* (read-only: board, scores, clocks; never a rack, never the bag)     */
   /* ------------------------------------------------------------------ */
-  const isHost = () => MP.active && MP.seat === 1 && MP.status === 'playing' && !!MP.view;
+  const canShare = () => MP.active && !!MP.seat && MP.status === 'playing' && !!MP.view;
   const watchUrl = () => location.origin + location.pathname + '?watch=' + MP.code;
   const watchOn = () => !!(MP.view && MP.view.watch);
 
   function paintWatchDialog() {
     const m = $('mp-watch-modal'); if (!m) return;
-    if (!isHost()) { m.classList.remove('mp-open'); return; }
+    if (!canShare()) { m.classList.remove('mp-open'); return; }
     const on = watchOn();
     const sw = $('mp-watch-switch'); sw.setAttribute('aria-checked', on ? 'true' : 'false'); sw.classList.toggle('mp-on', on);
     $('mp-watch-linkbox').classList.toggle('mp-hidden', !on);
     $('mp-watch-url').textContent = on ? watchUrl() : '';
     if (!MP.watchMsg) $('mp-watch-foot').textContent = on ? T.watchFootOn : T.watchFootOff;
   }
-  /** The hidden real button is what the round-menu circle presses: it exists only for the host of a live online game. */
+  /** The hidden real button is what the round-menu circle presses: it exists for both players of a live online game. */
   function syncWatchButton() {
     const b = $('watch-link-button'); if (!b) return;
-    if (isHost()) b.style.removeProperty('display'); else b.style.setProperty('display', 'none', 'important');
+    if (canShare()) b.style.removeProperty('display'); else b.style.setProperty('display', 'none', 'important');
     paintWatchDialog();
   }
   function buildWatchDialog() {
@@ -779,26 +794,26 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
     const say = (txt) => { MP.watchMsg = true; $('mp-watch-foot').textContent = txt; setTimeout(() => { MP.watchMsg = false; paintWatchDialog(); }, 2200); };
     $('mp-watch-switch').onclick = async () => {
-      if (!isHost() || MP.busy) return;
+      if (!canShare() || MP.busy) return;
       const ok = await send({ type: 'set_watch', on: !watchOn() }, true);
       if (!ok) say(T.watchFail);
       paintWatchDialog();
     };
     $('mp-watch-copy').onclick = async () => {
-      if (!isHost() || !watchOn()) return;
+      if (!canShare() || !watchOn()) return;
       const url = watchUrl();
       try { await navigator.clipboard.writeText(url); }
       catch (_) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (__) {} t.remove(); }
       say(T.watchCopied);
     };
     $('mp-watch-share').onclick = () => {
-      if (!isHost() || !watchOn()) return;
+      if (!canShare() || !watchOn()) return;
       const url = watchUrl(), text = 'watch my arabic scrabble game live';
       if (navigator.share) navigator.share({ title: 'arabic scrabble', text, url }).catch(() => {});
       else { try { navigator.clipboard.writeText(text + '\n' + url); say(T.watchCopied); } catch (_) {} }
     };
     const real = $('watch-link-button');
-    if (real) real.addEventListener('click', () => { if (isHost()) { paintWatchDialog(); $('mp-watch-modal').classList.add('mp-open'); } });
+    if (real) real.addEventListener('click', () => { if (canShare()) { paintWatchDialog(); $('mp-watch-modal').classList.add('mp-open'); } });
   }
 
   /* ---------------- the watcher's screen (opened with ?watch=CODE) ---------------- */
@@ -811,10 +826,11 @@
 
   function startWatcher(code) {
     document.documentElement.classList.add('mp-watching');
+    document.body.classList.remove('td-on');   // the game's own 3D belongs to the game screen; this page has its own
     const root = document.createElement('div'); root.id = 'mp-watch'; root.setAttribute('role', 'main');
     root.innerHTML = `
       <div class="mw-wrap">
-        <div class="mw-top"><span class="mw-title">${T.watchingRoom} <b id="mw-code" dir="ltr"></b></span><span class="mw-badge" id="mw-badge">${T.connecting}</span></div>
+        <div class="mw-top"><span class="mw-title">${T.watchingRoom} <b id="mw-code" dir="ltr"></b></span><span class="mw-badge mw-hidden" id="mw-viewers"></span><span class="mw-badge" id="mw-badge">${T.connecting}</span></div>
         <div id="mw-msg" class="mw-msg mw-hidden" role="status"></div>
         <div id="mw-game">
           <div class="mw-players">
@@ -826,7 +842,7 @@
           <p class="mw-info" id="mw-info"></p>
           <div class="mw-note">${T.watchOnly}</div>
         </div>
-        <div class="mw-foot"><button id="mw-theme" type="button"></button><button id="mw-water" type="button"></button><button id="mw-sound" type="button"></button><button id="mw-leave" type="button">${T.watchLeave}</button></div>
+        <div class="mw-foot"><button id="mw-theme" type="button"></button><button id="mw-water" type="button"></button><button id="mw-3d" type="button"></button><button id="mw-sound" type="button"></button><button id="mw-leave" type="button">${T.watchLeave}</button></div>
       </div>`;
     document.body.appendChild(root);
     const q = (id) => document.getElementById(id);
@@ -953,19 +969,26 @@
       else if (ev.type === 'pass' || ev.type === 'swap') window.gameSound('notice');
     }
 
-    // ghost tiles: where the player on turn is placing tiles right now (positions only, no letters), drawn like the opponent's ghost tiles in the game
+    // ghost tiles: what the player on turn is placing right now, drawn like the opponent's ghost tiles in the game
     const GHOST = '<div class="tile"><div class="tile-content"><span class="tile-letter"></span><span class="tile-score"></span></div></div>';
     const clearGhosts = () => { cells.forEach((d) => { if (d._ghost) { d._ghost = false; d.classList.remove('has-tile', 'mp-draft'); d.innerHTML = d._base; } }); W.ghost = null; };
     const paintGhosts = (tiles) => {
       clearGhosts();
-      tiles.forEach(({ r, c }) => { const d = cells[r * 15 + c]; if (!d || d.dataset.sig) return; d._ghost = true; d.classList.add('has-tile', 'mp-draft'); d.innerHTML = GHOST; });
+      tiles.forEach(({ r, c, l, v }) => {
+        const d = cells[r * 15 + c]; if (!d || d.dataset.sig) return;
+        d._ghost = true; d.classList.add('has-tile', 'mp-draft'); d.innerHTML = GHOST;
+        d.querySelector('.tile-letter').textContent = l === ' ' ? '' : l; d.querySelector('.tile-score').textContent = l ? String(v) : '';
+      });
       W.ghost = tiles;
     };
     function onDraft(p) {
       const v = W.view;
       if (!v || v.ended || v.paused || !p || p.game !== v.game || p.turnNo !== v.turnNo || p.seat !== v.current || !Array.isArray(p.tiles)) return;   // only the player on turn can be arranging
       const tiles = [];
-      for (const t of p.tiles.slice(0, 7)) if (t && Number.isInteger(t.r) && Number.isInteger(t.c) && t.r >= 0 && t.r < 15 && t.c >= 0 && t.c < 15) tiles.push({ r: t.r, c: t.c });
+      for (const t of p.tiles.slice(0, 7)) if (t && Number.isInteger(t.r) && Number.isInteger(t.c) && t.r >= 0 && t.r < 15 && t.c >= 0 && t.c < 15) {
+        const ok = typeof t.l === 'string' && ALLOWED_LETTERS().has(t.l) && Number.isInteger(t.v) && t.v >= 0 && t.v <= 10;
+        tiles.push({ r: t.r, c: t.c, l: ok ? t.l : '', v: ok ? t.v : 0 });
+      }
       paintGhosts(tiles);
     }
     function onPing(p) { if (p && Number(p.v) > W.version) { clearTimeout(W.timer); poll(); } }   // a move (or the host switching watching off) happened: fetch it right now
@@ -1007,10 +1030,15 @@
         if (!cfg || cfg.mode !== 'supabase' || !cfg.url || !cfg.anonKey) return;
         if (!window.supabase) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
         const sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'arabicScrabble.watch.auth' }, realtime: { params: { eventsPerSecond: 20 } } });
-        const ch = sb.channel('watch:' + code, { config: { private: false, broadcast: { self: false } } });
+        let me = '';
+        try { me = sessionStorage.getItem('arabicScrabble.watch.id') || ''; } catch (_) {}
+        if (!me) { me = 'w-' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('arabicScrabble.watch.id', me); } catch (_) {} }
+        const ch = sb.channel('watch:' + code, { config: { private: false, broadcast: { self: false }, presence: { key: me } } });
+        const paintViewers = () => { const n = viewerCount(ch), el = q('mw-viewers'); el.textContent = n + ' watching'; el.classList.toggle('mw-hidden', !n); };
+        ch.on('presence', { event: 'sync' }, paintViewers);
         ch.on('broadcast', { event: 'ping' }, (m) => onPing((m && m.payload) || {}))
           .on('broadcast', { event: 'draft' }, (m) => onDraft((m && m.payload) || {}))
-          .subscribe((status) => { const ok = status === 'SUBSCRIBED'; if (ok !== W.rt) { W.rt = ok; if (ok && !W.stopped) { clearTimeout(W.timer); poll(); } } });
+          .subscribe((status) => { const ok = status === 'SUBSCRIBED'; if (ok) { try { ch.track({ at: Date.now() }); } catch (_) {} } if (ok !== W.rt) { W.rt = ok; if (ok && !W.stopped) { clearTimeout(W.timer); poll(); } } });
       } catch (_) { W.rt = false; }
     })();
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !W.stopped) { clearTimeout(W.timer); poll(); } });
@@ -1032,10 +1060,47 @@
     };
     q('mw-water').onclick = () => { const b = $('water-toggle-button'); if (b) b.click(); setTimeout(paintWater, 80); };
     paintTheme(); paintWater();
+    watch3d(root, board, q('mw-boardhost'), q('mw-3d'));
     try { new MutationObserver(() => { paintTheme(); paintWater(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
 
     if (code.length !== 6) { setMsg(T.watchBadLink, T.notFound); W.stopped = true; return; }
     poll();
+  }
+
+  /** 3D for the watch page: the board lies on a wooden table; drag to turn and tilt, pinch or wheel to zoom. Remembered on this device. */
+  function watch3d(root, board, host, button) {
+    const KEY = 'arabicScrabble.watch.3d', HOME = { rx: 42, rz: 0, s: 0.83 };
+    let on = false, v = Object.assign({}, HOME), last = null;
+    try { on = localStorage.getItem(KEY) === '1'; } catch (_) {}
+    const table = document.createElement('div'); table.className = 'mw-table'; table.setAttribute('aria-hidden', 'true'); host.insertBefore(table, board);
+    const paint = () => {
+      v.rx = Math.max(0, Math.min(60, v.rx)); v.s = Math.max(0.55, Math.min(1.8, v.s));
+      host.style.setProperty('--w3-rx', v.rx + 'deg'); host.style.setProperty('--w3-rz', v.rz + 'deg'); host.style.setProperty('--w3-s', v.s);
+    };
+    const set = () => {
+      root.classList.toggle('mw-3d', on); button.textContent = '3D: ' + (on ? 'on' : 'off');
+      if (on) {   // the board's thickness takes the theme's own border colour
+        const m = (getComputedStyle(board).borderTopColor.match(/[\d.]+/g) || [120, 90, 60]).slice(0, 3);
+        [0.7, 0.5].forEach((f, i) => host.style.setProperty('--w3-e' + (i + 1), 'rgb(' + m.map((n) => Math.round(n * f)).join(',') + ')'));
+      }
+      paint(); window.dispatchEvent(new Event('resize'));
+    };
+    button.onclick = () => { on = !on; v = Object.assign({}, HOME); try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {} set(); };
+    new MutationObserver(() => { if (on) setTimeout(set, 80); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    const pts = new Map();
+    const pair = () => { const [a, b] = Array.from(pts.values()); return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1 }; };
+    host.addEventListener('pointerdown', (e) => { if (!on) return; try { host.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) last = pair(); });
+    host.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 1) { v.rz -= dx * 0.35; v.rx -= dy * 0.25; } else if (pts.size === 2) { const n = pair(); v.s *= n.d / last.d; last = n; }
+      paint();
+    });
+    const up = (e) => pts.delete(e.pointerId);
+    host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+    host.addEventListener('dblclick', () => { if (on) { v = Object.assign({}, HOME); paint(); } });
+    host.addEventListener('wheel', (e) => { if (!on) return; e.preventDefault(); v.s *= e.deltaY < 0 ? 1.08 : 0.926; paint(); }, { passive: false });
+    set();
   }
 
   /* ------------------------------------------------------------------ */

@@ -546,7 +546,6 @@ function actSetQuran(G, seat, a) {
 
 /** The host switches the read-only watch link on or off (any time). Watchers only ever get publicView(): no racks, no bag. */
 function actSetWatch(G, seat, a) {
-  if (seat !== 1) return err('not_host');
   if (typeof a.on !== 'boolean') return err('bad_action');
   if (!!G.watch === a.on) return { G, rackChanged: [] };
   G.watch = a.on;

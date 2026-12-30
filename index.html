@@ -642,7 +642,7 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
             }
         }
     </script>
-    <link rel="stylesheet" href="multiplayer.css">
+    <link rel="stylesheet" href="multiplayer.css?v=w1">
 <style id="floating-layout-overrides">
 /* Independently floating play areas: the original game palette, fonts, tiles and control styling are retained. */
 html { height: 100%; min-height: 100vh; overflow: hidden; overscroll-behavior: none; }
@@ -4132,7 +4132,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
     </script>
 
 
-    <script src="multiplayer.js?v=hh1"></script>
+    <script src="multiplayer.js?v=w1"></script>
 
     <script id="independent-floating-layout">
         // Independent floating layout for the board, both player stations, status area, and each main action button.
@@ -11498,6 +11498,17 @@ html body.td-on:not(#_):not(#__) #game-board > .square.has-tile { overflow:visib
 html body.td-on:not(#_):not(#__) #game-board > .square.has-tile > .tile { transform:translateZ(7px) !important; overflow:visible !important; border-radius:4px; box-shadow:0 1px 0 var(--td-e1), 0 2px 0 var(--td-e1), 0 3px 0 var(--td-e2), 0 4px 0 var(--td-e3), 1px 8px 7px rgba(0,0,0,.5) !important; }
 html body.td-on:not(#_):not(#__) .jv-scan { display:none !important; }
 html body.td-on:not(#_):not(#__) #game-board::before, html body.td-on:not(#_):not(#__) #game-board::after { display:none !important; }
+/* the wooden table everything stands on: it turns and tilts together with the board */
+.td-table { display:none; }
+html body.td-on > .td-table { display:block; position:fixed; z-index:-1; margin:0; pointer-events:none; transform-origin:50% 50%;
+  background:
+    radial-gradient(ellipse 62% 48% at 50% 46%, rgba(255,226,170,.30), rgba(255,226,170,0) 70%),
+    radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%),
+    repeating-linear-gradient(91deg, rgba(40,18,4,.20) 0 2px, rgba(0,0,0,0) 2px 9px, rgba(255,210,150,.07) 9px 12px, rgba(0,0,0,0) 12px 23px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 19.6%, rgba(20,8,0,.45) 19.6% 20%),
+    linear-gradient(90deg, #5a3218, #7a4a26 30%, #63381c 55%, #7d4c28 80%, #57301a);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 3px rgba(255,214,160,.18), inset 0 0 0 12px rgba(38,17,5,.55), 0 26px 50px rgba(0,0,0,.6); }
 /* real side walls: four faces folded back from the board's edges, so the thickness stays clean at every angle */
 .td-side { display:none; }
 html body.td-on:not(#_):not(#__) #game-board > .td-side { display:block; position:absolute; margin:0; padding:0; pointer-events:none; background:var(--td-base); }
@@ -11612,6 +11623,16 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   /* one scene: the two racks get the very same camera as the board (same centre, same perspective), then stand at its near and far edges */
   var stage = document.createElement('div'); stage.className = 'td-seat';
   var look = '';
+  var table = document.createElement('div'); table.className = 'td-table'; table.setAttribute('aria-hidden', 'true'); document.body.appendChild(table);
+  function camera() { return 'perspective(1400px) rotateX(' + v.rx + 'deg) rotateZ(' + v.rz + 'deg) scale3d(' + v.s + ',' + v.s + ',' + v.s + ') translateZ(-16px)'; }
+  function layTable() {
+    var p = board.offsetParent || document.body, o = p.getBoundingClientRect(), W = board.offsetWidth, H = board.offsetHeight;
+    var tw = W * 1.34, th = H * 1.72;
+    table.style.width = tw + 'px'; table.style.height = th + 'px';
+    table.style.left = (o.left + p.clientLeft + board.offsetLeft + W / 2 - tw / 2) + 'px';
+    table.style.top = (o.top + p.clientTop + board.offsetTop + H / 2 - th / 2) + 'px';
+    table.style.transform = camera();
+  }
   function paint(racks) {
     var card = document.querySelector('#player-racks-container .player-area:not(.player-turn)') || document.querySelector('#player-racks-container .player-area');
     var rs = getComputedStyle(card.querySelector(".rack") || racks[0]), cs = getComputedStyle(card), bs = getComputedStyle(board);
@@ -11682,6 +11703,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
       headsHome(); stage.remove(); return;
     }
     if (stage.parentNode !== board.parentNode) board.parentNode.appendChild(stage);
+    layTable();
     var theme = (document.body.className.match(/\S+-(mode|tf|ruqah)\b/g) || []).join(' ');
     if (theme !== look) { look = theme; home(racks); paint(racks); }
     racks.forEach(function (r) {
@@ -11720,6 +11742,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
     if (!geo) return;
     var D = Math.PI / 180, cam = 'perspective(1400px) rotateX(' + v.rx + 'deg) rotateZ(' + v.rz + 'deg) ';
     board.style.setProperty('transform', cam + 'scale(' + v.s + ')', 'important');
+    table.style.transform = camera();
     var out = geo.H / 2 + geo.bw + 18 + Math.max(geo.hs[0], geo.hs[1]) / 2 / Math.cos(v.rx * D);
     geo.racks.forEach(function (r, i) {
       var dir = i === geo.near ? 1 : -1;
@@ -11798,6 +11821,19 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   };
   var facesDue = 0;
   new MutationObserver(function () { if (!facesDue) facesDue = requestAnimationFrame(function () { facesDue = 0; faces(); }); }).observe(board, { childList: true, subtree: true });   // many letter changes, one measuring
+  /* a newly laid tile falls onto the board and settles with one small bounce (the separate "translate" property leaves the 3D transform alone) */
+  var lying = null;
+  new MutationObserver(function () {
+    var now = new Set(), fresh = [];
+    board.querySelectorAll(':scope > .square').forEach(function (q, i) { if (q.classList.contains('has-tile')) { now.add(i); if (lying && !lying.has(i)) fresh.push(q); } });
+    lying = now;
+    if (!on() || fresh.length > 7 || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    fresh.forEach(function (q, n) {
+      var t = q.querySelector(':scope > .tile'); if (!t || !t.animate) return;
+      t.animate([{ translate: '0 0 80px' }, { translate: '0 0 0', offset: 0.62, easing: 'ease-out' }, { translate: '0 0 10px', offset: 0.8, easing: 'ease-in' }, { translate: '0 0 0' }],
+        { duration: 430, delay: n * 45, easing: 'cubic-bezier(.45,0,.9,.6)', fill: 'backwards' });
+    });
+  }).observe(board, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} }
   /* side colours of the board and tiles follow the theme's own board border */
   function edges() {
