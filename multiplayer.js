@@ -1068,9 +1068,10 @@
   }
 
   /** 3D for the watch page: the board lies on a wooden table. Drag to turn and tilt; pinch or wheel to zoom; two fingers also move it.
-   *  The camera glides towards where the fingers ask, and only two transforms are written per screen frame, so it stays smooth. */
+   *  The camera glides towards where the fingers ask. In 3D the board is always laid out at one fixed size (BASE) and only shrunk or grown
+   *  as a picture, so letters and points never move on their tiles, whatever the screen, its direction or the zoom. */
   function watch3d(root, board, host, button) {
-    const KEY = 'arabicScrabble.watch.3d', HOME = { rx: 40, rz: 0, s: 1, x: 0, y: 0 }, KEYS = ['rx', 'rz', 's', 'x', 'y'];
+    const BASE = 750, KEY = 'arabicScrabble.watch.3d', HOME = { rx: 40, rz: 0, s: 1, x: 0, y: 0 }, KEYS = ['rx', 'rz', 's', 'x', 'y'];
     let on = false, want = Object.assign({}, HOME), cur = Object.assign({}, HOME), frame = 0, then = 0, size = 0, lift = 0, mid = { x: 0, y: 0 };
     try { on = localStorage.getItem(KEY) === '1'; } catch (_) {}
     const table = document.createElement('div'); table.className = 'mw-table'; table.setAttribute('aria-hidden', 'true'); host.insertBefore(table, board);
@@ -1082,7 +1083,7 @@
     };
     // zoom and move come before the perspective: the picture only gets bigger or slides, its shape never warps
     const camera = (o) => 'translate(' + o.x.toFixed(2) + 'px,' + o.y.toFixed(2) + 'px) scale(' + o.s.toFixed(4) + ') perspective(1400px) rotateX(' + o.rx.toFixed(2) + 'deg) rotateZ(' + o.rz.toFixed(2) + 'deg)';
-    const draw = () => { const t = camera(cur); board.style.setProperty('transform', t, 'important'); table.style.transform = t + ' translateZ(-16px)'; };
+    const draw = () => { const t = camera(cur), k = (size / BASE).toFixed(5); board.style.setProperty('transform', t + ' scale3d(' + k + ',' + k + ',' + k + ')', 'important'); table.style.transform = t + ' translateZ(-16px)'; };
     const step = (now) => {
       const k = 1 - Math.exp(-Math.min(50, now - then || 16) / 55); then = now;
       let far = 0;
@@ -1090,9 +1091,9 @@
       if (far < 0.15) Object.assign(cur, want);
       draw();
       if (far >= 0.15 || pts.size) frame = requestAnimationFrame(step);
-      else { frame = 0; board.style.willChange = table.style.willChange = ''; }   // at rest the browser redraws the letters sharp
+      else frame = 0;
     };
-    const go = () => { clamp(want); if (!frame) { then = performance.now(); board.style.willChange = table.style.willChange = 'transform'; frame = requestAnimationFrame(step); } };
+    const go = () => { clamp(want); if (!frame) { then = performance.now(); frame = requestAnimationFrame(step); } };
     const box = (el, x, y, w, h) => { el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('width', w + 'px', 'important'); el.style.setProperty('height', h + 'px', 'important'); };
     /* the board is sized so that the whole table, seen from the home view, just fits the free space */
     const fit = () => {
@@ -1101,7 +1102,7 @@
       size = Math.min(W, H);
       for (let i = 0; i < 4; i++) {
         const pad = size * 0.08, x = (W - size) / 2, y = (H - size) / 2;
-        box(board, x, y, size, size); box(table, x - pad, y - pad, size + 2 * pad, size + 2 * pad);
+        box(table, x - pad, y - pad, size + 2 * pad, size + 2 * pad);
         table.style.transform = camera(HOME) + ' translateZ(-16px)';
         const r = table.getBoundingClientRect(); if (!r.width) break;
         const f = Math.min(W / r.width, H / r.height) * 0.97;
@@ -1114,7 +1115,7 @@
       const r = table.getBoundingClientRect(), o = host.getBoundingClientRect();
       lift = (o.top + H / 2) - (r.top + r.height / 2);
       const y = (H - size) / 2 + lift;
-      box(board, x, y, size, size); box(table, x - pad, y - pad, size + 2 * pad, size + 2 * pad);
+      box(board, (W - BASE) / 2, (H - BASE) / 2 + lift, BASE, BASE); box(table, x - pad, y - pad, size + 2 * pad, size + 2 * pad);
       draw();
       window.dispatchEvent(new Event('mw-board'));
     };
@@ -1132,7 +1133,7 @@
       marks();
       if (!on) {
         cancelAnimationFrame(frame); frame = 0;
-        ['transform', 'left', 'top', 'width', 'height', 'background-color'].forEach((n) => board.style.removeProperty(n)); board.style.willChange = '';
+        ['transform', 'left', 'top', 'width', 'height', 'background-color'].forEach((n) => board.style.removeProperty(n));
         window.dispatchEvent(new Event('mw-board')); return;
       }
       const m = (getComputedStyle(board).borderTopColor.match(/[\d.]+/g) || [120, 90, 60]).slice(0, 3);   // the board's thickness takes the theme's border colour
