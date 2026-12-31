@@ -323,3 +323,11 @@ html body > #mp-watch ~ .game-container, html.mp-watching body > .game-container
 html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot button:not(#_) { border-image: none !important; box-shadow: none !important; border: 1px solid rgba(255,255,255,.3) !important; animation: none !important; }
 html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot:not(#_)::before, html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot:not(#_)::after { display: none !important; }
 html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot:not(#_):not(#_) { background: rgba(14,10,8,.82) !important; border: 1px solid rgba(255,214,140,.35) !important; border-image: none !important; }
+
+/* smooth zoom and turning: only while moving, the board and table are moved as one picture by the graphics chip; nothing else animates meanwhile */
+#mp-watch.mw-3d #mw-boardhost { touch-action: none; }
+#mp-watch.mw-3d #mw-boardhost[data-moving] .mw-table, html body #mp-watch.mw-3d:not(#_):not(#__) #mw-boardhost[data-moving] #game-board { will-change: transform !important; }
+html body #mp-watch.mw-3d:not(#_):not(#__) #mw-boardhost[data-moving] #game-board * { animation-play-state: paused !important; transition: none !important; }
+#mp-watch.mw-3d:has(#mw-boardhost[data-moving]) :is(.mw-top, .mw-foot, .mw-players > *, #mw-msg) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* the game hidden behind the watch page stops animating, so it takes no frames away */
+html.mp-watching body > .game-container, html.mp-watching body > .game-container * { animation-play-state: paused !important; }

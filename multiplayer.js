@@ -1107,21 +1107,22 @@
     const camera = (o) => 'translate(' + o.x.toFixed(2) + 'px,' + o.y.toFixed(2) + 'px) scale(' + o.s.toFixed(4) + ') perspective(1400px) rotateX(' + o.rx.toFixed(2) + 'deg) rotateZ(' + o.rz.toFixed(2) + 'deg)';
     const draw = () => { const t = camera(cur), k = (size / BASE).toFixed(5); board.style.setProperty('transform', t + ' scale3d(' + k + ',' + k + ',' + k + ')', 'important'); table.style.transform = t + ' translateZ(-16px)'; };
     const step = (now) => {
-      const k = 1 - Math.exp(-Math.min(50, now - then || 16) / 55); then = now;
+      const k = 1 - Math.exp(-Math.max(1, Math.min(50, now - then)) / (pts.size ? 30 : 110)); then = now;
       let far = 0;
       KEYS.forEach((n) => { const d = want[n] - cur[n]; cur[n] += d * k; far = Math.max(far, Math.abs(n === 's' ? d * 500 : d)); });
       if (far < 0.15) Object.assign(cur, want);
       draw();
       if (far >= 0.15 || pts.size) frame = requestAnimationFrame(step);
-      else frame = 0;
+      else { frame = 0; rest = setTimeout(() => host.removeAttribute('data-moving'), 160); }
     };
-    const go = () => { clamp(want); if (!frame) { then = performance.now(); frame = requestAnimationFrame(step); } };
+    let rest = 0;
+    const go = () => { clamp(want); clearTimeout(rest); host.setAttribute('data-moving', ''); if (!frame) { then = performance.now(); frame = requestAnimationFrame(step); } };
     const box = (el, x, y, w, h) => { el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('width', w + 'px', 'important'); el.style.setProperty('height', h + 'px', 'important'); };
     /* the board is sized so that the whole table, seen from the home view, just fits the free space */
     const fit = () => {
       if (!live()) return;
       const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
-      size = Math.min(W, H);
+      const before = size; size = Math.min(W, H);
       // the board is laid out as wide as the game's own board on this device (the same whichever way it is held): same thickness, same tiles
       BASE = Math.max(360, Math.min(700, Math.min(window.innerWidth, window.innerHeight) - 10));
       for (let i = 0; i < 4; i++) {
@@ -1134,6 +1135,7 @@
         size = Math.floor(size * f);
       }
       // perspective makes the near half look bigger than the far half: slide the scene so what is seen sits in the middle
+      if (before) [want, cur].forEach((o) => { o.x *= size / before; o.y *= size / before; });
       const x = (W - size) / 2, pad = size * 0.08;
       table.style.transform = camera(HOME) + ' translateZ(-16px)';
       const r = table.getBoundingClientRect(), o = host.getBoundingClientRect();
@@ -1198,7 +1200,8 @@
     try { new ResizeObserver(() => fit()).observe(host); } catch (_) { window.addEventListener('resize', fit); }
 
     const pts = new Map(); let last = null, tap = 0;
-    const pair = () => { const [a, b] = Array.from(pts.values()); return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    const pair = () => { const [a, b] = Array.from(pts.values()); return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    let fling = { x: 0, y: 0, t: 0 }, two = false;   // speed of the last one-finger move; whether this touch has been a two-finger one
     const centre = () => { const r = host.getBoundingClientRect(); mid = { x: r.left + r.width / 2, y: r.top + r.height / 2 + lift }; };
     // zoom towards the point under the fingers (or the mouse): that point stays where it is
     const zoom = (f, px, py) => { const s = Math.max(0.7, Math.min(3, want.s * f)), r = s / want.s; want.x = px - mid.x - (px - mid.x - want.x) * r; want.y = py - mid.y - (py - mid.y - want.y) * r; want.s = s; if (s <= 1) { want.x *= 0.8; want.y *= 0.8; } };
@@ -1206,6 +1209,8 @@
       if (!live()) return;
       try { host.setPointerCapture(e.pointerId); } catch (_) {}
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); centre();
+      Object.assign(want, cur); fling = { x: 0, y: 0, t: 0 };   // a finger put down stops the glide where it is
+      if (pts.size === 1) two = false; else two = true;
       if (pts.size === 2) last = pair();
       if (pts.size === 1) { const now = Date.now(); if (now - tap < 300) home.onclick(); tap = now; }
     });
@@ -1213,11 +1218,20 @@
       const p = pts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
       if (Math.abs(dx) + Math.abs(dy) > 2) tap = 0;
-      if (pts.size === 1) { want.rz -= dx * 0.35; want.rx -= dy * 0.25; }
-      else if (pts.size === 2) { const n = pair(); zoom(n.d / last.d, n.x, n.y); want.x += n.x - last.x; want.y += n.y - last.y; last = n; }
+      if (pts.size === 1 && !two) {
+        want.rz -= dx * 0.35; want.rx -= dy * 0.25;
+        const now = performance.now(), dt = Math.max(8, now - (fling.t || now - 16)); fling = { x: dx / dt * 0.6 + fling.x * 0.4, y: dy / dt * 0.6 + fling.y * 0.4, t: now };
+      } else if (pts.size === 2) {
+        const n = pair(); zoom(n.d / last.d, n.x, n.y); want.x += n.x - last.x; want.y += n.y - last.y;
+        want.rz += ((n.a - last.a + 540) % 360) - 180; last = n;
+      }
       go();
     });
-    const up = (e) => { pts.delete(e.pointerId); };
+    const up = (e) => {
+      if (!pts.delete(e.pointerId) || pts.size) return;
+      if (!two && e.type === 'pointerup' && performance.now() - fling.t < 80) { want.rz -= fling.x * 40; want.rx -= fling.y * 25; }
+      fling = { x: 0, y: 0, t: 0 }; go();
+    };
     host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up); host.addEventListener('lostpointercapture', up);
     host.addEventListener('wheel', (e) => { if (!live()) return; e.preventDefault(); centre(); zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); go(); }, { passive: false });
     // no page zoom underneath (iPhone)
