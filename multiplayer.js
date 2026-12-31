@@ -1188,19 +1188,14 @@
         board.querySelectorAll('.square.lw-tile').forEach((n) => n.classList.remove('lw-tile'));
         window.dispatchEvent(new Event('mw-board')); return;
       }
-      if (window.__warmFonts) window.__warmFonts();
-      borrow(); dress(); fit(); if (window.recenterTileLettersNow) window.recenterTileLettersNow(board); likeTheGame();
+      borrow(); dress(); fit(); likeTheGame();
       clearTimeout(settle); settle = setTimeout(likeTheGame, 500);   // colours and letter sizes once more, when the theme has settled
     };
     button.onclick = () => { on = !on; want = Object.assign({}, HOME); cur = Object.assign({}, HOME); try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {} set(); };
     home.onclick = () => { want = Object.assign({}, HOME, { rz: Math.round(cur.rz / 360) * 360 }); go(); };
     let due = 0;
     const later = () => { clearTimeout(due); due = setTimeout(set, 120); };
-    // a new theme is applied at once; any other change of the page's classes still waits a moment
-    const themeOf = () => (document.body.className.match(/\S+-(mode|tf|ruqah)\b/g) || []).join(' ');
-    let theme = themeOf();
-    new MutationObserver(() => { const t = themeOf(); if (t !== theme && on) { theme = t; clearTimeout(due); set(); } else { theme = t; later(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => requestAnimationFrame(likeTheGame));
+    new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ['class'] });   // the game screen appearing or going away
     try { new ResizeObserver(() => fit()).observe(host); } catch (_) { window.addEventListener('resize', fit); }
 
