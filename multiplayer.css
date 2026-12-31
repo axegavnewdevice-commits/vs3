@@ -308,3 +308,9 @@ html body #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile { overflow: vis
 html body #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile > .tile { transform: translateZ(7px) !important; overflow: visible !important; border-radius: 4px;
   box-shadow: 0 1px 0 var(--w3-e1), 0 2px 0 var(--w3-e1), 0 3px 0 var(--w3-e2), 0 4px 0 var(--w3-e2), 1px 8px 7px rgba(0,0,0,.5) !important; }
 html body.circle-mode #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile > .tile { border-radius: 50% !important; }
+
+/* water theme, 3D: tiles look exactly as on the player page (flat maroon tile, no light-coloured base under it, champagne last word) */
+html body.pop-mode #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile > .tile { border-radius: 12% !important; box-shadow: 1px 3px 6px rgba(0,0,0,.4) !important; }
+html body.pop-mode #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile:has(> .mw-ring) > .tile { box-shadow: 0 0 9px 1px #e3c9a0, 1px 3px 6px rgba(0,0,0,.4) !important; }
+html body.pop-mode #mp-watch.mw-3d:not(#_):not(#__) #game-board > .square.has-tile:has(> .mw-ring) > .tile > .tile-content { box-shadow: inset 0 0 0 4.2cqw #e3c9a0 !important; }
+html body.pop-mode #mp-watch.mw-3d:not(#_) #game-board > .square > .mw-ring { display: none !important; }
