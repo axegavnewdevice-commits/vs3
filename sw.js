@@ -1,5 +1,5 @@
 /* Arabic Scrabble service worker — bump CACHE_VERSION on every deploy. */
-const CACHE_VERSION = 'v579';
+const CACHE_VERSION = 'v580';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const SCOPE = self.registration.scope; // works at the domain root or in a sub-folder
@@ -24,13 +24,23 @@ const SHELL_FILES = [
   'welcome-portrait.jpg', 'welcome-landscape.jpg'
 ].map((p) => new URL(p, SCOPE).href);
 
+const CORE = /^($|(multiplayer|chat|fire-border|wordcheck)\.(js|css)|heaven-hell\.css|words\.bin)/;
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    // One missing file must never block installation, so add files individually.
-    await Promise.allSettled(SHELL_FILES.map((u) => cache.add(new Request(u, { cache: 'reload' }))));
-    await self.skipWaiting();
+    const add = (u) => cache.add(new Request(u, { cache: 'reload' }));
+    // The game itself must arrive complete: if one of these fails, this version is not installed and the old one stays.
+    const core = SHELL_FILES.filter((u) => CORE.test(u.slice(SCOPE.length)));
+    await Promise.all(core.map(add));
+    // Everything else: one missing file never blocks installation.
+    await Promise.allSettled(SHELL_FILES.filter((u) => !core.includes(u)).map(add));
+    // No skipWaiting here: the new version waits until the player taps "update" (or until the game is fully closed).
   })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -54,19 +64,14 @@ self.addEventListener('fetch', (event) => {
   // Live Firebase API traffic is never cached.
   if (/(firestore|identitytoolkit|securetoken)\.googleapis\.com$/.test(url.hostname)) return;
 
-  // Page loads: show the saved page at once (no blank screen while the network answers), refresh it in the background.
-  // First ever visit (nothing saved yet) or no saved copy: network, then offline fallback.
+  // Page loads: the saved page of THIS version, at once. A newer page arrives only with a newer service worker,
+  // so the page and its files always match. Nothing saved: network, then offline message.
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const shell = await caches.open(SHELL_CACHE);
-      const key = new URL('./', SCOPE).href;
-      const saved = (await shell.match(key)) || (await caches.match(request, { ignoreSearch: true }));
-      const refresh = fetch(request)
-        .then((response) => { if (response && response.ok) shell.put(key, response.clone()); return response; })
-        .catch(() => null);
-      if (saved) { event.waitUntil(refresh); return saved; }
-      const response = await refresh;
-      return response || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+      const saved = (await shell.match(new URL('./', SCOPE).href)) || (await caches.match(request, { ignoreSearch: true }));
+      if (saved) return saved;
+      return fetch(request).catch(() => new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } }));
     })());
     return;
   }
@@ -91,10 +96,12 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Same-origin files + CDN assets: cache first, refresh in the background.
+  // Files saved at install belong to this version and are not refreshed behind its back.
   event.respondWith((async () => {
+    const own = await (await caches.open(SHELL_CACHE)).match(request);
+    if (own) return own;
     const cache = await caches.open(RUNTIME_CACHE);
-    // Also look in the shell cache: files saved at install (words.bin, wordcheck.js, multiplayer.js, icons ...) live there, so they work offline even if never fetched before.
-    const cached = (await cache.match(request)) || (await (await caches.open(SHELL_CACHE)).match(request));
+    const cached = await cache.match(request);
     const network = fetch(request)
       .then((response) => {
         if (response && (response.ok || response.type === 'opaque')) cache.put(request, response.clone());

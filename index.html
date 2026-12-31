@@ -8177,12 +8177,53 @@ html body.girly-mode .sq-star {
     </script>
 
     <script>
-        // Register the PWA only on secure origins (HTTPS or localhost); this adds no visible UI.
+        // Register the PWA only on secure origins (HTTPS or localhost).
+        // When a new version has fully downloaded, a small notice offers "update": one tap, one reload.
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((error) => {
-                    console.warn('Service worker registration failed:', error);
-                });
+                const sw = navigator.serviceWorker, hadOne = !!sw.controller;
+                let reg = null, box = null, tapped = false, later = false, stale = false;
+                const reload = () => { if (reload.done) return; reload.done = true; location.reload(); };   // the running game is saved on the way out
+                const hide = () => { if (box) { box.remove(); box = null; } };
+                /* the notice wears the colours of the current theme's player card, and sits away from the buttons: top in 3D, bottom otherwise */
+                const dress = () => {
+                    const card = document.getElementById('player-1-area'); if (!box || !card) return;
+                    const c = getComputedStyle(card), name = card.querySelector('.player-name-text') || card, solid = c.backgroundColor !== 'rgba(0, 0, 0, 0)';
+                    box.style.backgroundColor = solid ? c.backgroundColor : '#1f2937';
+                    box.style.backgroundImage = c.backgroundImage;
+                    box.style.color = getComputedStyle(name).color;
+                    box.style.borderColor = parseFloat(c.borderTopWidth) ? c.borderTopColor : 'rgba(255,255,255,.35)';
+                    const top = document.body.classList.contains('td-on') || !!document.querySelector('#mp-watch.mw-3d');
+                    box.style.top = top ? 'calc(env(safe-area-inset-top, 0px) + 8px)' : 'auto';
+                    box.style.bottom = top ? 'auto' : 'calc(env(safe-area-inset-bottom, 0px) + 10px)';
+                };
+                const show = () => {
+                    if (box || later || tapped) return;
+                    box = document.createElement('div'); box.id = 'update-notice'; box.setAttribute('role', 'status');
+                    box.style.cssText = 'position:fixed;left:0;right:0;margin:0 auto;width:calc(100% - 24px);max-width:420px;box-sizing:border-box;z-index:2147483600;display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid;border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.55);direction:ltr;text-transform:lowercase;font:700 15px system-ui,sans-serif';
+                    const text = document.createElement('span'); text.textContent = 'new version available'; text.style.cssText = 'flex:1;min-width:0';
+                    const button = (label, css, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'flex:none;min-height:40px;padding:0 16px;border-radius:10px;font:inherit;text-transform:lowercase;cursor:pointer;touch-action:manipulation;' + css; b.onclick = act; return b; };
+                    box.append(text,
+                        button('update', 'background:#f4e2ae;color:#1a1a1a;border:0', (e) => {
+                            tapped = true; e.target.textContent = 'updating…'; e.target.disabled = true;
+                            if (!stale && reg && reg.waiting) { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); setTimeout(reload, 8000); } else reload();
+                        }),
+                        button('later', 'background:transparent;color:inherit;border:1.5px solid currentColor', () => { later = true; hide(); }));
+                    document.documentElement.appendChild(box); dress();
+                };
+                setInterval(dress, 1000);   // theme or 3D switched while the notice is up
+                // the new version took over: reload where "update" was tapped; other open windows are only told
+                sw.addEventListener('controllerchange', () => { if (tapped) reload(); else if (hadOne) { stale = true; show(); } });
+                sw.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((r) => {
+                    reg = r;
+                    const ready = () => { if (reg.waiting && sw.controller) show(); };
+                    const watch = () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') ready(); }); };
+                    reg.addEventListener('updatefound', watch); watch(); ready();
+                    const check = () => { reg.update().catch(() => {}); ready(); };
+                    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { later = false; check(); } });
+                    window.addEventListener('online', check);
+                    setInterval(check, 15 * 60 * 1000);
+                }).catch((error) => { console.warn('Service worker registration failed:', error); });
             });
         }
     </script>
