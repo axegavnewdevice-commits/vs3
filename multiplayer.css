@@ -286,10 +286,14 @@ html.mp-watching #water-layer, html.mp-watching #water-koi { z-index: 2147483001
 #mp-watch #mw-sound { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%209v6h4l5%204V5L8%209H4z%27/%3E%3Cpath%20d%3D%27M16.500%208.500a5%205%200%20010%207M19%206a9%209%200%20010%2012%27/%3E%3C/svg%3E"); }
 #mp-watch #mw-leave { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%204H5v16h5M15%208l4%204-4%204M19%2012H9%27/%3E%3C/svg%3E"); }
 @media (orientation: landscape) {
-  #mp-watch.mw-3d:not(.mw-nogame) .mw-wrap { grid-template-columns: minmax(0, 1fr) clamp(170px, 24vw, 320px) auto; grid-template-rows: auto auto auto auto minmax(0, 1fr); column-gap: 8px;
-    grid-template-areas: "stage top dock" "stage players dock" "stage last dock" "stage info dock" "stage . dock"; }
+  /* two side columns of the same width, so the board is in the exact middle of the screen */
+  #mp-watch.mw-3d:not(.mw-nogame) .mw-wrap { --side: clamp(140px, 21vw, 300px); grid-template-columns: var(--side) minmax(0, 1fr) var(--side); grid-template-rows: auto auto minmax(0, 1fr) auto auto; column-gap: 8px;
+    grid-template-areas: "top stage dock" "players stage dock" ". stage dock" "last stage dock" "info stage dock"; }
+  #mp-watch.mw-3d:not(.mw-nogame) .mw-top { flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+  #mp-watch.mw-3d:not(.mw-nogame) .mw-players { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  #mp-watch.mw-3d:not(.mw-nogame) .mw-p { flex: none; width: auto; }
   #mp-watch.mw-3d:not(.mw-nogame) .mw-foot { flex-direction: column; justify-self: end; align-self: center; max-height: 100%; }
-  #mp-watch.mw-3d:not(.mw-nogame) .mw-foot button { width: clamp(34px, 11vh, 58px); height: clamp(34px, 11vh, 58px); }
+  #mp-watch.mw-3d:not(.mw-nogame) .mw-foot button { width: clamp(30px, 10.5vh, 58px); height: clamp(30px, 10.5vh, 58px); }
 }
 /* the scene: table and board share one camera; the script places them and writes their transforms */
 #mp-watch.mw-3d:not(.mw-nogame) .mw-table { display: block; position: absolute; pointer-events: none; transform-origin: 50% 50%;
@@ -301,16 +305,21 @@ html.mp-watching #water-layer, html.mp-watching #water-koi { z-index: 2147483001
     linear-gradient(90deg, #5a3218, #7a4a26 30%, #63381c 55%, #7d4c28 80%, #57301a);
   border-radius: 28px;
   box-shadow: inset 0 0 0 3px rgba(255,214,160,.18), inset 0 0 0 12px rgba(38,17,5,.55), 0 26px 50px rgba(0,0,0,.6); }
-html body #mp-watch.mw-3d:not(.mw-nogame):not(#_) #game-board { position: absolute !important; max-width: none !important; margin: 0 !important; overflow: visible !important; contain: none !important; filter: none !important; transform-style: preserve-3d !important; transition: none !important; transform-origin: 50% 50% !important;
-  box-shadow: 0 1px 0 var(--w3-e1), 0 3px 0 var(--w3-e1), 0 5px 0 var(--w3-e2), 0 8px 0 var(--w3-e2), 4px 18px 22px rgba(0,0,0,.6) !important; }
-html body #mp-watch.mw-3d:not(#_) #game-board > .square { transform-style: preserve-3d !important; }
-html body #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile { overflow: visible !important; }
-html body #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile > .tile { transform: translateZ(7px) !important; overflow: visible !important; border-radius: 4px;
-  box-shadow: 0 1px 0 var(--w3-e1), 0 2px 0 var(--w3-e1), 0 3px 0 var(--w3-e2), 0 4px 0 var(--w3-e2), 1px 8px 7px rgba(0,0,0,.5) !important; }
-html body.circle-mode #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile > .tile { border-radius: 50% !important; }
+html body #mp-watch.mw-3d:not(.mw-nogame):not(#_) #game-board { position: absolute !important; max-width: none !important; margin: 0 !important; transition: none !important; transform-origin: 50% 50% !important; }
+/* the board's 3D look itself (thickness, tiles, last word) is the game's own: see borrow() in multiplayer.js */
+#mp-watch.mw-3d #game-board .mw-ring { display: none; }
+#mp-watch #mw-full::before { content: ''; }
+#mp-watch #mw-full { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%209V4h5M15%204h5v5M20%2015v5h-5M9%2020H4v-5%27/%3E%3C/svg%3E"); }
+#mp-watch .mw-hint { position: fixed; left: 12px; right: 12px; margin: 0 auto; max-width: 420px; top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 20; padding: 12px 14px; border-radius: 12px; background: #111; color: #fff; border: 1px solid #888; font: 600 14px/1.4 system-ui, sans-serif; text-align: center; text-transform: lowercase; }
 
-/* water theme, 3D: tiles look exactly as on the player page (flat maroon tile, no light-coloured base under it, champagne last word) */
-html body.pop-mode #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile > .tile { border-radius: 12% !important; box-shadow: 1px 3px 6px rgba(0,0,0,.4) !important; }
-html body.pop-mode #mp-watch.mw-3d:not(#_) #game-board > .square.has-tile:has(> .mw-ring) > .tile { box-shadow: 0 0 9px 1px #e3c9a0, 1px 3px 6px rgba(0,0,0,.4) !important; }
-html body.pop-mode #mp-watch.mw-3d:not(#_):not(#__) #game-board > .square.has-tile:has(> .mw-ring) > .tile > .tile-content { box-shadow: inset 0 0 0 4.2cqw #e3c9a0 !important; }
-html body.pop-mode #mp-watch.mw-3d:not(#_) #game-board > .square > .mw-ring { display: none !important; }
+/* the game underneath never shows through the watch page (themes whose page colour is drawn in layers) */
+html.mp-watching #player-racks-container, html.mp-watching #game-controls, html.mp-watching body > :not(#mp-watch) #game-board { opacity: 0 !important; pointer-events: none !important; }
+/* dock icons stay clean whatever a theme puts on its buttons */
+html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot button:not(#_) { background-image: none !important; background-color: var(--dk-btn, #333) !important; border-radius: 50% !important; }
+html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot button:not(#_)::after { display: none !important; }
+html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot button:not(#_):not(#mw-3d)::before { content: '' !important; display: block !important; position: static !important; inset: auto !important; transform: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; opacity: 1 !important;
+  width: 24px !important; height: 24px !important; background: currentColor !important; -webkit-mask: var(--ic) center / contain no-repeat !important; mask: var(--ic) center / contain no-repeat !important; }
+html body > #mp-watch ~ .game-container, html.mp-watching body > .game-container, html body:has(> #mp-watch) > .game-container { opacity: 0 !important; pointer-events: none !important; }
+html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot button:not(#_) { border-image: none !important; box-shadow: none !important; border: 1px solid rgba(255,255,255,.3) !important; animation: none !important; }
+html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot:not(#_)::before, html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot:not(#_)::after { display: none !important; }
+html body #mp-watch.mw-3d:not(.mw-nogame) .mw-foot:not(#_):not(#_) { background: rgba(14,10,8,.82) !important; border: 1px solid rgba(255,214,140,.35) !important; border-image: none !important; }

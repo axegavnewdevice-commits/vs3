@@ -932,6 +932,8 @@
         if (want && !ring) { const e = document.createElement('i'); e.className = 'mw-ring'; d.appendChild(e); }
         else if (!want && ring) ring.remove();
       }
+      root._lastWord = Array.isArray(v.lastWord) ? v.lastWord.map(([r, c]) => ({ r, c })) : null;
+      if (root._like3d) root._like3d();
       // what happened last
       const h = Array.isArray(v.history) && v.history.length ? v.history[v.history.length - 1] : null;
       const who = (s) => W.names[s] || ('player ' + s);
@@ -1071,11 +1073,31 @@
    *  The camera glides towards where the fingers ask. In 3D the board is always laid out at one fixed size (BASE) and only shrunk or grown
    *  as a picture, so letters and points never move on their tiles, whatever the screen, its direction or the zoom. */
   function watch3d(root, board, host, button) {
-    const BASE = 750, KEY = 'arabicScrabble.watch.3d', HOME = { rx: 40, rz: 0, s: 1, x: 0, y: 0 }, KEYS = ['rx', 'rz', 's', 'x', 'y'];
-    let on = false, want = Object.assign({}, HOME), cur = Object.assign({}, HOME), frame = 0, then = 0, size = 0, lift = 0, mid = { x: 0, y: 0 };
-    try { on = localStorage.getItem(KEY) === '1'; } catch (_) {}
+    const KEY = 'arabicScrabble.watch.3d', HOME = { rx: 40, rz: 0, s: 1, x: 0, y: 0 }, KEYS = ['rx', 'rz', 's', 'x', 'y'];
+    let BASE = 600, on = false, want = Object.assign({}, HOME), cur = Object.assign({}, HOME), frame = 0, then = 0, size = 0, lift = 0, mid = { x: 0, y: 0 };
+    try { on = localStorage.getItem(KEY) !== '0'; } catch (_) {}   // 3D is the way this page opens
     const table = document.createElement('div'); table.className = 'mw-table'; table.setAttribute('aria-hidden', 'true'); host.insertBefore(table, board);
     const foot = button.parentNode, home = document.createElement('button'); home.id = 'mw-home'; home.type = 'button'; home.textContent = 'reset view'; foot.insertBefore(home, foot.firstChild);
+    // full screen: real full screen where the browser has it; iPhone browsers do not let a page do it, so say how to hide the bars there
+    const full = document.createElement('button'); full.id = 'mw-full'; full.type = 'button'; foot.insertBefore(full, foot.lastElementChild);
+    const doc = document.documentElement, isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const paintFull = () => { full.textContent = isFull() ? 'exit full screen' : 'full screen'; full.title = full.textContent; full.setAttribute('aria-label', full.textContent); };
+    const hint = () => {
+      let h = root.querySelector('.mw-hint'); if (h) h.remove();
+      h = document.createElement('div'); h.className = 'mw-hint'; h.setAttribute('role', 'status');
+      h.textContent = 'this browser does not let a page go full screen. on iphone: tap aA or ⋯ in the address bar, then hide toolbar';
+      h.onclick = () => h.remove(); root.appendChild(h); setTimeout(() => h.remove(), 9000);
+    };
+    full.onclick = () => {
+      try {
+        const out = isFull(), fn = out ? (document.exitFullscreen || document.webkitExitFullscreen) : (doc.requestFullscreen || doc.webkitRequestFullscreen || doc.webkitRequestFullScreen);
+        if (!fn) return hint();
+        const p = fn.call(out ? document : doc, out ? undefined : { navigationUI: 'hide' });
+        if (p && p.catch) p.catch(hint);
+      } catch (_) { hint(); }
+    };
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach((t) => document.addEventListener(t, paintFull));
+    paintFull();
     const live = () => on && !root.classList.contains('mw-nogame');
     const clamp = (o) => {
       o.rx = Math.max(0, Math.min(60, o.rx)); o.s = Math.max(0.7, Math.min(3, o.s));
@@ -1100,6 +1122,8 @@
       if (!live()) return;
       const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
       size = Math.min(W, H);
+      // the board is laid out as wide as the game's own board on this device (the same whichever way it is held): same thickness, same tiles
+      BASE = Math.max(360, Math.min(700, Math.min(window.innerWidth, window.innerHeight) - 10));
       for (let i = 0; i < 4; i++) {
         const pad = size * 0.08, x = (W - size) / 2, y = (H - size) / 2;
         box(table, x - pad, y - pad, size + 2 * pad, size + 2 * pad);
@@ -1128,21 +1152,42 @@
     };
     const marks = () => Array.from(foot.children).forEach((b) => { const t = b.textContent; b.title = t; b.setAttribute('aria-label', t); b.toggleAttribute('data-off', /off$/.test(t)); });
     new MutationObserver(marks).observe(foot, { childList: true, subtree: true, characterData: true });
+    /* The board's look in 3D is not written here: the game's own 3D rules are read from the page and applied to this board as well. */
+    let borrowed = false, settle = 0;
+    const borrow = () => {
+      if (borrowed) return;
+      const split = (sel) => { const out = []; let depth = 0, from = 0; for (let i = 0; i < sel.length; i++) { const c = sel[i]; if (c === '(') depth++; else if (c === ')') depth--; else if (c === ',' && !depth) { out.push(sel.slice(from, i)); from = i + 1; } } out.push(sel.slice(from)); return out; };
+      let css = '';
+      const read = (rules) => Array.from(rules || []).forEach((r) => {
+        if (r.selectorText) {
+          if (r.selectorText.indexOf('body.td-on') < 0) return;
+          const parts = split(r.selectorText).filter((p) => p.indexOf('body.td-on') >= 0 && p.indexOf('#game-board') >= 0 && p.indexOf('.td-seat') < 0);
+          if (parts.length) css += parts.map((p) => p.trim().replace('body.td-on', 'body').replace('#game-board', '#mp-watch.mw-3d #game-board')).join(',') + '{' + r.style.cssText + '}\n';
+        } else if (r.media && r.cssRules) { const before = css; css = ''; read(r.cssRules); css = before + (css ? '@media ' + r.media.mediaText + '{' + css + '}\n' : ''); }
+      });
+      Array.from(document.styleSheets).forEach((sheet) => { try { read(sheet.cssRules); } catch (_) {} });   // a sheet from another site cannot be read, and holds none of these
+      if (!css) return;
+      const el = document.createElement('style'); el.id = 'mw-borrowed-3d'; el.textContent = css; document.head.appendChild(el); borrowed = true;
+    };
+    const likeTheGame = () => {
+      if (!live()) return;
+      if (window.__tdEdges) window.__tdEdges(board);                                                       // side walls and their colours
+      if (window.__tdFaces) window.__tdFaces(board, document.querySelector('#rack-1 .tile:not(.tile-hidden)'));   // letter and point as on a rack tile
+      if (window.setLastWord) window.setLastWord(root._lastWord || null, false);
+    };
+    root._like3d = likeTheGame;
     const set = () => {
       root.classList.toggle('mw-3d', on); button.textContent = '3D: ' + (on ? 'on' : 'off');
       marks();
       if (!on) {
         cancelAnimationFrame(frame); frame = 0;
-        ['transform', 'left', 'top', 'width', 'height', 'background-color'].forEach((n) => board.style.removeProperty(n));
+        ['transform', 'left', 'top', 'width', 'height'].forEach((n) => board.style.removeProperty(n));
+        board.querySelectorAll(':scope > .td-side, :scope > .last-word-outline').forEach((n) => n.remove());
+        board.querySelectorAll('.square.lw-tile').forEach((n) => n.classList.remove('lw-tile'));
         window.dispatchEvent(new Event('mw-board')); return;
       }
-      const m = (getComputedStyle(board).borderTopColor.match(/[\d.]+/g) || [120, 90, 60]).slice(0, 3);   // the board's thickness takes the theme's border colour
-      [0.7, 0.5].forEach((f, i) => host.style.setProperty('--w3-e' + (i + 1), 'rgb(' + m.map((n) => Math.round(n * f)).join(',') + ')'));
-      // themes with a see-through board (andalusian) get a solid base in 3D, so the wood does not show through between the cells
-      board.style.removeProperty('background-color');
-      const bg = (getComputedStyle(board).backgroundColor.match(/[\d.]+/g) || []);
-      if (bg.length > 3 && +bg[3] < 0.3 && getComputedStyle(board).backgroundImage === 'none') board.style.setProperty('background-color', 'var(--w3-e1)', 'important');
-      dress(); fit();
+      borrow(); dress(); fit(); likeTheGame();
+      clearTimeout(settle); settle = setTimeout(likeTheGame, 500);   // colours and letter sizes once more, when the theme has settled
     };
     button.onclick = () => { on = !on; want = Object.assign({}, HOME); cur = Object.assign({}, HOME); try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {} set(); };
     home.onclick = () => { want = Object.assign({}, HOME, { rz: Math.round(cur.rz / 360) * 360 }); go(); };

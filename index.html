@@ -642,7 +642,7 @@ if(ios&&sa)document.documentElement.classList.add('ios-standalone','ios-splash')
             }
         }
     </script>
-    <link rel="stylesheet" href="multiplayer.css?v=w3">
+    <link rel="stylesheet" href="multiplayer.css?v=w5">
 <style id="floating-layout-overrides">
 /* Independently floating play areas: the original game palette, fonts, tiles and control styling are retained. */
 html { height: 100%; min-height: 100vh; overflow: hidden; overscroll-behavior: none; }
@@ -4132,7 +4132,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
     </script>
 
 
-    <script src="multiplayer.js?v=w3"></script>
+    <script src="multiplayer.js?v=w5"></script>
 
     <script id="independent-floating-layout">
         // Independent floating layout for the board, both player stations, status area, and each main action button.
@@ -7649,7 +7649,7 @@ html body.girly-mode .sq-star {
       document.head.appendChild(css);
 
       const draw = () => {
-        const board = document.getElementById('game-board');
+        const board = document.querySelector('#mp-watch.mw-3d #game-board') || document.getElementById('game-board');   // the watch page in 3D shows its own board
         if (!board) return;
         board.querySelectorAll(':scope > .last-word-outline').forEach((n) => n.remove());
         board.querySelectorAll('.square.lw-tile').forEach((n) => n.classList.remove('lw-tile'));
@@ -7660,7 +7660,7 @@ html body.girly-mode .sq-star {
         const b = board.getBoundingClientRect(), W = board.clientWidth, H = board.clientHeight;
         if (!W || !H) return;
         let l = 1e9, t = 1e9, rr = -1e9, bb = -1e9;
-        const flat = document.body.classList.contains('td-on');
+        const flat = document.body.classList.contains('td-on') || !!board.closest('.mw-3d');
         squares.forEach((q) => { const x = flat ? { left: q.offsetLeft, top: q.offsetTop, right: q.offsetLeft + q.offsetWidth, bottom: q.offsetTop + q.offsetHeight } : q.getBoundingClientRect(); l = Math.min(l, x.left); t = Math.min(t, x.top); rr = Math.max(rr, x.right); bb = Math.max(bb, x.bottom); });
         if (getComputedStyle(board).position === 'static') board.style.position = 'relative';
         const pad = 2;                                                   // sits just outside the tiles
@@ -11826,7 +11826,11 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   /* board tiles copy the rack tile: same letter size, same place and size for the point, in proportion */
   function faces() {
     if (!on() || geo) return;
-    var tile = document.querySelector('.td-seat .rack:not(.td-back) .tile:not(.tile-hidden)'), sq = board.querySelector(':scope > .square');
+    paintFaces(board, document.querySelector('.td-seat .rack:not(.td-back) .tile:not(.tile-hidden)'));
+  }
+  window.__tdFaces = paintFaces;
+  function paintFaces(board, tile) {
+    var sq = board.querySelector(':scope > .square');
     if (!tile || !sq || !tile.offsetWidth) return;
     var letter = tile.querySelector('.tile-letter'), pt = tile.querySelector('.tile-score'), set = function (n, val) { if (board.style.getPropertyValue(n) !== val) board.style.setProperty(n, val); };
     if (letter) set('--td-lf', (parseFloat(getComputedStyle(letter).fontSize) / tile.offsetWidth * sq.offsetWidth).toFixed(2) + 'px');
@@ -11878,8 +11882,9 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   }).observe(board, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} }
   /* side colours of the board and tiles follow the theme's own board border */
-  function edges() {
-    if (!on()) return;
+  function edges() { if (on()) paintEdges(board); }
+  window.__tdEdges = paintEdges;
+  function paintEdges(board) {
     ['td-b', 'td-t', 'td-l', 'td-r', 'td-under'].forEach(function (n) {   // appended last, so square positions stay as they were
       if (board.querySelector(':scope > .' + n)) return;
       var f = document.createElement('div'); f.className = 'td-side ' + n; f.setAttribute('aria-hidden', 'true'); board.appendChild(f);
