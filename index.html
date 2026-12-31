@@ -3039,7 +3039,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
             attachBoardEventListeners();
             if (window.__aSwallow) {   // Andalusian theme: the just-placed tile is swallowed by its cell, then pops back out
                 const sw = window.__aSwallow; window.__aSwallow = null;
-                if (document.body.classList.contains('andalus-mode')) {
+                if (document.body.classList.contains('andalus-mode') && !document.body.classList.contains('td-on')) {   // 3D: a tile is simply laid, no animation
                     const tc = document.querySelector(`.square[data-r="${sw.r}"][data-c="${sw.c}"] > .tile > .tile-content`);
                     if (tc) { tc.classList.add('a-swallow'); tc.addEventListener('animationend', () => tc.classList.remove('a-swallow'), { once: true }); }
                 }
@@ -11867,19 +11867,6 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   };
   var facesDue = 0;
   new MutationObserver(function () { if (!facesDue) facesDue = requestAnimationFrame(function () { facesDue = 0; faces(); }); }).observe(board, { childList: true, subtree: true });   // many letter changes, one measuring
-  /* a newly laid tile falls onto the board and settles with one small bounce (the separate "translate" property leaves the 3D transform alone) */
-  var lying = null;
-  new MutationObserver(function () {
-    var now = new Set(), fresh = [];
-    board.querySelectorAll(':scope > .square').forEach(function (q, i) { if (q.classList.contains('has-tile')) { now.add(i); if (lying && !lying.has(i)) fresh.push(q); } });
-    lying = now;
-    if (!on() || fresh.length > 7 || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    fresh.forEach(function (q, n) {
-      var t = q.querySelector(':scope > .tile'); if (!t || !t.animate) return;
-      t.animate([{ translate: '0 0 80px' }, { translate: '0 0 0', offset: 0.62, easing: 'ease-out' }, { translate: '0 0 10px', offset: 0.8, easing: 'ease-in' }, { translate: '0 0 0' }],
-        { duration: 430, delay: n * 45, easing: 'cubic-bezier(.45,0,.9,.6)', fill: 'backwards' });
-    });
-  }).observe(board, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} }
   /* side colours of the board and tiles follow the theme's own board border */
   function edges() { if (on()) paintEdges(board); }
