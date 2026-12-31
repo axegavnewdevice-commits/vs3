@@ -4132,7 +4132,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
     </script>
 
 
-    <script src="multiplayer.js?v=w6"></script>
+    <script src="multiplayer.js?v=w7"></script>
 
     <script id="independent-floating-layout">
         // Independent floating layout for the board, both player stations, status area, and each main action button.
@@ -4938,6 +4938,26 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
 
     <script id="iconic-controls-theme">
     (() => {
+      /* 3D (game and watch page): a theme change is instant */
+      const in3d = () => document.body.classList.contains('td-on') || !!document.querySelector('#mp-watch.mw-3d');
+      let snapFrame = 0;
+      window.__themeSnap = () => {
+        if (!in3d()) return;
+        const c = document.documentElement.classList; c.add('theme-snap');
+        cancelAnimationFrame(snapFrame); snapFrame = requestAnimationFrame(() => { snapFrame = requestAnimationFrame(() => c.remove('theme-snap')); });
+      };
+      /* every theme's Arabic font is fetched ahead, so no letter appears late or changes shape after the switch */
+      const warmed = new Set();
+      window.__warmFonts = () => {
+        if (!document.fonts || !document.fonts.forEach) return;
+        const go = () => document.fonts.forEach((f) => {
+          const family = f.family.replace(/["']/g, ''), weight = String(f.weight).split(' ')[0], key = weight + ' ' + family;
+          if (warmed.has(key)) return;
+          warmed.add(key);
+          document.fonts.load(weight + ' 40px "' + family + '"', '\u0627\u0628\u062A\u062B').catch(() => warmed.delete(key));
+        });
+        if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+      };
       const themeKey = 'arabic-scrabble-theme-v2';   // v2: everybody starts on the academic theme once; after that the choice is remembered as before
       const labels = {
         'submit-move': 'Submit move',
@@ -4958,6 +4978,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
       const THEME_COLORS = { light: '#4d5233', girly: '#e0578a', horror: '#120707', pop: '#22d3c5', academic: '#12203a', circle: '#000000', andalus: '#ffc6da', emerald: '#0a2e24', sky: '#4a9fe6', pirate: '#0c2a36', scratch: '#0e0e0e', jarvis: '#020a14', heavenhell: '#1a0809' };
       const setTheme = (name) => {
         if (!THEMES.includes(name)) name = 'academic';
+        if (window.__themeSnap) window.__themeSnap();   // 3D: everything changes in one frame
         document.body.classList.toggle('girly-mode', name === 'girly');
         document.body.classList.toggle('horror-mode', name === 'horror');
         document.body.classList.toggle('pop-mode', name === 'pop');
@@ -4975,7 +4996,6 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
         if (toggle) { toggle.setAttribute('aria-pressed', String(name !== 'academic')); toggle.dataset.theme = name; }
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.content = THEME_COLORS[name];
-        if (window.__tdSettle) window.__tdSettle();
         if (window.__tdNow) window.__tdNow();   // 3D racks and board sides change together with the page, not at the next timer
       };
       let savedTheme = 'academic';
@@ -11606,7 +11626,7 @@ html:has(body.td-on), body.td-on { touch-action:none !important; overscroll-beha
 /* jarvis, 3D rack tiles: its cut corners (clip-path) on a separate graphics layer flicker while the tilted rack turns. Painted as part of the rack instead, like the board tiles */
 html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot > .tile,
 html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) .td-seat .rack .rack-slot > .tile > .tile-content { will-change:auto !important; transition:none !important; }
-#game-board.td-settle > .square.has-tile .tile-letter, #game-board.td-settle > .square.has-tile .tile-score { visibility:hidden !important; }
+html.theme-snap:not(#a):not(#b):not(#c):not(#d):not(#e) *, html.theme-snap:not(#a):not(#b):not(#c):not(#d):not(#e) *::before, html.theme-snap:not(#a):not(#b):not(#c):not(#d):not(#e) *::after { transition:none !important; }
 /* circle theme stays round in 3D: tiles, their raised base and the oval last-word frame */
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .square.has-tile > .tile, html body.td-on.circle-mode:not(#_):not(#__):not(#___) .td-seat .rack .rack-slot > .tile { border-radius:50% !important; }
 html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::before, html body.td-on.circle-mode:not(#_):not(#__):not(#___) #game-board > .last-word-outline::after { border-radius:9999px !important; }
@@ -11846,25 +11866,19 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
     set('--td-pk', (parseFloat(getComputedStyle(pt).fontSize) / tile.offsetWidth * sq.offsetWidth / 20).toFixed(4));   // drawn at 20px then shrunk: a phone's smallest-font limit cannot enlarge it
   }
   setInterval(faces, 300);
-  var settling = 0;
-  window.__tdSettle = function () {
-    if (!on()) return;
-    board.classList.add('td-settle'); clearInterval(settling);
-    var t0 = Date.now(), last = '', same = 0;
-    settling = setInterval(function () {
-      faces(); if (window.recenterTileLettersNow) window.recenterTileLettersNow(board);
-      var now = Array.from(board.querySelectorAll('.tile-letter, .tile-score'), function (e) { return e.offsetLeft + ',' + e.offsetTop + ',' + e.offsetWidth + ',' + e.style.transform; }).join() + board.style.getPropertyValue('--td-lf') + board.style.getPropertyValue('--td-px') + board.offsetWidth;
-      same = now === last ? same + 1 : 0; last = now;
-      var age = Date.now() - t0;
-      if ((age > 550 && same >= 2) || age > 1500) { clearInterval(settling); board.classList.remove('td-settle'); }
-    }, 90);
-  };
-  var repaint = 0;
-  window.__tdNow = function () {
+  /* theme change: racks, sides and letters are all finished in the same frame, nothing is hidden and nothing waits */
+  function dressNow() {
     if (!on() || geo) return;
     edges(); seats();
-    clearTimeout(repaint); repaint = setTimeout(function () { if (!on() || geo) return; look = ''; edges(); seats(); }, 450);   // read the colours once more, settled
+    if (window.recenterTileLettersNow) window.recenterTileLettersNow(document);
+    faces();
+  }
+  var repaint = 0;
+  window.__tdNow = function () {
+    dressNow();
+    cancelAnimationFrame(repaint); repaint = requestAnimationFrame(dressNow);
   };
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { requestAnimationFrame(faces); });
   var facesDue = 0;
   new MutationObserver(function () { if (!facesDue) facesDue = requestAnimationFrame(function () { facesDue = 0; faces(); }); }).observe(board, { childList: true, subtree: true });   // many letter changes, one measuring
   /* a newly laid tile falls onto the board and settles with one small bounce (the separate "translate" property leaves the 3D transform alone) */
@@ -11908,7 +11922,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   }
   var sw = document.createElement('button'); sw.id = 'td-toggle-button'; sw.type = 'button'; sw.tabIndex = -1;
   function setOn(x) {
-    document.body.classList.toggle('td-on', x); sw.textContent = x ? '3D: on' : '3D: off'; sw.setAttribute('aria-pressed', String(x));
+    document.body.classList.toggle('td-on', x); if (x && window.__warmFonts) window.__warmFonts(); sw.textContent = x ? '3D: on' : '3D: off'; sw.setAttribute('aria-pressed', String(x));
     edges(); seats(); window.dispatchEvent(new Event('resize')); setTimeout(seats, 400); seen = ''; if (x) { size = 0; soon(); } else { var flatAgain = function () { if (!on() && window.__relayoutStage) window.__relayoutStage(); }; flatAgain(); setTimeout(flatAgain, 450); }
   }
   sw.addEventListener('click', function () { var x = !on(); try { localStorage.setItem(ON, x ? '1' : '0'); } catch (_) {} setOn(x); });
@@ -11917,7 +11931,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   board.parentNode.appendChild(btn);
   btn.addEventListener('click', function () { v.rx = HOME.rx; v.rz = HOME.rz; v.s = HOME.s; apply(); save(); refit(true); });
   setInterval(function () { if (!on() || geo) return; seats(); btn.style.left = (board.offsetLeft + 2) + 'px'; btn.style.top = (board.offsetTop + 2) + 'px'; }, 700);
-  new MutationObserver(function () { setTimeout(edges, 50); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(edges).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(function () { if (on() && !board.querySelector(':scope > .td-under')) edges(); }).observe(board, { childList: true });
   /* 3D page layout: board, racks and the button dock are sized to the screen and centred as one group, upright or sideways.
      The size is worked out for the home view, so turning / zooming by hand never makes the page jump. */
@@ -11992,7 +12006,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
     });
   }
   setInterval(dressHome, 500);
-  new MutationObserver(function () { setTimeout(dressHome, 80); setTimeout(dressHome, 450); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(dressHome).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   var seen = '';
   function refit(force) {
     if (!on()) { seen = ''; return; }
@@ -12004,7 +12018,7 @@ html body.td-on.jarvis-mode:not(#_):not(#__):not(#___):not(#____) #game-controls
   var again = 0;
   function soon() { refit(); clearTimeout(again); again = setTimeout(function () { refit(true); window.recenterTileLetters && window.recenterTileLetters(); }, 450); }
   window.addEventListener('resize', soon); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon);
-  new MutationObserver(function () { setTimeout(refit, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(function () { var was = seen; refit(); if (seen !== was && window.__tdNow) window.__tdNow(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   setInterval(refit, 500);
   apply();
   var was = false; try { was = localStorage.getItem(ON) === '1'; } catch (_) {}
