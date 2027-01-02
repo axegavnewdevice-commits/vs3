@@ -6679,7 +6679,7 @@ html body.girly-mode .sq-star {
         if (o.k === 'gfx') { const m = window.gfxMode ? window.gfxMode() : 'auto'; return m === 'full' ? 'gfx' : m === 'light' ? 'feather' : 'gauge'; }   // three settings, three icons: auto = gauge, light = feather, full = sparkles
         return o.k;
       };
-      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'cube' && document.body.classList.contains('td-on')) || (o.k === 'waves' && window.waterOn && window.waterOn()) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-tf'));
+      const isOn = (o) => (o.k === 'wifi' && document.body.classList.contains('mp-online')) || (o.k === 'cpu' && document.body.classList.contains('cpu-mode')) || (o.k === 'shield' && !(window.validationOn && !window.validationOn())) || (o.k === 'lock' && document.body.classList.contains('layout-locked')) || (o.k === 'cube' && document.body.classList.contains('td-on')) || (o.k === 'waves' && window.waterOn && window.waterOn()) || (o.k === 'quran' && window.quranOn && window.quranOn()) || (o.k === 'eye' && window.MP && MP.active && MP.view && MP.view.watch) || (o.k === 'font' && document.body.classList.contains('andalus-tf')) || (o.k === 'timer' && window.MP && MP.active && MP.view && MP.view.turnLimit);
 
       function render() {
         const W = window.innerWidth, H = window.innerHeight, m = D / 2 + 4;
