@@ -304,13 +304,25 @@
     playerTimes = { 1: rem(1), 2: rem(2) };
     updateTimerDisplay();
     // one minute per turn: either player's app asks the server to pass (the server checks the time itself)
-    const since = v.started ? v.turnStartedAt : v.limitFrom;   // before the first word the minute counts from when it was switched on
+    const key = v.game + ':' + v.turnNo;
+    let since = v.started ? v.turnStartedAt : v.limitFrom;   // before the first word the minute counts from when it was switched on
+    // a server without limitFrom: this phone counts the minute itself, from the moment it saw the turn
+    if (!v.turnLimit || v.paused || v.ended) MP.localFrom = null;
+    else if (!v.started && since == null) {
+      if (!MP.localFrom || MP.localFrom.key !== key) MP.localFrom = { key, at: t };
+      since = MP.localFrom.at;
+    }
     if (v.turnLimit && !v.paused && !v.ended && since != null) {
-      const used = t - since, key = v.game + ':' + v.turnNo;
-      if (used >= 50000 && used < 60000 && v.current === MP.seat && MP.warnKey !== key) { MP.warnKey = key; toast('10 seconds left, then your turn passes'); }
-      if (used >= 60000 && !MP.busy && (MP.autoKey !== key || Date.now() >= MP.autoRetry)) {
-        MP.autoKey = key; MP.autoRetry = Date.now() + 3000;
-        setTimeout(() => send({ type: 'auto_pass' }, true), 0);
+      const used = t - since, mine = v.current === MP.seat;
+      if (used >= 50000 && used < 60000 && mine && MP.warnKey !== key) { MP.warnKey = key; toast('10 seconds left, then your turn passes'); }
+      if (used >= 60000 && !MP.busy) {
+        if (mine && placedTilesInTurn.length) recallTiles();   // time is up: unsubmitted tiles go back to the rack at once
+        if (MP.autoKey !== key || Date.now() >= MP.autoRetry) {
+          // a normal pass when the server cannot time this turn itself (or has refused to for 3 s)
+          const plain = mine && ((!v.started && v.limitFrom == null) || used >= 63000);
+          MP.autoKey = key; MP.autoRetry = Date.now() + 3000;
+          setTimeout(() => send({ type: plain ? 'pass' : 'auto_pass' }, true), 0);
+        }
       }
     }
     if (running && playerTimes[v.current] <= 0) {
