@@ -305,7 +305,7 @@
     updateTimerDisplay();
     // one minute per turn: either player's app asks the server to pass (the server checks the time itself)
     const key = v.game + ':' + v.turnNo;
-    let since = v.started ? v.turnStartedAt : v.limitFrom;   // before the first word the minute counts from when it was switched on
+    let since = v.limitFrom != null ? v.limitFrom : (v.started ? v.turnStartedAt : null);   // the minute's own start (a pause does not restart it)
     // a server without limitFrom: this phone counts the minute itself, from the moment it saw the turn
     if (!v.turnLimit || v.paused || v.ended) MP.localFrom = null;
     else if (!v.started && since == null) {

@@ -270,7 +270,7 @@ function checkpoint(G, now) {
 function switchTurn(G, now) {
   G.current = other(G.current);
   G.turnStartedAt = G.started && !G.paused && !G.ended ? now : null;
-  if (G.turnLimit && !G.started) G.limitFrom = now;   // the one-minute limit also counts before the first word
+  if (G.turnLimit) G.limitFrom = now;   // a new turn, a new minute (also before the first word)
 }
 
 /** Appends to the public move history and bumps the event counters (`entry.cells` is for animation only). */
@@ -495,6 +495,7 @@ function performUndo(G, now) {
   G.undoRequest = null;
   G.scoreless = 0;
   G.turnStartedAt = G.started && !G.paused && !G.ended ? now : null;
+  if (G.turnLimit) G.limitFrom = now;
   record(G, { type: 'undo', seat, score }, now);
 }
 
@@ -529,7 +530,10 @@ function actPause(G, seat, a, now, pause) {
   checkpoint(G, now);
   G.paused = pause;
   G.turnStartedAt = !pause && G.started && !G.ended ? now : null;
-  if (!pause && G.turnLimit && !G.started) G.limitFrom = now;
+  if (G.turnLimit) {   // pause keeps the part of the minute already used; play continues from there
+    if (pause) G.limitUsed = G.limitFrom != null ? Math.max(0, now - G.limitFrom) : 0;
+    else G.limitFrom = now - (G.limitUsed || 0);
+  }
   G.eventNo += 1;
   G.event = { no: G.eventNo, type: pause ? 'pause' : 'resume', seat };
   return { G, rackChanged: [] };
@@ -612,7 +616,7 @@ export const TURN_LIMIT_MS = 60 * 1000;
 /** Either player's app may ask; the server checks the time itself. Counts as a normal pass. */
 function actAutoPass(G, seat, a, now) {
   if (G.ended) return err('game_over');
-  const since = G.started ? G.turnStartedAt : G.limitFrom;   // before the first word the game clock does not run yet
+  const since = G.limitFrom ?? G.turnStartedAt;   // the minute has its own start: a pause must not restart it
   if (!G.turnLimit || G.paused || since == null) return err('not_expired');
   if (now - since < TURN_LIMIT_MS - 1500) return err('not_expired'); // 1.5 s tolerance for clock skew
   return actPass(G, G.current, a, now, true);
@@ -626,6 +630,7 @@ function actSetLimit(G, seat, a, now) {
   if (!!G.turnLimit === a.on) return { G, rackChanged: [] };
   G.turnLimit = a.on;
   G.limitFrom = a.on ? now : null;
+  G.limitUsed = 0;
   G.eventNo += 1;
   G.event = { no: G.eventNo, type: 'turn_limit', seat, on: a.on };
   return { G, rackChanged: [] };
@@ -743,7 +748,7 @@ export function publicView(G) {
   return {
     game: G.game, turnNo: G.turnNo, current: G.current, scores: G.scores,
     clocks: G.clocks, turnStartedAt: G.turnStartedAt, clockMs: G.clockMs || INITIAL_TIME_MS, noClock: !!G.noClock,
-    started: G.started, paused: G.paused, ended: G.ended, result: G.result, validation: G.validation !== false, quran: !!G.quran, turnLimit: !!G.turnLimit, limitFrom: G.limitFrom || null,
+    started: G.started, paused: G.paused, ended: G.ended, result: G.result, validation: G.validation !== false, quran: !!G.quran, turnLimit: !!G.turnLimit, limitFrom: G.limitFrom || null, limitUsed: G.limitUsed || 0,
     watch: !!G.watch, board, bagCount: G.bag.length,
     rackCounts: { 1: G.racks[1].filter(Boolean).length, 2: G.racks[2].filter(Boolean).length },
     scoreless: G.scoreless,

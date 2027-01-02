@@ -4135,7 +4135,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
     </script>
 
 
-    <script src="multiplayer.js?v=w11"></script>
+    <script src="multiplayer.js?v=w12"></script>
 
     <script id="independent-floating-layout">
         // Independent floating layout for the board, both player stations, status area, and each main action button.
@@ -7072,8 +7072,8 @@ html body.girly-mode .sq-star {
         let left = 1;
         if (on) {
           const key = v.game + ':' + v.turnNo;
-          const since = v.started ? v.turnStartedAt : (v.limitFrom != null ? v.limitFrom : (MP.localFrom && MP.localFrom.at));
-          if (v.paused) left = frozenKey === key ? frozen : 1;
+          const since = v.limitFrom != null ? v.limitFrom : (v.started ? v.turnStartedAt : (MP.localFrom && MP.localFrom.at));
+          if (v.paused) left = v.limitUsed != null ? Math.max(0, 1 - v.limitUsed / 60000) : (frozenKey === key ? frozen : 1);
           else { if (since != null) left = Math.max(0, Math.min(1, 1 - (Date.now() + MP.skew - since) / 60000)); frozen = left; frozenKey = key; }
         }
         [1, 2].forEach((p) => {
