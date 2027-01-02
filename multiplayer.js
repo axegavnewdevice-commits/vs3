@@ -260,6 +260,7 @@
       updateUI(true);
     } finally { MP.applying = false; }
 
+    if (!prev && v.turnLimit && MP.seat === 2) toast('one-minute turn limit is on');
     // one-off reactions to what just happened
     const ev = v.event;
     if (ev) {
@@ -276,6 +277,7 @@
         if (ev.type === 'undo_declined' && ev.seat !== MP.seat) toast(T.undoDeclined);
         if (ev.type === 'new_game') closeResult();
         if (ev.type === 'undo_request' && ev.seat !== MP.seat) { /* the dialog below handles it */ }
+      if (ev.type === 'turn_limit' && ev.seat !== MP.seat) toast(ev.on ? 'the host turned the one-minute turn limit on' : 'the host turned the one-minute turn limit off');
       if (ev.type === 'quran' && ev.seat !== MP.seat) toast(ev.on ? 'the opponent turned quran mode on: quran words only' : 'the opponent turned quran mode off');
       }
     }
@@ -301,6 +303,15 @@
     const rem = (s) => Math.max(0, Math.ceil((v.clocks[s] - (running && v.current === s ? el : 0)) / 1000));
     playerTimes = { 1: rem(1), 2: rem(2) };
     updateTimerDisplay();
+    // one minute per turn: either player's app asks the server to pass (the server checks the time itself)
+    if (v.turnLimit && v.started && !v.paused && !v.ended && v.turnStartedAt != null) {
+      const used = t - v.turnStartedAt, key = v.game + ':' + v.turnNo;
+      if (used >= 50000 && used < 60000 && v.current === MP.seat && MP.warnKey !== key) { MP.warnKey = key; toast('10 seconds left, then your turn passes'); }
+      if (used >= 60000 && !MP.busy && (MP.autoKey !== key || Date.now() >= MP.autoRetry)) {
+        MP.autoKey = key; MP.autoRetry = Date.now() + 3000;
+        setTimeout(() => send({ type: 'auto_pass' }, true), 0);
+      }
+    }
     if (running && playerTimes[v.current] <= 0) {
       const key = v.game + ':' + v.turnNo;
       if (MP.timeoutKey !== key && !MP.busy) { MP.timeoutKey = key; setTimeout(() => send({ type: 'timeout' }, true).then((ok) => { if (!ok) MP.timeoutKey = ''; }), 500); }
@@ -381,6 +392,10 @@
   MP.toggleQuran = async () => {   // Quran mode (only words of the Quran) on or off for the whole room, only before the first move (the opponent is told)
     if (!MP.active || MP.status !== 'playing' || !MP.view || gameEnded || MP.view.started || MP.view.ended || MP.view.turnNo !== 0) return;
     await send({ type: 'set_quran', on: !MP.view.quran });
+  };
+  MP.toggleTurnLimit = async () => {   // host only, before the first move
+    if (!MP.active || MP.status !== 'playing' || !MP.view || MP.view.ended) return;
+    await send({ type: 'set_limit', on: !MP.view.turnLimit });
   };
   MP.surrender = async () => { if (MP.active && MP.status === 'playing' && !gameEnded) await send({ type: 'surrender' }); };
   MP.newGame = async () => {
@@ -949,6 +964,7 @@
       const bits = [T.bag + ': ' + v.bagCount];
       if (v.paused && !v.ended) bits.push(T.paused);
       if (v.quran) bits.push(T.quranMode);
+      if (v.turnLimit) bits.push('1 minute turns');
       if (v.validation === false) bits.push(T.checkOff);
       if (v.ended) {
         const r = v.result || {};

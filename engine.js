@@ -604,6 +604,29 @@ function actTimeout(G, seat, a, now) {
   return { G, rackChanged: [] };
 }
 
+/** One turn may last this long online; after it the turn passes by itself. */
+export const TURN_LIMIT_MS = 60 * 1000;
+
+/** Either player's app may ask; the server checks the time itself. Counts as a normal pass. */
+function actAutoPass(G, seat, a, now) {
+  if (G.ended) return err('game_over');
+  if (!G.turnLimit || !G.started || G.paused || G.turnStartedAt == null) return err('not_expired');
+  if (now - G.turnStartedAt < TURN_LIMIT_MS - 1500) return err('not_expired'); // 1.5 s tolerance for clock skew
+  return actPass(G, G.current, a, now);
+}
+
+/** The host turns the one-minute turn limit on or off, only before the first move of a game. */
+function actSetLimit(G, seat, a) {
+  if (seat !== 1) return err('not_host');
+  if (typeof a.on !== 'boolean') return err('bad_action');
+  if (G.ended || G.started || G.turnNo !== 0) return err('limit_locked');
+  if (!!G.turnLimit === a.on) return { G, rackChanged: [] };
+  G.turnLimit = a.on;
+  G.eventNo += 1;
+  G.event = { no: G.eventNo, type: 'turn_limit', seat, on: a.on };
+  return { G, rackChanged: [] };
+}
+
 function actNewGame(G, seat, a, now) {
   if (!G.ended) return err('game_not_over');
   const next = createGame(G.game + 1);
@@ -614,6 +637,7 @@ function actNewGame(G, seat, a, now) {
   next.seen = G.seen;
   next.validation = G.validation !== false;   // the room keeps its setting for the next game
   next.quran = !!G.quran;   // ... and Quran mode
+  next.turnLimit = !!G.turnLimit;   // ... and the one-minute limit
   next.watch = !!G.watch;   // ... and the watch link
   next.clockMs = G.clockMs || INITIAL_TIME_MS;   // ... and its clock choice
   next.noClock = !!G.noClock;
@@ -621,7 +645,7 @@ function actNewGame(G, seat, a, now) {
   return { G: next, rackChanged: [1, 2] };
 }
 
-const NEEDS_TURNNO = new Set(['move', 'swap', 'pass', 'undo', 'undo_request', 'undo_respond']);
+const NEEDS_TURNNO = new Set(['move', 'swap', 'pass', 'auto_pass', 'undo', 'undo_request', 'undo_respond']);
 
 /**
  * Applies one action by `seat`. Returns { G, rackChanged } or { error, message? }.
@@ -674,6 +698,10 @@ export function act(G, seat, a, now = Date.now(), opts = {}) {
       if (G.ended) return err('game_over');
       out = actSetQuran(G, seat, a);
       break;
+    case 'set_limit':
+      if (G.ended) return err('game_over');
+      out = actSetLimit(G, seat, a);
+      break;
     case 'set_watch':
       out = actSetWatch(G, seat, a);
       break;
@@ -684,6 +712,7 @@ export function act(G, seat, a, now = Date.now(), opts = {}) {
     case 'leave':
       out = G.ended ? { G, rackChanged: [] } : actSurrender(G, seat, a, now, { left: true });
       break;
+    case 'auto_pass': out = actAutoPass(G, seat, a, now); break;
     case 'timeout': out = actTimeout(G, seat, a, now); break;
     case 'new_game': out = actNewGame(G, seat, a, now); break;
     default: return err('bad_action');
@@ -709,7 +738,7 @@ export function publicView(G) {
   return {
     game: G.game, turnNo: G.turnNo, current: G.current, scores: G.scores,
     clocks: G.clocks, turnStartedAt: G.turnStartedAt, clockMs: G.clockMs || INITIAL_TIME_MS, noClock: !!G.noClock,
-    started: G.started, paused: G.paused, ended: G.ended, result: G.result, validation: G.validation !== false, quran: !!G.quran,
+    started: G.started, paused: G.paused, ended: G.ended, result: G.result, validation: G.validation !== false, quran: !!G.quran, turnLimit: !!G.turnLimit,
     watch: !!G.watch, board, bagCount: G.bag.length,
     rackCounts: { 1: G.racks[1].filter(Boolean).length, 2: G.racks[2].filter(Boolean).length },
     scoreless: G.scoreless,

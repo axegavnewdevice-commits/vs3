@@ -1880,6 +1880,9 @@ function draw(t){
             <button id="quran-toggle-button" type="button" class="flex-1 min-w-[45%] sm:min-w-0 px-6 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg shadow-md transition duration-300" aria-pressed="false" title="quran mode">
                 وضع القرآن: متوقف
             </button>
+            <button id="turn-limit-button" type="button" class="flex-1 min-w-[45%] sm:min-w-0 px-6 py-3 bg-sky-700 text-white font-bold rounded-lg shadow-md" aria-pressed="false" title="one-minute turns">
+                دور دقيقة: متوقف
+            </button>
             <button id="copyright-button" type="button" class="flex-1 min-w-[45%] sm:min-w-0 px-6 py-3 bg-gray-700 text-white font-bold rounded-lg shadow-md" aria-label="copyright" title="copyright">copyright</button>
             <button id="hint-button" type="button" class="flex-1 min-w-[45%] sm:min-w-0 px-6 py-3 bg-gray-700 text-white font-bold rounded-lg shadow-md" aria-label="hint" title="hint">hint</button>
             <button id="watch-link-button" type="button" class="flex-1 min-w-[45%] sm:min-w-0 px-6 py-3 bg-gray-700 text-white font-bold rounded-lg shadow-md" aria-label="watch link" title="watch link" style="display:none !important">watch link</button>
@@ -4132,7 +4135,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
     </script>
 
 
-    <script src="multiplayer.js?v=w6"></script>
+    <script src="multiplayer.js?v=w8"></script>
 
     <script id="independent-floating-layout">
         // Independent floating layout for the board, both player stations, status area, and each main action button.
@@ -6397,7 +6400,7 @@ html body.girly-mode .sq-star {
     html body #game-controls button#mp-online-button, html body #game-controls button#vs-computer-button,
     html body #game-controls button#sound-toggle-button, html body #game-controls button#theme-toggle,
     html body #game-controls button#fullscreen-app-button, html body #game-controls button#install-app-button,
-    html body #game-controls button#support-button, html body #game-controls button#validation-toggle-button, html body #game-controls button#quran-toggle-button {
+    html body #game-controls button#support-button, html body #game-controls button#validation-toggle-button, html body #game-controls button#quran-toggle-button, html body #game-controls button#turn-limit-button {
       visibility: hidden !important; pointer-events: none !important; opacity: 0 !important;
       width: 1px !important; height: 1px !important; min-width: 0 !important; min-height: 0 !important; max-width: 1px !important;
       padding: 0 !important; border: 0 !important; overflow: hidden !important; z-index: -1 !important;
@@ -6569,7 +6572,7 @@ html body.girly-mode .sq-star {
        swipe along the ring (or use the wheel or arrow keys) to turn it. Each circle simply presses the real, hidden button. */
     (() => {
       const $ = (id) => document.getElementById(id);
-      const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'],
+      const SRC = [['hint-button', 'bulb'], ['undo-last-move', 'undo'], ['pause-game', 'pause'], ['surrender-game', 'flag'], ['new-game', 'refresh'], ['mp-online-button', 'wifi'], ['watch-link-button', 'eye'], ['vs-computer-button', 'cpu'], ['validation-toggle-button', 'shield'], ['quran-toggle-button', 'quran'], ['turn-limit-button', 'timer'],
                    ['sound-toggle-button', 'vol'], ['theme-toggle', 'moon'], ['coin-color-button', 'palette'], ['andalus-color-button', 'palette'], ['andalus-font-button', 'font'], ['pirate-font-button', 'font'], ['gfx-toggle-button', 'gfx'], ['fullscreen-app-button', 'max'], ['layout-lock-button', 'lock'], ['td-toggle-button', 'cube'], ['water-toggle-button', 'waves'], ['install-app-button', 'download'], ['support-button', 'dollar'], ['copyright-button', 'copy']];
       const ICON = {
         undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
@@ -6577,6 +6580,7 @@ html body.girly-mode .sq-star {
         play: '<polygon points="6 3 20 12 6 21 6 3"/>',
         flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
         refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
+        timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
         wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
         cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
         vol: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>',
@@ -6657,6 +6661,7 @@ html body.girly-mode .sq-star {
         if (o.id === 'sound-toggle-button') return real.classList.contains('sound-off') ? 'sound: off' : 'sound: on';
         if (o.id === 'validation-toggle-button') return (window.validationOn && !window.validationOn()) ? 'word check: off' : 'word check: on';
         if (o.id === 'watch-link-button') return 'watch link: ' + ((window.MP && MP.active && MP.view && MP.view.watch) ? 'on' : 'off');
+        if (o.id === 'turn-limit-button') return 'one-minute turns: ' + ((window.MP && MP.active && MP.view && MP.view.turnLimit) ? 'on' : 'off');
         if (o.id === 'quran-toggle-button') return 'quran mode: ' + ((window.quranOn && window.quranOn()) ? 'on' : 'off');
         if (o.id === 'water-toggle-button') return real.getAttribute('aria-label') || 'water';
         if (o.id === 'td-toggle-button') return document.body.classList.contains('td-on') ? '3D: on' : '3D: off';
@@ -7018,6 +7023,34 @@ html body.girly-mode .sq-star {
     <style id="validation-toggle-style">
     #menu-fab-button.val-off::after { content: ''; position: absolute; top: 12%; right: 12%; width: 24%; height: 24%; border-radius: 50%; background: #ef4444; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); pointer-events: none; }
     </style>
+
+    <script id="turn-limit">
+    /* Online only: the host may switch the one-minute turn limit on or off before the first move. */
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const online = () => !!(window.MP && MP.active);
+      const toast = (msg) => { if (window.MP && MP.toast) { MP.toast(msg); return; } const old = $('qm-toast'); if (old) old.remove();
+        const t = document.createElement('div'); t.id = 'qm-toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+      const paint = () => {
+        const b = $('turn-limit-button'); if (!b) return;
+        const on = !!(online() && MP.view && MP.view.turnLimit);
+        const txt = on ? 'دور دقيقة: مفعّل' : 'دور دقيقة: متوقف';
+        if (b.textContent.trim() !== txt) b.textContent = txt;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      };
+      const start = () => {
+        const b = $('turn-limit-button'); if (!b) return;
+        b.addEventListener('click', () => {
+          if (!online() || MP.status !== 'playing' || !MP.view) { toast('one-minute turns are for online games, once both players are in'); return; }
+          if (MP.seat !== 1) { toast('only the host can change the turn limit'); return; }
+          if (MP.view.started || MP.view.ended || MP.view.turnNo !== 0) { toast('the turn limit can only be changed before the first move'); return; }
+          MP.toggleTurnLimit && MP.toggleTurnLimit();
+        });
+        setInterval(paint, 1000);
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+    })();
+    </script>
 
     <script id="quran-mode">
     /* Menu switch "وضع القرآن" (Quran mode): only words of the Quran are accepted (they must also be valid in the game), for both players.
