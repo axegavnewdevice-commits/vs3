@@ -270,6 +270,7 @@ function checkpoint(G, now) {
 function switchTurn(G, now) {
   G.current = other(G.current);
   G.turnStartedAt = G.started && !G.paused && !G.ended ? now : null;
+  if (G.turnLimit && !G.started) G.limitFrom = now;   // the one-minute limit also counts before the first word
 }
 
 /** Appends to the public move history and bumps the event counters (`entry.cells` is for animation only). */
@@ -528,6 +529,7 @@ function actPause(G, seat, a, now, pause) {
   checkpoint(G, now);
   G.paused = pause;
   G.turnStartedAt = !pause && G.started && !G.ended ? now : null;
+  if (!pause && G.turnLimit && !G.started) G.limitFrom = now;
   G.eventNo += 1;
   G.event = { no: G.eventNo, type: pause ? 'pause' : 'resume', seat };
   return { G, rackChanged: [] };
@@ -610,18 +612,22 @@ export const TURN_LIMIT_MS = 60 * 1000;
 /** Either player's app may ask; the server checks the time itself. Counts as a normal pass. */
 function actAutoPass(G, seat, a, now) {
   if (G.ended) return err('game_over');
-  if (!G.turnLimit || !G.started || G.paused || G.turnStartedAt == null) return err('not_expired');
-  if (now - G.turnStartedAt < TURN_LIMIT_MS - 1500) return err('not_expired'); // 1.5 s tolerance for clock skew
-  return actPass(G, G.current, a, now);
+  const since = G.started ? G.turnStartedAt : G.limitFrom;   // before the first word the game clock does not run yet
+  if (!G.turnLimit || G.paused || since == null) return err('not_expired');
+  if (now - since < TURN_LIMIT_MS - 1500) return err('not_expired'); // 1.5 s tolerance for clock skew
+  const out = actPass(G, G.current, a, now);
+  if (!G.started) G.scoreless = 0;   // timed-out turns before the first word never count towards the end of the game
+  return out;
 }
 
 /** The host turns the one-minute turn limit on or off, only before the first move of a game. */
-function actSetLimit(G, seat, a) {
+function actSetLimit(G, seat, a, now) {
   if (seat !== 1) return err('not_host');
   if (typeof a.on !== 'boolean') return err('bad_action');
-  if (G.ended || G.started || G.turnNo !== 0) return err('limit_locked');
+  if (G.ended || G.started) return err('limit_locked');
   if (!!G.turnLimit === a.on) return { G, rackChanged: [] };
   G.turnLimit = a.on;
+  G.limitFrom = a.on ? now : null;
   G.eventNo += 1;
   G.event = { no: G.eventNo, type: 'turn_limit', seat, on: a.on };
   return { G, rackChanged: [] };
@@ -638,6 +644,7 @@ function actNewGame(G, seat, a, now) {
   next.validation = G.validation !== false;   // the room keeps its setting for the next game
   next.quran = !!G.quran;   // ... and Quran mode
   next.turnLimit = !!G.turnLimit;   // ... and the one-minute limit
+  next.limitFrom = next.turnLimit ? now : null;
   next.watch = !!G.watch;   // ... and the watch link
   next.clockMs = G.clockMs || INITIAL_TIME_MS;   // ... and its clock choice
   next.noClock = !!G.noClock;
@@ -700,7 +707,7 @@ export function act(G, seat, a, now = Date.now(), opts = {}) {
       break;
     case 'set_limit':
       if (G.ended) return err('game_over');
-      out = actSetLimit(G, seat, a);
+      out = actSetLimit(G, seat, a, now);
       break;
     case 'set_watch':
       out = actSetWatch(G, seat, a);
@@ -738,7 +745,7 @@ export function publicView(G) {
   return {
     game: G.game, turnNo: G.turnNo, current: G.current, scores: G.scores,
     clocks: G.clocks, turnStartedAt: G.turnStartedAt, clockMs: G.clockMs || INITIAL_TIME_MS, noClock: !!G.noClock,
-    started: G.started, paused: G.paused, ended: G.ended, result: G.result, validation: G.validation !== false, quran: !!G.quran, turnLimit: !!G.turnLimit,
+    started: G.started, paused: G.paused, ended: G.ended, result: G.result, validation: G.validation !== false, quran: !!G.quran, turnLimit: !!G.turnLimit, limitFrom: G.limitFrom || null,
     watch: !!G.watch, board, bagCount: G.bag.length,
     rackCounts: { 1: G.racks[1].filter(Boolean).length, 2: G.racks[2].filter(Boolean).length },
     scoreless: G.scoreless,

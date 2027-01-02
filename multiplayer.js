@@ -304,8 +304,9 @@
     playerTimes = { 1: rem(1), 2: rem(2) };
     updateTimerDisplay();
     // one minute per turn: either player's app asks the server to pass (the server checks the time itself)
-    if (v.turnLimit && v.started && !v.paused && !v.ended && v.turnStartedAt != null) {
-      const used = t - v.turnStartedAt, key = v.game + ':' + v.turnNo;
+    const since = v.started ? v.turnStartedAt : v.limitFrom;   // before the first word the minute counts from when it was switched on
+    if (v.turnLimit && !v.paused && !v.ended && since != null) {
+      const used = t - since, key = v.game + ':' + v.turnNo;
       if (used >= 50000 && used < 60000 && v.current === MP.seat && MP.warnKey !== key) { MP.warnKey = key; toast('10 seconds left, then your turn passes'); }
       if (used >= 60000 && !MP.busy && (MP.autoKey !== key || Date.now() >= MP.autoRetry)) {
         MP.autoKey = key; MP.autoRetry = Date.now() + 3000;

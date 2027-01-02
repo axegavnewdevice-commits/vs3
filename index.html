@@ -4135,7 +4135,7 @@ let consecutiveScorelessTurns = 0;   // passes and swaps in a row; six in a row 
     </script>
 
 
-    <script src="multiplayer.js?v=w8"></script>
+    <script src="multiplayer.js?v=w9"></script>
 
     <script id="independent-floating-layout">
         // Independent floating layout for the board, both player stations, status area, and each main action button.
@@ -6777,6 +6777,7 @@ html body.girly-mode .sq-star {
         items.forEach((b, i) => { const o = list[i]; if (!o || !b.isConnected) return;
           try { b.innerHTML = svg(iconOf(o)); const t = labelOf(o); b.setAttribute('aria-label', t); b.title = t; b.classList.toggle('fab-on', !!isOn(o)); b.disabled = !!o.real.disabled; } catch (_) {} });
       }
+      window.fabMarkTimer = (on) => { if (isOpen && !themeMode && items.some((b, i) => list[i] && list[i].k === 'timer' && b.classList.contains('fab-on') !== on)) refreshItems(); };
       function onWheel(e) { e.preventDefault(); const now = Date.now(); if (total <= N || now - wheelAt < 140) return; wheelAt = now; step(e.deltaY > 0 ? 1 : -1); }
       function onKey(e) {
         if (!isOpen) return;
@@ -7037,14 +7038,15 @@ html body.girly-mode .sq-star {
         const txt = on ? 'دور دقيقة: مفعّل' : 'دور دقيقة: متوقف';
         if (b.textContent.trim() !== txt) b.textContent = txt;
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (window.fabMarkTimer) window.fabMarkTimer(on);   // an open menu ring shows the new state too (also when the other phone changed it)
       };
       const start = () => {
         const b = $('turn-limit-button'); if (!b) return;
         b.addEventListener('click', () => {
           if (!online() || MP.status !== 'playing' || !MP.view) { toast('one-minute turns are for online games, once both players are in'); return; }
           if (MP.seat !== 1) { toast('only the host can change the turn limit'); return; }
-          if (MP.view.started || MP.view.ended || MP.view.turnNo !== 0) { toast('the turn limit can only be changed before the first move'); return; }
-          MP.toggleTurnLimit && MP.toggleTurnLimit();
+          if (MP.view.started || MP.view.ended) { toast('the turn limit can only be changed before the first move'); return; }
+          if (MP.toggleTurnLimit) Promise.resolve(MP.toggleTurnLimit()).then(paint);
         });
         setInterval(paint, 1000);
       };
