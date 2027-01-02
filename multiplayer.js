@@ -321,7 +321,7 @@
           // a normal pass when the server cannot time this turn itself (or has refused to for 3 s)
           const plain = mine && ((!v.started && v.limitFrom == null) || used >= 63000);
           MP.autoKey = key; MP.autoRetry = Date.now() + 3000;
-          setTimeout(() => send({ type: plain ? 'pass' : 'auto_pass' }, true), 0);
+          setTimeout(() => send(plain ? { type: 'pass', timedOut: true } : { type: 'auto_pass' }, true), 0);
         }
       }
     }

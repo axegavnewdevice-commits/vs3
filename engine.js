@@ -457,9 +457,9 @@ function actSwap(G, seat, a, now) {
   return { G, rackChanged: [seat] };
 }
 
-function actPass(G, seat, a, now) {
+function actPass(G, seat, a, now, timedOut = false) {
   checkpoint(G, now);
-  G.scoreless += 1;
+  if (!timedOut) G.scoreless += 1;   // a turn lost to the one-minute limit never counts towards the "6 scoreless turns" end: only the game clock ends it
   G.lastMove = null;
   G.undoRequest = null;
   record(G, { type: 'pass', seat }, now);
@@ -615,9 +615,7 @@ function actAutoPass(G, seat, a, now) {
   const since = G.started ? G.turnStartedAt : G.limitFrom;   // before the first word the game clock does not run yet
   if (!G.turnLimit || G.paused || since == null) return err('not_expired');
   if (now - since < TURN_LIMIT_MS - 1500) return err('not_expired'); // 1.5 s tolerance for clock skew
-  const out = actPass(G, G.current, a, now);
-  if (!G.started) G.scoreless = 0;   // timed-out turns before the first word never count towards the end of the game
-  return out;
+  return actPass(G, G.current, a, now, true);
 }
 
 /** The host turns the one-minute turn limit on or off, only before the first move of a game. */
@@ -681,7 +679,7 @@ export function act(G, seat, a, now = Date.now(), opts = {}) {
       if (G.ended) return err('game_over');
       if (G.paused) return err('paused');
       if (G.current !== seat) return err('not_your_turn');
-      out = a.type === 'move' ? actMove(G, seat, a, now, opts.isValidWord, opts.isQuranWord) : a.type === 'swap' ? actSwap(G, seat, a, now) : actPass(G, seat, a, now);
+      out = a.type === 'move' ? actMove(G, seat, a, now, opts.isValidWord, opts.isQuranWord) : a.type === 'swap' ? actSwap(G, seat, a, now) : actPass(G, seat, a, now, !!G.turnLimit && a.timedOut === true);
       break;
     }
     case 'undo': case 'undo_request': case 'undo_respond': {
